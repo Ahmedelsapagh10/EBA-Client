@@ -48,5 +48,3 @@ class NoInternetConnectionException extends ServerException {
   const NoInternetConnectionException([String? message])
     : super(message ?? "No Internet Connection");
 }
-
-class CacheException implements Exception {}

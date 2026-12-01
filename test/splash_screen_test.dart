@@ -10,6 +10,12 @@ void main() {
     (true, 'sign-in destination'),
   ]) {
     testWidgets('splash opens only the $expectedPage', (tester) async {
+      tester.view.physicalSize = hasCompletedOnboarding
+          ? const Size(280, 440)
+          : const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       SharedPreferences.setMockInitialValues({
         'onBoarding': hasCompletedOnboarding,
       });
@@ -31,7 +37,20 @@ void main() {
         ),
       );
 
-      await tester.pump(const Duration(milliseconds: 3400));
+      double? progress() => tester
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .value;
+
+      expect(progress(), 0);
+      await tester.pump(const Duration(milliseconds: 2000));
+      expect(progress(), allOf(greaterThan(0), lessThan(1)));
+      expect(openedRoutes, isEmpty);
+
+      await tester.pump(const Duration(milliseconds: 1200));
+      expect(progress(), 1);
+      expect(openedRoutes, isEmpty);
+
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.pumpAndSettle();
 
       expect(openedRoutes, contains(expectedPage));

@@ -4,15 +4,9 @@ import 'dart:io';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
 
 import '../preferences/preferences.dart';
 import '../initialization/app_initializer.dart';
-
-bool isWithNotification = false;
-String notificationId = "0";
-String notificationType = "";
-RemoteMessage? initialMessageRcieved;
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -20,9 +14,6 @@ class NotificationService {
   factory NotificationService() => _instance;
 
   NotificationService._internal();
-
-  /// Global Key for Navigation
-  final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
   /// Firebase Messaging Instance
   FirebaseMessaging get _messaging => FirebaseMessaging.instance;
@@ -47,38 +38,7 @@ class NotificationService {
 
   /// **Firebase Messaging Initialization**
   Future<void> _initializeFirebaseMessaging() async {
-    // Handle when app is completely closed and opened via notification
-    //! [Kill]
-    RemoteMessage? initialMessage = await _messaging.getInitialMessage();
-    if (initialMessage != null) {
-      initialMessageRcieved = initialMessage;
-
-      // notificationType = initialMessage.data['reference_table'] ?? "";
-      // notificationId = initialMessage.data['modal_id'] ?? "";
-      //! open
-    }
-
-    // Handle notification click when app is in
-    //! [ background ]
     FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-    // Handle notification click when app is in
-    FirebaseMessaging.onMessageOpenedApp.listen((message) {
-      initialMessageRcieved = message;
-
-      // if (
-
-      //     message.data['type'] == "office_request") {
-      //   navigatorKey.currentState?.pushNamed(Routes.mainLawyerRoute,
-
-      //      );
-      // }
-
-      // //!
-      // else {
-      //   navigatorKey.currentState
-      //       ?.pushNamed(Routes.notificationRoute, arguments: userType);
-      // }
-    });
 
     // Request notification permissions
     NotificationSettings settings = await _messaging.requestPermission(
@@ -88,23 +48,7 @@ class NotificationService {
     );
     log('User granted permission: ${settings.authorizationStatus}');
 
-    //! [Forground ]
     FirebaseMessaging.onMessage.listen((message) {
-      log("Foreground Message Received: ${message.notification?.title}");
-      log("Message Data: ${message.data}");
-
-      /// Check if the message is from a chat room
-      final roomId = message.data['modal_id']?.toString();
-
-      if (MessageStateManager().isInChatRoom("0")) {
-        log("Already in chat room $roomId - skipping notification");
-        return;
-      }
-      // if (MessageStateManager().isInChatRoom(roomId)) {
-      //   log("Already in chat room $roomId - skipping notification");
-      //   return;
-      // }
-
       _showLocalNotification(
         title: message.notification?.title ?? '',
         body: message.notification?.body ?? '',
@@ -118,8 +62,6 @@ class NotificationService {
   static Future<void> _firebaseMessagingBackgroundHandler(
     RemoteMessage message,
   ) async {
-    initialMessageRcieved = message;
-    isWithNotification = true;
     log("Background Message Received: ${message.notification?.title}");
   }
 
@@ -132,7 +74,6 @@ class NotificationService {
       await _messaging.requestPermission();
       // Get the device token
       String? deviceToken = await _messaging.getToken();
-      log("token ====>> $deviceToken");
       // Save the token to preferences
       await Preferences.instance.setDeviceToken(deviceToken ?? '');
       return deviceToken;
@@ -159,45 +100,7 @@ class NotificationService {
       iOS: iosSettings,
     );
 
-    await _flutterLocalNotificationsPlugin.initialize(
-      settings: initSettings,
-
-      ///! [ON CLIECK LOCAL NOTFICATION]
-      onDidReceiveNotificationResponse: (details) {
-        final payload = details.payload;
-        log('Notification payload: $payload userType==>');
-
-        try {
-          if (payload != null) {
-            Map<String, dynamic> message;
-
-            message = jsonDecode(payload);
-
-            log('Notification message after parsing: $message');
-
-            //   if (message['type'] == "office_delete_request" ||
-            //       message['type'] == "change_type" ||
-            //       message['type'] == "court_case_cancel" ||
-            //       message['type'] == "office_request") {
-            //     navigatorKey.currentState?.pushNamed(Routes.mainLawyerRoute,
-            //         arguments: ChooseTypeRegisterArgs(
-            //           indexPageClientOrLawyer: userType ? 1 : 0,
-            //         ));
-          }
-
-          // } else {
-          //   // Default action if payload is null
-          //   navigatorKey.currentState
-          //       ?.pushNamed(Routes.notificationRoute, arguments: userType);
-          // }
-        } catch (e) {
-          log('Error parsing notification payload: $e');
-
-          // navigatorKey.currentState
-          //     ?.pushNamed(Routes.notificationRoute, );
-        }
-      },
-    );
+    await _flutterLocalNotificationsPlugin.initialize(settings: initSettings);
 
     if (!kIsWeb && Platform.isAndroid) {
       await _flutterLocalNotificationsPlugin
@@ -243,30 +146,5 @@ class NotificationService {
       notificationDetails: notificationDetails,
       payload: payload,
     );
-  }
-}
-
-class MessageStateManager {
-  static final MessageStateManager _instance = MessageStateManager._internal();
-  factory MessageStateManager() => _instance;
-  MessageStateManager._internal();
-
-  // Track active chat room IDs
-  final Set<String> _activeChatRoomIds = {};
-
-  // Methods to update state
-  void enterChatRoom(String roomId) {
-    _activeChatRoomIds.add(roomId);
-    log("Entered chat room: $roomId");
-  }
-
-  void leaveChatRoom(String roomId) {
-    _activeChatRoomIds.remove(roomId);
-    log("Left chat room: $roomId");
-  }
-
-  // Check if we're in a specific chat room
-  bool isInChatRoom(String? roomId) {
-    return roomId != null && _activeChatRoomIds.contains(roomId);
   }
 }

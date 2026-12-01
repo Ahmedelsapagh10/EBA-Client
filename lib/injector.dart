@@ -3,7 +3,6 @@ import 'package:eba_client/config/themes/theme_cubit.dart';
 import 'package:eba_client/features/login/cubit/login_cubit.dart';
 import 'package:eba_client/features/login/data/login_repo.dart';
 import 'package:eba_client/features/main_screen/cubit/main_cubit.dart';
-import 'package:eba_client/features/splash/cubit/splash_cubit.dart';
 import 'package:eba_client/features/forget_password/cubit/forget_password_cubit.dart';
 import 'package:eba_client/features/forget_password/data/forget_password_repo.dart';
 import 'package:get_it/get_it.dart';
@@ -15,8 +14,6 @@ import 'features/main_screen/data/main_repo.dart';
 
 final serviceLocator = GetIt.instance;
 void registerCubits() {
-  serviceLocator.registerFactory(() => SplashCubit());
-
   serviceLocator.registerFactory(() => LoginCubit(serviceLocator()));
   serviceLocator.registerFactory(() => MainCubit(serviceLocator()));
   serviceLocator.registerFactory(() => ThemeCubit());
@@ -24,7 +21,7 @@ void registerCubits() {
 }
 
 void registerRepositories() {
-  serviceLocator.registerLazySingleton(() => LoginRepo(serviceLocator()));
+  serviceLocator.registerLazySingleton(LoginRepo.new);
   serviceLocator.registerLazySingleton(() => const MainRepo());
   serviceLocator.registerLazySingleton(
     () => ForgetPasswordRepo(serviceLocator()),

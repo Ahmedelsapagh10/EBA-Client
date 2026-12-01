@@ -8,12 +8,11 @@ import 'package:eba_client/features/login/cubit/login_cubit.dart';
 import 'package:eba_client/features/main_screen/cubit/main_cubit.dart';
 import 'package:eba_client/features/main_screen/screens/main_screen.dart';
 import 'package:eba_client/features/on_boarding/screen/onboarding_screen.dart';
-import 'package:eba_client/features/splash/cubit/splash_cubit.dart';
 import 'package:eba_client/features/splash/screens/splash_screen.dart';
 import 'package:eba_client/injector.dart' as injector;
 import '../../core/utils/app_strings.dart';
 import 'package:page_transition/page_transition.dart';
-import '../../features/login/screens/login_screen.dart';
+import '../../features/login/presentation/screens/login_screen.dart';
 
 class Routes {
   static const String initialRoute = '/';
@@ -26,17 +25,10 @@ class Routes {
 }
 
 class AppRoutes {
-  static String route = '';
-
   static Route onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
       case Routes.initialRoute:
-        return MaterialPageRoute(
-          builder: (_) => BlocProvider(
-            create: (_) => injector.serviceLocator<SplashCubit>(),
-            child: const SplashScreen(),
-          ),
-        );
+        return MaterialPageRoute(builder: (_) => const SplashScreen());
 
       case Routes.loginRoute:
         return PageTransition(

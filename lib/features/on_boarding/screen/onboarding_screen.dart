@@ -21,7 +21,6 @@ class OnBoardingScreen extends StatefulWidget {
 class _OnBoardingScreenState extends State<OnBoardingScreen> {
   Future<void> _finishOnboarding() async {
     final preferences = await SharedPreferences.getInstance();
-    await preferences.setBool('HomeState', true);
     await preferences.setBool('onBoarding', true);
 
     if (!mounted) return;

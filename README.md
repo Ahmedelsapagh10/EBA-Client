@@ -6,11 +6,11 @@
 
 ## What’s in the app
 
-- Arabic and English onboarding, sign-in, and password recovery screens.
+- Arabic and English onboarding and Saudi mobile-number sign-in with a four-digit verification code.
 - Four sample inspection projects from the EBA mobile reference. Browse by status and open a project to see its property type, inspection package, visit date, observation count, and available report versions.
 - Arabic right-to-left layouts, English left-to-right layouts, and a light/dark appearance toggle.
 
-Project previews use bundled sample data and images from the reference. Sign-in and password recovery currently simulate responses. Report versions in the previews are sample metadata. Live inspection data, report downloads, tours, plans, and inspection requests require additional implementation.
+Project previews use bundled sample data and images from the reference. Sign-in uses the HTML prototype’s bundled demo number `0551234567` and code `1234`. The demo runs locally without sending an SMS. Resend becomes available after 45 seconds. Report versions in the previews are sample metadata. Live inspection data, report downloads, tours, plans, and inspection requests require additional implementation.
 
 ## Run locally
 
@@ -32,6 +32,7 @@ The reference defines the Optima **CPV ARABIA** wordmark and the **E · B · A**
 - `lib/core/utils/app_colors.dart` and `lib/config/themes/app_colors_extension.dart` define the shared palette.
 - `assets/lang/ar.json` and `assets/lang/en.json` contain localized copy and sample project names.
 - `lib/features/main_screen/data/main_repo.dart` defines the bundled sample project metadata.
+- The Saudi flag in the sign-in form uses Twemoji graphics by Twitter, Inc. and contributors, cropped to remove transparent padding. [Source](https://github.com/twitter/twemoji/blob/v14.0.2/assets/72x72/1f1f8-1f1e6.png) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 ## Verification
 

@@ -2,19 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:eba_client/config/themes/app_theme.dart';
 import 'package:eba_client/core/widgets/custom_button.dart';
-import 'package:eba_client/features/login/screens/login_screen.dart';
 
 void main() {
-  testWidgets('login screen builds successfully', (WidgetTester tester) async {
-    await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.lightTheme, home: const LoginScreen()),
-    );
-
-    expect(find.byType(LoginScreen), findsOneWidget);
-    expect(find.byType(TextFormField), findsNWidgets(2));
-    expect(find.byType(ElevatedButton), findsOneWidget);
-  });
-
   testWidgets('custom button keeps long Arabic text visible', (
     WidgetTester tester,
   ) async {
