@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:new_strucuture/core/utils/app_colors.dart';
+import 'package:eba_client/core/utils/app_colors.dart';
 
 /// A custom ThemeExtension to hold app-specific color definitions.
 @immutable
@@ -119,21 +119,21 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   /// Light theme colors
   static const AppColorsExtension light = AppColorsExtension(
     primary: AppColors.primary,
-    secondary: AppColors.secondPrimary, //0xFF98A2B3
-    background: Color(0xFFFFFFFF),
+    secondary: AppColors.secondPrimary,
+    background: AppColors.background,
     backgroundAppBar: AppColors.primary,
-    background2: Color(0xFFF4F5F7),
+    background2: AppColors.background,
     surface: Color(0xFFFFFFFF),
-    cardColor: Color(0xFFF7FBFA),
-    borderColor: Color(0xFF98A2B3),
-    textPrimary: AppColors.primary,
-    textSecondary: Color(0xFF98A2B3),
-    success: Color(0xFF2AC769),
-    warning: Color(0xFFF6A609),
-    error: Color(0xFFFB4E4E),
+    cardColor: Color(0xFFFFFFFF),
+    borderColor: AppColors.border,
+    textPrimary: AppColors.ink,
+    textSecondary: AppColors.muted,
+    success: AppColors.success69,
+    warning: AppColors.warning09,
+    error: AppColors.error,
     grey85: AppColors.secondPrimary,
     white: Color(0xFFFFFFFF),
-    black: Color(0xFF000000),
+    black: AppColors.ink,
     grey: Color(0xFF9E9E9E),
     lightGrey: Color(0xFFBBC2CE),
     greyFA: Color(0xFFF9F9FA),
@@ -154,12 +154,12 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
     // Same as primary in light mode
     onPrimaryBackground: Color(0xFFFFFFFF),
     // White text on primary background
-    fixedPrimary: AppColors.primary,
+    fixedPrimary: AppColors.primary49,
 
     // Fixed primary color
-    greenStatus: Color(0xFF40DD7F),
-    redStatus: Color(0xFFFF6262),
-    yellowStatus: Color(0xFFFFB800),
+    greenStatus: AppColors.success69,
+    redStatus: AppColors.error,
+    yellowStatus: AppColors.warning09,
     completeStatus: AppColors.primary,
     holdStatus: Color(0xFFb0c8c2),
     greenTextStatus: Color(0xFF1AB759),
@@ -175,10 +175,10 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   /// Dark theme colors
   static const AppColorsExtension dark = AppColorsExtension(
     primary: Color(0xFFffffff),
-    secondary: Color(0xFFB0BEC5),
-    background: Color(0xFF151F30),
+    secondary: AppColors.secondPrimary,
+    background: AppColors.ink,
     backgroundAppBar: Color(0xFF1B2639),
-    background2: Color(0xFF151F30),
+    background2: AppColors.ink,
     surface: Color(0xFF1B2639),
     cardColor: Color(0xFF1B2639),
     borderColor: Color(0xFF223048),

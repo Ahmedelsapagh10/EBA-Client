@@ -225,12 +225,11 @@ class NotificationService {
     const AndroidNotificationDetails androidDetails =
         AndroidNotificationDetails(
           'your_channel_id_ataaby',
-          'your_channel_name_ataaby',
-          channelDescription: 'your_channel_description_ataaby',
+          'EBA Client',
+          channelDescription: 'EBA Client notifications',
           importance: Importance.max,
           priority: Priority.high,
           icon: '@mipmap/ic_launcher',
-          ticker: 'ticker',
         );
 
     const NotificationDetails notificationDetails = NotificationDetails(

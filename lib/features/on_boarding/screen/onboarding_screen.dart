@@ -65,7 +65,7 @@ class _OnBoardingScreenState extends State<OnBoardingScreen> {
                             count: cubit.numPages,
                             effect: const ExpandingDotsEffect(
                               activeDotColor: AppColors.primary,
-                              dotColor: Color(0xFFDCE3ED),
+                              dotColor: AppColors.brandLight,
                               dotHeight: 7,
                               dotWidth: 7,
                               expansionFactor: 3.5,
@@ -127,7 +127,7 @@ class _OnBoardingScreenState extends State<OnBoardingScreen> {
                         tag: 'app-logo',
                         transitionOnUserGestures: true,
                         child: Container(
-                          width: 44,
+                          width: 112,
                           height: 44,
                           padding: const EdgeInsets.all(3),
                           decoration: BoxDecoration(
@@ -144,8 +144,9 @@ class _OnBoardingScreenState extends State<OnBoardingScreen> {
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(11),
                             child: Image.asset(
-                              ImageAssets.appIconWithoutBG,
-                              fit: BoxFit.cover,
+                              ImageAssets.wordmark,
+                              fit: BoxFit.contain,
+                              semanticLabel: 'CPV ARABIA · EBA',
                             ),
                           ),
                         ),

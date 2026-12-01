@@ -1,7 +1,7 @@
 import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:new_strucuture/core/preferences/flutter_secure_storage.dart';
+import 'package:eba_client/core/preferences/flutter_secure_storage.dart';
 import 'package:get/get.dart';
 
 class ThemeCubit extends Cubit<ThemeMode> {

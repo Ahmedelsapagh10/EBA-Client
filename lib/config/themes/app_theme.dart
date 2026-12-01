@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:new_strucuture/config/themes/dark_theme.dart';
+import 'package:eba_client/config/themes/dark_theme.dart';
 
-import 'package:new_strucuture/config/themes/light_theme.dart';
+import 'package:eba_client/config/themes/light_theme.dart';
 
 class AppTheme {
   // Private constructor to prevent instantiation

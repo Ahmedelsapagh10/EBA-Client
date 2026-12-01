@@ -4,10 +4,10 @@ import 'package:cherry_toast/resources/arrays.dart';
 import 'package:flutter_overlay_loader/flutter_overlay_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
-import 'package:new_strucuture/core/preferences/flutter_secure_storage.dart';
-import 'package:new_strucuture/core/utils/app_colors.dart';
-import 'package:new_strucuture/core/utils/assets_manager.dart';
-import 'package:new_strucuture/core/utils/extentions.dart';
+import 'package:eba_client/core/preferences/flutter_secure_storage.dart';
+import 'package:eba_client/core/utils/app_colors.dart';
+import 'package:eba_client/core/utils/assets_manager.dart';
+import 'package:eba_client/core/utils/extentions.dart';
 
 class AppConstance {
   static const double hPaddingTiny = 8;

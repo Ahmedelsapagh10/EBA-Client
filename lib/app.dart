@@ -6,7 +6,7 @@ import 'config/routes/app_routes.dart';
 import 'config/themes/app_theme.dart';
 import 'config/themes/theme_cubit.dart';
 import 'core/utils/app_strings.dart';
-import 'package:new_strucuture/injector.dart' as injector;
+import 'package:eba_client/injector.dart' as injector;
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});

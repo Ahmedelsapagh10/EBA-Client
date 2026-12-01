@@ -3,10 +3,17 @@ import 'package:flutter/material.dart';
 import 'hex_color.dart';
 
 class AppColors {
-  static const Color primary = Color(0xFF31538E); //#F5F7FE
+  static const Color primary = Color(0xFF31538E);
 
   static const Color primary49 = Color(0xFF152949);
-  static const Color secondPrimary = Color.fromARGB(255, 19, 198, 198);
+  static const Color secondPrimary = Color(0xFF0DA193);
+
+  static const Color brandLight = Color(0xFFD7E2F4);
+  static const Color background = Color(0xFFF5F6F9);
+  static const Color splashBackground = Color(0xFFF3F5F9);
+  static const Color border = Color(0xFFE3E8F0);
+  static const Color ink = Color(0xFF1B2433);
+  static const Color muted = Color(0xFF6B778C);
 
   static const Color primary8e = Color(0xFF31538E);
   static const Color success = Color(0xFF31538E);
@@ -16,19 +23,19 @@ class AppColors {
   static const Color secondary = Color(0xFFF5F7FE);
 
   // alerts
-  static const Color success69 = Color(0xFF2AC769);
-  static const Color success59 = Color(0xFF1AB759);
+  static const Color success69 = Color(0xFF3BAF7E);
+  static const Color success59 = secondPrimary;
   static const Color success7f = Color(0xFF40DD7F);
   static const Color success86 = Color(0xFF5DC486);
   static const Color success7b = Color(0xFF05D67B);
 
-  static const Color warning09 = Color(0xFFF6A609);
+  static const Color warning09 = Color(0xFFE8A33D);
   static const Color warning06 = Color(0xFFE89806);
   static const Color warning1f = Color(0xFFFFBC1F);
-  static const Color red = Color(0xFFFB4E4E);
+  static const Color red = Color(0xFFD64545);
   static const Color error4e = Color(0xFFFB4E4E);
   static const Color error3c = Color(0xFFE93C3C);
-  static const Color error = Color(0xFFE93C3C);
+  static const Color error = red;
   static const Color error62 = Color(0xFFFF6262);
   static const Color error49 = Color(0xFFF04349);
 
@@ -96,8 +103,9 @@ class AppColors {
     assert(amount >= 0 && amount <= 1);
 
     final hsl = HSLColor.fromColor(HexColor(color));
-    final hslLight =
-        hsl.withLightness((hsl.lightness + amount).clamp(0.0, 1.0));
+    final hslLight = hsl.withLightness(
+      (hsl.lightness + amount).clamp(0.0, 1.0),
+    );
 
     return hslLight.toColor();
   }

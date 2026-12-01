@@ -1,25 +1,41 @@
-import 'package:dartz/dartz.dart';
-
-import '../../../core/api/base_api_consumer.dart';
-import '../../../core/error/exceptions.dart';
-import '../../../core/error/failures.dart';
-import 'model/product_model.dart';
+import '../../../core/utils/assets_manager.dart';
+import 'model/inspection_project.dart';
 
 class MainRepo {
-  BaseApiConsumer api;
-  MainRepo(this.api);
+  const MainRepo();
 
-  Future<Either<Failure, List<ProductModel>>> getProducts() async {
-    try {
-      final response = await api.get("https://fakestoreapi.com/products");
-      final List<ProductModel> products = (response as List)
-          .map((item) => ProductModel.fromJson(item as Map<String, dynamic>))
-          .toList();
-      return Right(products);
-    } on ServerException {
-      return Left(ServerFailure());
-    } catch (e) {
-      return Left(ServerFailure());
-    }
-  }
+  List<InspectionProject> getProjects() => const [
+    InspectionProject(
+      id: 'P-1042',
+      image: ImageAssets.onboardingImage1,
+      status: InspectionStatus.confirmationApproved,
+      inspectionDate: '2026-09-14',
+      observationCount: 38,
+      inspectionReport: 'v02',
+      confirmationReport: 'v01',
+    ),
+    InspectionProject(
+      id: 'P-1057',
+      image: ImageAssets.onboardingImage2,
+      status: InspectionStatus.confirmationScheduled,
+      inspectionDate: '2026-10-30',
+      observationCount: 52,
+      inspectionReport: 'v01',
+    ),
+    InspectionProject(
+      id: 'P-1088',
+      image: ImageAssets.onboardingImage3,
+      status: InspectionStatus.inspectionApproved,
+      inspectionDate: '2026-11-09',
+      observationCount: 19,
+      inspectionReport: 'v00',
+    ),
+    InspectionProject(
+      id: 'P-1101',
+      image: 'assets/images/hittin_villa.jpg',
+      status: InspectionStatus.scheduled,
+      inspectionDate: '2026-11-24',
+      observationCount: 0,
+    ),
+  ];
 }

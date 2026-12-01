@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:new_strucuture/config/themes/app_theme.dart';
-import 'package:new_strucuture/core/widgets/custom_button.dart';
-import 'package:new_strucuture/features/login/screens/login_screen.dart';
+import 'package:eba_client/config/themes/app_theme.dart';
+import 'package:eba_client/core/widgets/custom_button.dart';
+import 'package:eba_client/features/login/screens/login_screen.dart';
 
 void main() {
   testWidgets('login screen builds successfully', (WidgetTester tester) async {

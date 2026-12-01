@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "new_strucuture" "\0"
+            VALUE "CompanyName", "CPV Arabia" "\0"
+            VALUE "FileDescription", "EBA Client" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "new_strucuture" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2024 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "new_strucuture.exe" "\0"
-            VALUE "ProductName", "new_strucuture" "\0"
+            VALUE "InternalName", "eba_client" "\0"
+            VALUE "LegalCopyright", "CPV Arabia" "\0"
+            VALUE "OriginalFilename", "eba_client.exe" "\0"
+            VALUE "ProductName", "EBA Client" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

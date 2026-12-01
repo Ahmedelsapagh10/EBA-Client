@@ -1,10 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:new_strucuture/config/themes/theme_helper.dart';
-import 'package:new_strucuture/core/utils/app_colors.dart';
-import 'package:new_strucuture/core/utils/app_fonts.dart';
-import 'package:new_strucuture/core/utils/assets_manager.dart';
-import 'package:new_strucuture/core/widgets/custom_button.dart';
+import 'package:eba_client/config/themes/theme_helper.dart';
+import 'package:eba_client/core/utils/app_colors.dart';
+import 'package:eba_client/core/utils/app_fonts.dart';
+import 'package:eba_client/core/utils/assets_manager.dart';
+import 'package:eba_client/core/widgets/custom_button.dart';
 import '../../../config/routes/app_routes.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -130,10 +130,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(12),
                           child: Image.asset(
-                            ImageAssets.appIconWithoutBG,
-                            height: 64,
-                            width: 64,
-                            fit: BoxFit.cover,
+                            Theme.of(context).brightness == Brightness.dark
+                                ? ImageAssets.wordmarkWhite
+                                : ImageAssets.wordmark,
+                            width: 164,
+                            fit: BoxFit.contain,
+                            semanticLabel: 'CPV ARABIA · EBA',
                           ),
                         ),
                       ),

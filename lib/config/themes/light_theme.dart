@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:new_strucuture/core/utils/app_constants.dart';
+import 'package:eba_client/core/utils/app_constants.dart';
 import 'app_colors_extension.dart';
 
 class LightTheme {

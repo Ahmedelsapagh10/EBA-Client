@@ -1,11 +1,12 @@
 import 'dart:async';
+
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:lottie/lottie.dart';
-import 'package:new_strucuture/core/utils/assets_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
-import '../../../../config/routes/app_routes.dart';
-import '../../../../core/utils/app_colors.dart';
+
+import '../../../config/routes/app_routes.dart';
+import '../../../core/utils/app_colors.dart';
+import '../../../core/utils/assets_manager.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -14,56 +15,25 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
-    with TickerProviderStateMixin {
-  static final Uri _portfolioUrl = Uri.parse(
-    'https://elsapagh.octopusteam.net/',
-  );
-
-  late Timer _timer;
-
-  Future<void> _openPortfolio() async {
-    await launchUrl(_portfolioUrl, mode: LaunchMode.externalApplication);
-  }
-
-  void _goNext() {
-    _getStoreUser();
-  }
-
-  Future<void> _startDelay() async {
-    _timer = Timer(const Duration(seconds: 8, milliseconds: 500), () {
-      _goNext();
-    });
-  }
-
-  Future<void> _getStoreUser() async {
-    Navigator.pushReplacementNamed(context, Routes.loginRoute);
-
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    if (prefs.getBool('onBoarding') == true) {
-      //! un comment this case u make user mode
-      //! and store it in locl and want use it
-      //!  to check user make login before or not
-      //  if (prefs.getString('user') != null) {
-      //     Navigator.pushReplacementNamed(context, Routes.mainRoute);
-      //   } else {
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        Routes.loginRoute,
-        ModalRoute.withName(Routes.initialRoute),
-      );
-      //   }
-    } else {
-      Navigator.pushReplacementNamed(context, Routes.onboardingPageScreenRoute);
-    }
-  }
+class _SplashScreenState extends State<SplashScreen> {
+  late final Timer _timer;
 
   @override
   void initState() {
     super.initState();
-    // context.read<SplashCubit>().getAdsOfApp();
+    _timer = Timer(const Duration(milliseconds: 3400), _openNextScreen);
+  }
 
-    _startDelay();
+  Future<void> _openNextScreen() async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!mounted) return;
+
+    Navigator.pushReplacementNamed(
+      context,
+      preferences.getBool('onBoarding') == true
+          ? Routes.loginRoute
+          : Routes.onboardingPageScreenRoute,
+    );
   }
 
   @override
@@ -75,62 +45,70 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.primary,
-      body: Stack(
-        alignment: Alignment.center,
-        children: [
-          Center(
-            child: Hero(
-              tag: 'logo',
-              child: Lottie.asset(
-                ImageAssets.splashAnimation,
-                fit: BoxFit.contain,
-                repeat: true,
-              ),
-            ),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.white, AppColors.splashBackground],
           ),
-          Positioned(
-            right: 0,
-            bottom: 24,
-            left: 0,
-            child: SafeArea(
-              top: false,
-              child: Center(
-                child: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: TextButton(
-                    onPressed: _openPortfolio,
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: Colors.white.withValues(alpha: 0.12),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 22,
-                        vertical: 12,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(24),
-                        side: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.35),
+        ),
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 400),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Image.asset(
+                          ImageAssets.wordmark,
+                          width: 224,
+                          semanticLabel: 'CPV ARABIA · EBA',
                         ),
-                      ),
-                    ),
-                    child: const Text(
-                      'Connect',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 0.3,
-                      ),
+                        const SizedBox(height: 16),
+                        Image.asset(
+                          ImageAssets.onboardingImage1,
+                          height: constraints.maxHeight * .32,
+                          fit: BoxFit.contain,
+                          excludeFromSemantics: true,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'splash_title'.tr(),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: AppColors.primary49,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 24,
+                          ),
+                        ),
+                        Text(
+                          'splash_subtitle'.tr(),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: AppColors.muted),
+                        ),
+                        const SizedBox(height: 24),
+                        const SizedBox(
+                          width: 96,
+                          child: LinearProgressIndicator(
+                            color: AppColors.secondPrimary,
+                            backgroundColor: AppColors.brandLight,
+                            borderRadius: BorderRadius.all(Radius.circular(4)),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
-        ],
+        ),
       ),
     );
-    //   },
-    // );
   }
 }

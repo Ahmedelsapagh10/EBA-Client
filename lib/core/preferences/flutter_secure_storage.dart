@@ -2,8 +2,8 @@ import 'dart:developer';
 import 'package:flutter/material.dart';
 // ignore: depend_on_referenced_packages
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:new_strucuture/core/utils/extentions.dart';
-import 'package:new_strucuture/features/splash/screens/splash_screen.dart';
+import 'package:eba_client/core/utils/extentions.dart';
+import 'package:eba_client/features/splash/screens/splash_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MySecureStorage {

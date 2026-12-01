@@ -1,7 +1,6 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:new_strucuture/core/utils/app_colors.dart';
+import 'package:eba_client/core/utils/app_colors.dart';
 
 class SystemUiStyle {
   static void overlayStyle() async {
@@ -15,7 +14,9 @@ class SystemUiStyle {
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
     );
-    await SystemChrome.setPreferredOrientations(
-        [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
+    await SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]);
   }
 }

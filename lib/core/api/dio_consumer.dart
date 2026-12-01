@@ -6,13 +6,13 @@ import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
-import 'package:new_strucuture/core/api/status_code.dart';
-import 'package:new_strucuture/core/error/exceptions.dart';
-import 'package:new_strucuture/core/preferences/preferences.dart';
-import 'package:new_strucuture/core/api/app_interceptors.dart';
-import 'package:new_strucuture/core/api/base_api_consumer.dart';
-import 'package:new_strucuture/core/api/end_points.dart';
-import 'package:new_strucuture/injector.dart' as injector;
+import 'package:eba_client/core/api/status_code.dart';
+import 'package:eba_client/core/error/exceptions.dart';
+import 'package:eba_client/core/preferences/preferences.dart';
+import 'package:eba_client/core/api/app_interceptors.dart';
+import 'package:eba_client/core/api/base_api_consumer.dart';
+import 'package:eba_client/core/api/end_points.dart';
+import 'package:eba_client/injector.dart' as injector;
 
 class DioConsumer implements BaseApiConsumer {
   final Dio client;

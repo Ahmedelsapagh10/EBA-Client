@@ -1,5 +1,5 @@
-name: new_strucuture
-description: "A new Flutter project."
+name: eba_client
+description: "CPV Arabia’s client app for existing building inspections."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -97,7 +97,7 @@ flutter_launcher_icons:
   web:
     generate: true
     image_path: "assets/images/app_icon.png"
-    background_color: "#F5F7FE"
+    background_color: "#F5F6F9"
     theme_color: "#31538E"
 
   windows:

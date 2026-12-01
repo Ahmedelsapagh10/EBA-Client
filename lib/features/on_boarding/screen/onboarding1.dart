@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/utils/app_colors.dart';
 import '../../../core/utils/assets_manager.dart';
 
 class OnBoarding1 extends StatelessWidget {
@@ -86,7 +87,7 @@ class OnboardingPageContent extends StatelessWidget {
                           titleKey.tr(),
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: const Color(0xFF152A48),
+                            color: AppColors.primary49,
                             fontSize: compact ? 23 : 27,
                             height: 1.28,
                             fontWeight: FontWeight.w800,
@@ -97,7 +98,7 @@ class OnboardingPageContent extends StatelessWidget {
                           descriptionKey.tr(),
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: const Color(0xFF6D788A),
+                            color: AppColors.muted,
                             fontSize: compact ? 13 : 15,
                             height: 1.6,
                             fontWeight: FontWeight.w500,

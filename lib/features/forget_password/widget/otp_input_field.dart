@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/services.dart';
-import 'package:new_strucuture/config/themes/theme_helper.dart';
+import 'package:eba_client/config/themes/theme_helper.dart';
 
 class OtpInputField extends StatefulWidget {
   final ValueChanged<String> onCompleted;

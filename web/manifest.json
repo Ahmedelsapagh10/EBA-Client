@@ -1,11 +1,11 @@
 {
-    "name": "X STORE",
-    "short_name": "X STORE",
+    "name": "EBA Client",
+    "short_name": "EBA Client",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#F5F7FE",
+    "background_color": "#F5F6F9",
     "theme_color": "#31538E",
-    "description": "A new Flutter project.",
+    "description": "CPV Arabia’s client app for existing building inspections.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
