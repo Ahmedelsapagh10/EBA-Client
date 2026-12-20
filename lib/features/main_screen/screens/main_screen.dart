@@ -1,7 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../config/routes/app_routes.dart';
+import '../../../core/utils/app_colors.dart';
+import '../../../core/widgets/action_confirmation_sheet.dart';
 import '../cubit/main_cubit.dart';
 import '../data/model/inspection_project.dart';
 import '../widget/add_project_card.dart';
@@ -76,14 +80,56 @@ class _MainScreenState extends State<MainScreen> {
   void _open(InspectionProject project) =>
       Navigator.pushNamed(context, Routes.project, arguments: project);
 
-  Future<void> _logout() async {
-    await _cubit.logout();
-    if (!mounted) return;
-    Navigator.pushNamedAndRemoveUntil(context, Routes.loginRoute, (_) => false);
+  bool _confirming = false;
+
+  Future<void> _confirmExit({required bool signOut}) async {
+    if (_confirming || ModalRoute.isCurrentOf(context) != true) return;
+    _confirming = true;
+    try {
+      FocusScope.of(context).unfocus();
+      final confirmed = await showActionConfirmationSheet(
+        context,
+        icon: signOut ? Icons.logout : Icons.power_settings_new_rounded,
+        title: (signOut ? 'logout' : 'exit_app').tr(),
+        message: (signOut ? 'logout_message' : 'exit_app_message').tr(),
+        confirmLabel: (signOut ? 'logout' : 'exit_action').tr(),
+        actionColor: signOut ? AppColors.red : AppColors.primary49,
+      );
+      if (!confirmed || !mounted || ModalRoute.isCurrentOf(context) != true) {
+        return;
+      }
+      if (!signOut) {
+        await SystemNavigator.pop();
+        return;
+      }
+      await _cubit.logout();
+      if (!mounted) return;
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        Routes.loginRoute,
+        (_) => false,
+      );
+    } finally {
+      _confirming = false;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final confirmBack =
+        !kIsWeb &&
+        Theme.of(context).platform == TargetPlatform.android &&
+        ModalRoute.of(context)?.isFirst == true;
+    return PopScope<Object?>(
+      canPop: !confirmBack,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && confirmBack) _confirmExit(signOut: false);
+      },
+      child: _buildHome(context),
+    );
+  }
+
+  Widget _buildHome(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         top: false,
@@ -106,7 +152,7 @@ class _MainScreenState extends State<MainScreen> {
                         child: PortfolioHeader(
                           portfolio: portfolio,
                           onNotifications: _notifications,
-                          onLogout: _logout,
+                          onLogout: () => _confirmExit(signOut: true),
                         ),
                       ),
                       if (state.loading && portfolio == null)

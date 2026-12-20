@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show rootBundle, SystemChannels;
 import 'package:eba_client/features/login/data/login_repo.dart';
 import 'package:eba_client/features/login/presentation/screens/login_screen.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -179,11 +179,64 @@ void main() {
     },
   );
 
+  testWidgets('cancel and dismiss preserve the account and search', (t) async {
+    await open(t, 'ar');
+    await t.enterText(find.byType(TextField), 'النرجس');
+    await t.pumpAndSettle();
+    for (final action in ['cancel', 'outside', 'drag']) {
+      await tap(t, find.byIcon(Icons.logout));
+      expect(find.text('هل تريد تسجيل الخروج من حسابك؟'), findsOneWidget);
+      switch (action) {
+        case 'cancel':
+          await tap(t, find.text('إلغاء'));
+        case 'outside':
+          await t.tapAt(const Offset(20, 100));
+        case 'drag':
+          await t.fling(find.byType(BottomSheet), const Offset(0, 400), 1500);
+      }
+      await t.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(serviceLocator<LoginRepo>().signedIn, isTrue);
+      expect(find.text('النرجس'), findsOneWidget);
+    }
+  });
+
+  testWidgets(
+    'Android root back confirms app exit separately from logout',
+    (t) async {
+      await open(t, 'ar');
+      var exits = 0;
+      final messenger = t.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'SystemNavigator.pop') exits++;
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.text('الخروج من التطبيق'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(exits, 0);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      await tap(t, find.text('خروج'));
+      expect(exits, 1);
+      expect(serviceLocator<LoginRepo>().signedIn, isTrue);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
   testWidgets(
     'logout clears the session and protected routes return to login',
     (t) async {
       await open(t, 'en');
       await tap(t, find.byIcon(Icons.logout));
+      expect(serviceLocator<LoginRepo>().signedIn, isTrue);
+      await tap(t, find.widgetWithText(ElevatedButton, 'Sign out'));
       expect(find.byType(LoginScreen), findsOneWidget);
       expect(serviceLocator<LoginRepo>().signedIn, isFalse);
       Navigator.of(
