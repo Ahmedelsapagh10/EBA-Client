@@ -1,22 +1,25 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
-
+import 'package:flutter_bloc/flutter_bloc.dart';
 part 'onboarding_state.dart';
 
 class OnboardingCubit extends Cubit<OnboardingState> {
-  OnboardingCubit() : super(OnboardingInitial());
-  PageController pageController = PageController(initialPage: 0);
-  int numPages = 3;
-  double currentPage = 0;
+  OnboardingCubit() : super(const OnboardingState(0));
+  final pageController = PageController();
+  static const numPages = 3;
 
-  void changePages() {
-    currentPage = pageController.page!;
-    emit(ChangingPagesState());
-  }
+  void onPageChanged(int page) => emit(OnboardingState(page));
 
-  void onPageChanged(int page) {
-    currentPage = page.toDouble();
-    emit(ChangingPagesState());
+  void goTo(int page, {required bool reduceMotion}) {
+    if (!pageController.hasClients) return;
+    if (reduceMotion) {
+      pageController.jumpToPage(page);
+    } else {
+      pageController.animateToPage(
+        page,
+        duration: const Duration(milliseconds: 660),
+        curve: Curves.easeInOutCubic,
+      );
+    }
   }
 
   @override

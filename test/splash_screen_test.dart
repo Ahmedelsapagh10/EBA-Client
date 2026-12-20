@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:eba_client/config/routes/app_routes.dart';
@@ -5,6 +7,12 @@ import 'package:eba_client/features/splash/screens/splash_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    await EasyLocalization.ensureInitialized();
+  });
+
   for (final (hasCompletedOnboarding, expectedPage) in [
     (false, 'onboarding destination'),
     (true, 'sign-in destination'),
@@ -21,22 +29,35 @@ void main() {
       });
       final openedRoutes = <String>[];
 
+      // A cached asset future can belong to the previous widget test's clock.
+      rootBundle.evict('assets/lang/ar.json');
       await tester.pumpWidget(
-        MaterialApp(
-          home: const SplashScreen(),
-          routes: {
-            Routes.onboardingPageScreenRoute: (_) {
-              openedRoutes.add('onboarding destination');
-              return const Scaffold(body: Text('onboarding destination'));
-            },
-            Routes.loginRoute: (_) {
-              openedRoutes.add('sign-in destination');
-              return const Scaffold(body: Text('sign-in destination'));
-            },
-          },
+        EasyLocalization(
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          path: 'assets/lang',
+          startLocale: const Locale('ar'),
+          saveLocale: false,
+          child: Builder(
+            builder: (context) => MaterialApp(
+              locale: context.locale,
+              supportedLocales: context.supportedLocales,
+              localizationsDelegates: context.localizationDelegates,
+              home: const SplashScreen(),
+              routes: {
+                Routes.onboardingPageScreenRoute: (_) {
+                  openedRoutes.add('onboarding destination');
+                  return const Scaffold(body: Text('onboarding destination'));
+                },
+                Routes.loginRoute: (_) {
+                  openedRoutes.add('sign-in destination');
+                  return const Scaffold(body: Text('sign-in destination'));
+                },
+              },
+            ),
+          ),
         ),
       );
-
+      await tester.pump();
       double? progress() => tester
           .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
           .value;

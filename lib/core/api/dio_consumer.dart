@@ -1,11 +1,6 @@
 import 'dart:convert';
-import 'dart:developer';
-import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:dio/io.dart';
-import 'package:flutter/foundation.dart';
-import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:eba_client/core/api/status_code.dart';
 import 'package:eba_client/core/error/exceptions.dart';
 import 'package:eba_client/core/preferences/preferences.dart';
@@ -23,15 +18,6 @@ class DioConsumer implements BaseApiConsumer {
   }
 
   void _configureClient() {
-    if (!kIsWeb) {
-      (client.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () {
-        final client = HttpClient();
-        client.badCertificateCallback =
-            (X509Certificate cert, String host, int port) => true;
-        return client;
-      };
-    }
-
     client.options
       ..baseUrl = EndPoints.baseUrl
       ..responseType = ResponseType.plain
@@ -39,26 +25,12 @@ class DioConsumer implements BaseApiConsumer {
       ..receiveTimeout = const Duration(minutes: 1)
       ..connectTimeout = const Duration(minutes: 1)
       ..sendTimeout = const Duration(minutes: 1)
-      ..validateStatus = (status) {
-        return status != null && status < StatusCode.internalServerError;
-      };
+      ..validateStatus = (status) =>
+          status != null && status >= 200 && status < 300;
   }
 
   void _addInterceptors() {
     client.interceptors.add(injector.serviceLocator<AppInterceptors>());
-    if (kDebugMode) {
-      client.interceptors.add(
-        PrettyDioLogger(
-          requestHeader: true,
-          requestBody: true,
-          responseBody: true,
-          responseHeader: false,
-          error: true,
-          compact: true,
-          maxWidth: 90,
-        ),
-      );
-    }
   }
 
   @override
@@ -133,7 +105,6 @@ class DioConsumer implements BaseApiConsumer {
   Future<Options> _getOptions() async {
     final token = await _getToken();
     final lang = await Preferences.instance.getSavedLang();
-    log('myToken=>$token');
     return Options(
       headers: {
         'Authorization': ?token,
@@ -165,13 +136,15 @@ class DioConsumer implements BaseApiConsumer {
 
   dynamic _handleResponseAsJson(Response<dynamic> response) {
     if (response.data != null) {
-      return jsonDecode(response.data);
+      return response.data is String
+          ? jsonDecode(response.data as String)
+          : response.data;
     } else {
       throw const FetchDataException();
     }
   }
 
-  void _handleDioException(DioException error) {
+  Never _handleDioException(DioException error) {
     switch (error.type) {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:

@@ -1,3 +1,6 @@
+import 'features/login/data/login_repo.dart';
+import 'features/main_screen/data/main_repo.dart';
+import 'features/inspection_request/data/request_repo.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -5,8 +8,14 @@ import 'app.dart';
 import 'core/initialization/app_initializer.dart';
 import 'core/utils/restart_app_class.dart';
 
-void main() async {
-  await initializeApp();
+Future<void> main() => startClient();
+
+Future<void> startClient({
+  LoginRepo? login,
+  MainRepo? projects,
+  RequestRepo? requests,
+}) async {
+  await initializeApp(login: login, projects: projects, requests: requests);
   runApp(
     EasyLocalization(
       supportedLocales: const [Locale('ar', ''), Locale('en', '')],

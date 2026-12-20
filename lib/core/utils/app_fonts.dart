@@ -13,7 +13,7 @@ TextStyle _getTextStyle({
   return TextStyle(
     height: fontHeight,
     fontSize: fontSize,
-    fontFamily: AppStrings.alexandriaFontFamily,
+    fontFamily: AppStrings.ibmPlexSansArabicFontFamily,
     color: color,
     fontWeight: fontWeight,
   );

@@ -1,3 +1,6 @@
+import '../../features/login/data/login_repo.dart';
+import '../../features/main_screen/data/main_repo.dart';
+import '../../features/inspection_request/data/request_repo.dart';
 import 'package:eba_client/app_bloc_observer.dart';
 import 'package:eba_client/core/notification_services/notification_service.dart';
 import 'package:eba_client/core/utils/system_ui.dart';
@@ -14,7 +17,11 @@ import '../preferences/preferences.dart';
 
 bool isFirebaseInitialized = false;
 
-Future<void> initializeApp() async {
+Future<void> initializeApp({
+  LoginRepo? login,
+  MainRepo? projects,
+  RequestRepo? requests,
+}) async {
   WidgetsFlutterBinding.ensureInitialized();
 
   bool isFirebaseConfigured = false;
@@ -58,6 +65,10 @@ Future<void> initializeApp() async {
 
   await injector.setupDependencies();
   injector.registerCubits();
-  injector.registerRepositories();
+  injector.registerRepositories(
+    login: login,
+    projects: projects,
+    requests: requests,
+  );
   Bloc.observer = AppBlocObserver();
 }

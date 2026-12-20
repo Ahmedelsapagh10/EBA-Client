@@ -1,47 +1,29 @@
-import 'dart:developer';
-
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../features/splash/screens/splash_screen.dart';
-import '../preferences/preferences.dart';
+import '../../features/login/data/login_repo.dart';
 import '../utils/app_strings.dart';
 
 class AppInterceptors extends Interceptor {
+  AppInterceptors(this._login);
+  final LoginRepo _login;
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     options.headers[AppStrings.contentType] = AppStrings.applicationJson;
-    debugPrint('REQUEST[${options.method}] => PATH: ${options.path}');
-    return super.onRequest(options, handler);
+    handler.next(options);
   }
 
   @override
-  void onResponse(response, ResponseInterceptorHandler handler) {
-    debugPrint(
-      'RESPONSE[${response.statusCode}] => PATH: ${response.requestOptions.path}',
-    );
-    super.onResponse(response, handler);
-    if (response.statusCode == 401) {
-      Preferences.instance.clearUser().then((value) {
-        Get.to(const SplashScreen());
-      });
+  void onError(DioException err, ErrorInterceptorHandler handler) async {
+    final status = err.response?.statusCode;
+    if ((status == 401 || status == 407) && _login.signedIn) {
+      try {
+        await _login.signOut();
+      } finally {
+        Get.offAllNamed('/');
+        handler.next(err);
+      }
+      return;
     }
-  }
-
-  @override
-  void onError(DioException err, ErrorInterceptorHandler handler) {
-    log('errrrrrrrrrrrrrrrror......................................');
-    debugPrint(
-      'ERROR[${err.response?.statusCode}] => PATH: ${err.requestOptions.path}',
-    );
-    if (err.response!.statusCode == 401 || err.response!.statusCode == 407) {
-      Preferences.instance.clearUser().then((value) {
-        Get.to(const SplashScreen());
-      });
-    }
-    log('......................................');
-
-    ///
-    super.onError(err, handler);
+    handler.next(err);
   }
 }

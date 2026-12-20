@@ -1,149 +1,189 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-import '../../../config/themes/theme_cubit.dart';
-import '../../../config/themes/theme_helper.dart';
-import '../../../core/utils/assets_manager.dart';
-import '../../../core/utils/restart_app_class.dart';
+import '../../../config/routes/app_routes.dart';
 import '../cubit/main_cubit.dart';
 import '../data/model/inspection_project.dart';
+import '../widget/add_project_card.dart';
 import '../widget/inspection_project_card.dart';
+import '../widget/portfolio_header.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
-
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
 
 class _MainScreenState extends State<MainScreen> {
-  InspectionStatus? _selectedStatus;
+  final _search = TextEditingController();
+  String? _language;
+  MainCubit get _cubit => context.read<MainCubit>();
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final lang = context.locale.languageCode;
+    if (_language != lang) {
+      _language = lang;
+      _cubit.load(lang);
+    }
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _new(Portfolio portfolio) async {
+    final result = await Navigator.pushNamed(
+      context,
+      Routes.request,
+      arguments: portfolio,
+    );
+    if (!mounted) return;
+    if (result != null && result != false) _search.clear();
+    await _cubit.load(_language!, reset: result != null && result != false);
+    if (mounted && result is InspectionProject) _open(result);
+  }
+
+  Future<void> _notifications() async {
+    final response = await _cubit.loadNotifications(_language!);
+    if (!mounted ||
+        response == null ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    final alerts = response.toOption().toNullable();
+    if (alerts == null || alerts.isEmpty) {
+      final message = alerts == null ? 'service_unavailable' : 'no_alerts';
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message.tr())));
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (_) => SafeArea(
+        child: ListView.builder(
+          shrinkWrap: true,
+          itemCount: alerts.length,
+          itemBuilder: (_, i) => ListTile(title: Text(alerts[i])),
+        ),
+      ),
+    );
+  }
+
+  void _open(InspectionProject project) =>
+      Navigator.pushNamed(context, Routes.project, arguments: project);
+
+  Future<void> _logout() async {
+    await _cubit.logout();
+    if (!mounted) return;
+    Navigator.pushNamedAndRemoveUntil(context, Routes.loginRoute, (_) => false);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final colors = ThemeHelper.colorsOf(context);
-
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: colors.surface,
-        foregroundColor: colors.textPrimary,
-        title: Image.asset(
-          Theme.of(context).brightness == Brightness.dark
-              ? ImageAssets.wordmarkWhite
-              : ImageAssets.wordmark,
-          width: 112,
-          semanticLabel: 'CPV ARABIA · EBA',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              final language = context.locale.languageCode == 'ar'
-                  ? 'en'
-                  : 'ar';
-              await context.setLocale(Locale(language, ''));
-              if (context.mounted) {
-                HotRestartController.performHotRestart(context);
-              }
-            },
-            child: Text(
-              context.locale.languageCode == 'ar' ? 'EN' : 'عربي',
-              style: TextStyle(color: colors.textPrimary),
-            ),
-          ),
-          IconButton(
-            tooltip: 'change_theme'.tr(),
-            icon: Icon(
-              Theme.of(context).brightness == Brightness.dark
-                  ? Icons.light_mode_rounded
-                  : Icons.dark_mode_rounded,
-            ),
-            onPressed: () => context.read<ThemeCubit>().toggleTheme(context),
-          ),
-        ],
-      ),
-      body: BlocBuilder<MainCubit, List<InspectionProject>>(
-        builder: (context, projects) {
-          final visibleProjects = projects
-              .where(
-                (project) =>
-                    _selectedStatus == null ||
-                    project.status == _selectedStatus,
-              )
-              .toList();
-
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-                    child: Text(
-                      'inspection_projects'.tr(),
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      'inspection_sample_data'.tr(),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      children: [
-                        for (final status in [null, ...InspectionStatus.values])
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(end: 8),
-                            child: ChoiceChip(
-                              label: Text(
-                                (status?.translationKey ?? 'all').tr(),
-                              ),
-                              selected: _selectedStatus == status,
-                              selectedColor: colors.fixedPrimary,
-                              labelStyle: TextStyle(
-                                color: _selectedStatus == status
-                                    ? Colors.white
-                                    : colors.textPrimary,
-                              ),
-                              showCheckmark: false,
-                              onSelected: (selected) => setState(
-                                () =>
-                                    _selectedStatus = selected ? status : null,
-                              ),
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: BlocBuilder<MainCubit, MainState>(
+              builder: (context, state) {
+                final portfolio = state.portfolio;
+                final projects = state.visible;
+                return RefreshIndicator(
+                  edgeOffset: MediaQuery.paddingOf(context).top + 48,
+                  onRefresh: () => _cubit.load(_language!),
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    slivers: [
+                      PinnedHeaderSliver(
+                        child: PortfolioHeader(
+                          portfolio: portfolio,
+                          onNotifications: _notifications,
+                          onLogout: _logout,
+                        ),
+                      ),
+                      if (state.loading && portfolio == null)
+                        const SliverToBoxAdapter(
+                          child: LinearProgressIndicator(),
+                        ),
+                      if (state.failed)
+                        SliverToBoxAdapter(
+                          child: TextButton(
+                            onPressed: () => _cubit.load(_language!),
+                            child: Text(
+                              '${'service_unavailable'.tr()} · ${'retry'.tr()}',
                             ),
                           ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: visibleProjects.isEmpty
-                        ? Center(child: Text('inspection_no_projects'.tr()))
-                        : ListView.separated(
-                            padding: const EdgeInsets.all(16),
-                            itemCount: visibleProjects.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 12),
-                            itemBuilder: (context, index) =>
-                                InspectionProjectCard(
-                                  project: visibleProjects[index],
+                        ),
+                      if (portfolio != null) ...[
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+                          sliver: SliverList.list(
+                            children: [
+                              TextField(
+                                controller: _search,
+                                decoration: InputDecoration(
+                                  prefixIcon: const Icon(Icons.search),
+                                  hintText: 'project_search'.tr(),
+                                  suffixIcon: state.query.isEmpty
+                                      ? null
+                                      : IconButton(
+                                          icon: const Icon(Icons.clear),
+                                          onPressed: () {
+                                            _search.clear();
+                                            _cubit.filter('', state.status);
+                                          },
+                                        ),
                                 ),
+                                onChanged: (s) =>
+                                    _cubit.filter(s, state.status),
+                              ),
+                              ProjectStatusFilter(state: state),
+                              const SizedBox(height: 6),
+                              AddProjectCard(
+                                projectCount: projects.length,
+                                onTap: () => _new(portfolio),
+                              ),
+                              if (projects.isEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: Text(
+                                    (portfolio.projects.isEmpty
+                                            ? 'no_projects'
+                                            : 'inspection_no_projects')
+                                        .tr(),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                            ],
                           ),
+                        ),
+                        SliverList.builder(
+                          itemCount: projects.length,
+                          itemBuilder: (_, i) => Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            child: InspectionProjectCard(
+                              key: ValueKey(projects[i].id),
+                              project: projects[i],
+                              onOpen: () => _open(projects[i]),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-              ),
+                );
+              },
             ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }

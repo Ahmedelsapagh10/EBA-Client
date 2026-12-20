@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:eba_client/core/utils/app_constants.dart';
+import 'package:eba_client/core/utils/app_strings.dart';
 import 'app_colors_extension.dart';
 
 class LightTheme {
   LightTheme._();
 
   static final ThemeData theme = ThemeData(
+    fontFamily: AppStrings.ibmPlexSansArabicFontFamily,
     dividerColor: Colors.transparent,
 
     useMaterial3: true,

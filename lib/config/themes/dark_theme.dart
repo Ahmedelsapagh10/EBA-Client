@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:eba_client/core/utils/app_constants.dart';
+import 'package:eba_client/core/utils/app_strings.dart';
 import 'app_colors_extension.dart';
 
 class DarkTheme {
@@ -7,6 +8,7 @@ class DarkTheme {
   DarkTheme._();
 
   static final ThemeData theme = ThemeData(
+    fontFamily: AppStrings.ibmPlexSansArabicFontFamily,
     dividerColor: Colors.transparent, // This removes the dividers
     useMaterial3: true,
     brightness: Brightness.dark,

@@ -93,10 +93,18 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
                   code: state.code,
                 ),
               );
+            } else if (state is ForgetPasswordCodeSent) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('reset_link_sent'.tr()),
+                  behavior: SnackBarBehavior.floating,
+                  backgroundColor: AppColors.success59,
+                ),
+              );
             } else if (state is ForgetPasswordError) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(state.message),
+                  content: Text(state.message.tr()),
                   behavior: SnackBarBehavior.floating,
                   backgroundColor: AppColors.red,
                 ),
@@ -238,13 +246,6 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
                                     context
                                         .read<ForgetPasswordCubit>()
                                         .sendCode(email);
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('reset_link_sent'.tr()),
-                                        behavior: SnackBarBehavior.floating,
-                                        backgroundColor: AppColors.success59,
-                                      ),
-                                    );
                                   },
                             child: Text(
                               "resend_code".tr(),

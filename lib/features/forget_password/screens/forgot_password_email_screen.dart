@@ -84,7 +84,7 @@ class _ForgotPasswordEmailScreenState extends State<ForgotPasswordEmailScreen> {
             } else if (state is ForgetPasswordError) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(state.message),
+                  content: Text(state.message.tr()),
                   behavior: SnackBarBehavior.floating,
                   backgroundColor: AppColors.red,
                 ),

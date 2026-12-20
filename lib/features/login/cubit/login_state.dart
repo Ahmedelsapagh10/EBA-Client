@@ -2,19 +2,26 @@ import 'package:equatable/equatable.dart';
 
 import '../data/model/login_challenge.dart';
 
-enum LoginIssue { invalidPhone, unknownPhone, incompleteCode, incorrectCode }
+enum LoginIssue {
+  unavailable,
+  invalidPhone,
+  unknownPhone,
+  incompleteCode,
+  incorrectCode,
+}
 
 sealed class LoginState extends Equatable {
-  const LoginState();
+  const LoginState({this.busy = false});
+  final bool busy;
 }
 
 final class LoginPhoneEntry extends LoginState {
-  const LoginPhoneEntry({this.issue});
+  const LoginPhoneEntry({this.issue, super.busy});
 
   final LoginIssue? issue;
 
   @override
-  List<Object?> get props => [issue];
+  List<Object?> get props => [issue, busy];
 }
 
 final class LoginCodeEntry extends LoginState {
@@ -22,6 +29,7 @@ final class LoginCodeEntry extends LoginState {
     required this.challenge,
     required this.resendSeconds,
     this.issue,
+    super.busy,
   });
 
   final LoginChallenge challenge;
@@ -29,7 +37,7 @@ final class LoginCodeEntry extends LoginState {
   final LoginIssue? issue;
 
   @override
-  List<Object?> get props => [challenge, resendSeconds, issue];
+  List<Object?> get props => [challenge, resendSeconds, issue, busy];
 }
 
 final class LoginVerified extends LoginState {

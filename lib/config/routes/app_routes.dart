@@ -1,3 +1,13 @@
+import '../../features/project/cubit/report.dart';
+import '../../features/project/presentation/screens/report_screen.dart';
+import 'package:easy_localization/easy_localization.dart';
+import '../../features/login/data/login_repo.dart';
+import '../../features/inspection_request/cubit/request_cubit.dart';
+import '../../features/inspection_request/presentation/screens/request_screen.dart';
+import '../../features/main_screen/data/model/inspection_project.dart';
+import '../../features/project/cubit/project_cubit.dart';
+import '../../features/project/cubit/notes_cubit.dart';
+import '../../features/project/presentation/screens/project_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:eba_client/features/forget_password/screens/forgot_password_email_screen.dart';
@@ -15,6 +25,9 @@ import 'package:page_transition/page_transition.dart';
 import '../../features/login/presentation/screens/login_screen.dart';
 
 class Routes {
+  static const report = '/project/report';
+  static const project = '/project';
+  static const request = '/request';
   static const String initialRoute = '/';
   static const String loginRoute = '/login';
   static const String mainRoute = '/main';
@@ -26,7 +39,53 @@ class Routes {
 
 class AppRoutes {
   static Route onGenerateRoute(RouteSettings settings) {
+    final locator = injector.serviceLocator;
+    if ({
+          Routes.report,
+          Routes.project,
+          Routes.request,
+          Routes.mainRoute,
+        }.contains(settings.name) &&
+        !locator<LoginRepo>().signedIn) {
+      return onGenerateRoute(const RouteSettings(name: Routes.loginRoute));
+    }
     switch (settings.name) {
+      case Routes.report:
+        final report = settings.arguments;
+        if (report is! Report) return undefinedRoute();
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => ReportScreen(report: report),
+        );
+      case Routes.project:
+        final project = settings.arguments;
+        if (project is! InspectionProject) return undefinedRoute();
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (context) {
+            final language = context.locale.languageCode;
+            return MultiBlocProvider(
+              providers: [
+                BlocProvider(
+                  create: (_) =>
+                      locator<ProjectCubit>(param1: project)..load(language),
+                ),
+                BlocProvider(create: (_) => locator<NotesCubit>()),
+              ],
+              child: const ProjectScreen(),
+            );
+          },
+        );
+      case Routes.request:
+        final portfolio = settings.arguments;
+        if (portfolio is! Portfolio) return undefinedRoute();
+        return MaterialPageRoute<Object?>(
+          settings: settings,
+          builder: (_) => BlocProvider(
+            create: (_) => locator<RequestCubit>(param1: portfolio)..load(),
+            child: const RequestScreen(),
+          ),
+        );
       case Routes.initialRoute:
         return MaterialPageRoute(builder: (_) => const SplashScreen());
 
@@ -36,6 +95,7 @@ class AppRoutes {
             create: (_) => injector.serviceLocator<LoginCubit>(),
             child: const LoginScreen(),
           ),
+          opaque: true,
           type: PageTransitionType.fade,
           alignment: Alignment.center,
           duration: const Duration(milliseconds: 800),
@@ -54,6 +114,7 @@ class AppRoutes {
             create: (_) => injector.serviceLocator<MainCubit>(),
             child: const MainScreen(),
           ),
+          opaque: true,
           type: PageTransitionType.fade,
           alignment: Alignment.center,
           duration: const Duration(milliseconds: 800),

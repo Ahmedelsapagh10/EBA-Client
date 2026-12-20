@@ -1,9 +1,13 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:eba_client/config/routes/app_routes.dart';
+import 'package:eba_client/config/themes/app_theme.dart';
+import 'package:eba_client/core/widgets/custom_button.dart';
+import 'package:eba_client/core/widgets/custom_text_field.dart';
 import 'package:eba_client/features/login/cubit/login_cubit.dart';
-import 'package:eba_client/features/login/data/login_repo.dart';
+import '../dev/login.dart';
 import 'package:eba_client/features/login/presentation/screens/login_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pinput/pinput.dart';
@@ -17,7 +21,12 @@ void main() {
     await EasyLocalization.ensureInitialized();
   });
 
-  Future<void> openLogin(WidgetTester tester, Locale locale) async {
+  Future<void> openLogin(
+    WidgetTester tester,
+    Locale locale, {
+    bool acceptAny = true,
+  }) async {
+    rootBundle.evict('assets/lang/${locale.languageCode}.json');
     await tester.pumpWidget(
       EasyLocalization(
         supportedLocales: const [Locale('ar'), Locale('en')],
@@ -26,6 +35,7 @@ void main() {
         saveLocale: false,
         child: Builder(
           builder: (context) => MaterialApp(
+            theme: AppTheme.lightTheme,
             locale: context.locale,
             supportedLocales: context.supportedLocales,
             localizationsDelegates: context.localizationDelegates,
@@ -34,7 +44,7 @@ void main() {
                   const Scaffold(body: Text('Projects destination')),
             },
             home: BlocProvider(
-              create: (_) => LoginCubit(LoginRepo()),
+              create: (_) => LoginCubit(InternalLogin(acceptAny: acceptAny)),
               child: const LoginScreen(),
             ),
           ),
@@ -49,22 +59,62 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  testWidgets('validates the mobile number and verifies the demo code', (
+  testWidgets('Arabic forms align and preserve input when the keyboard opens', (
+    tester,
+  ) async {
+    final view = tester.view;
+    view.physicalSize = const Size(390, 844);
+    view.devicePixelRatio = 1;
+    addTearDown(view.resetPhysicalSize);
+    addTearDown(view.resetDevicePixelRatio);
+    addTearDown(view.resetViewInsets);
+    await openLogin(tester, const Locale('ar'));
+    final field = find.byType(CustomTextField);
+    final button = find.byType(CustomButton);
+    final house = find.image(
+      const AssetImage('assets/images/login_building.jpg'),
+    );
+    expect(house, findsOneWidget);
+    expect(tester.getSize(house).aspectRatio, closeTo(713 / 406, .01));
+    final phoneButton = tester.getRect(button);
+    expect(tester.getSize(field).width, phoneButton.width);
+    await tester.enterText(find.byType(TextField), InternalLogin.phone);
+    view.viewInsets = const FakeViewPadding(bottom: 340);
+    await tester.pumpAndSettle();
+    expect(house, findsNothing);
+    expect(tester.getBottomLeft(button).dy, lessThan(504));
+    await tester.tap(button);
+    await pumpCodeFrame(tester);
+    expect(find.byType(Pinput), findsOneWidget);
+    expect(find.text('تأكيد الدخول'), findsOneWidget);
+    expect(tester.getBottomLeft(button).dy, lessThan(504));
+    view.resetViewInsets();
+    await pumpCodeFrame(tester);
+    expect(house, findsOneWidget);
+    expect(tester.getRect(button).left, phoneButton.left);
+    expect(tester.getRect(button).width, phoneButton.width);
+    await tester.tap(find.byKey(const Key('login_edit_phone')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<CustomTextField>(field).controller.text,
+      InternalLogin.phone,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('validates the mobile number and verifies the internal code', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await openLogin(tester, const Locale('en'));
+    await openLogin(tester, const Locale('en'), acceptAny: false);
 
     final phone = find.byType(TextField);
     final send = find.text('Send Verification Code');
     expect(phone, findsOneWidget);
-    expect(
-      tester.widget<TextField>(phone).controller?.text,
-      LoginRepo.demoPhone,
-    );
+    expect(tester.widget<TextField>(phone).controller?.text, isEmpty);
 
     await tester.enterText(phone, '123');
     await tester.ensureVisible(send);

@@ -1,16 +1,25 @@
+import '../../../core/api/end_points.dart';
+import '../../../core/preferences/preferences.dart';
 import 'model/login_challenge.dart';
 
 class LoginRepo {
-  static const demoPhone = '0551234567';
-  static const demoCode = '1234';
+  bool get signedIn => false;
 
-  const LoginRepo();
+  String? nationalNumber(String phone) {
+    if (!RegExp(r'^0?5[0-9]{8}$').hasMatch(phone)) return null;
+    return phone.replaceFirst(RegExp('^0'), '');
+  }
 
-  LoginChallenge? requestDemoCode(String nationalNumber) =>
-      nationalNumber == demoPhone.substring(1)
-      ? LoginChallenge(nationalNumber)
-      : null;
+  Future<LoginChallenge?> requestCode(String nationalNumber) async =>
+      throw EndPoints.requestCode.unavailable;
 
-  bool verifyDemoCode(LoginChallenge challenge, String code) =>
-      challenge.nationalNumber == demoPhone.substring(1) && code == demoCode;
+  Future<LoginChallenge?> resendCode(LoginChallenge challenge) async =>
+      throw EndPoints.resendCode.unavailable;
+
+  Future<bool> verifyCode(LoginChallenge challenge, String code) async =>
+      throw EndPoints.verifyCode.unavailable;
+
+  Future<void> signOut() async {
+    await Preferences.instance.clearUser();
+  }
 }

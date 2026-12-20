@@ -1,79 +1,57 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
-import '../../../../core/utils/app_colors.dart';
+import '../../../../core/utils/assets_manager.dart';
 
 class LoginHeader extends StatelessWidget {
-  const LoginHeader({super.key});
+  const LoginHeader({super.key, this.compact = false});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 330,
+    return DecoratedBox(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [AppColors.splashBackground, Colors.white],
+          colors: [Color(0xfff2f7fe), Colors.white],
+          stops: [0, .34],
         ),
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) => Stack(
-          clipBehavior: Clip.hardEdge,
+      child: SafeArea(
+        bottom: false,
+        minimum: EdgeInsets.only(top: compact ? 8 : 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          textDirection: TextDirection.ltr,
           children: [
-            Positioned(
-              top: -40,
-              left: -60,
-              child: Transform.rotate(
-                angle: -14 * math.pi / 180,
-                child: const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [AppColors.primary49, AppColors.primary],
-                    ),
-                  ),
-                  child: SizedBox(width: 200, height: 130),
-                ),
-              ),
-            ),
-            Positioned(
-              left: -constraints.maxWidth * .04,
-              right: -constraints.maxWidth * .04,
-              bottom: 4,
-              child: Image.asset(
-                'assets/images/login_building.jpg',
-                fit: BoxFit.fitWidth,
-                excludeFromSemantics: true,
-              ),
-            ),
-            const Positioned(
-              top: 50,
-              left: 24,
-              child: Text(
-                'E · B · A',
-                textDirection: TextDirection.ltr,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 3,
-                ),
-              ),
-            ),
-            Positioned(
-              right: 26,
-              top: 62,
+            Padding(
+              padding: EdgeInsets.only(right: 18, top: compact ? 4 : 16),
               child: Hero(
                 tag: 'app-logo',
                 transitionOnUserGestures: true,
                 child: Image.asset(
-                  'assets/images/cpv_wordmark.png',
-                  width: 128,
-                  semanticLabel: 'CPV ARABIA',
+                  ImageAssets.wordmark,
+                  width: 113,
+                  height: 33,
+                  filterQuality: FilterQuality.high,
+                  semanticLabel: 'CPV ARABIA · EBA',
                 ),
               ),
             ),
+            if (!compact)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 17, 24, 0),
+                child: AspectRatio(
+                  aspectRatio: 713 / 406,
+                  child: Image.asset(
+                    'assets/images/login_building.jpg',
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                    excludeFromSemantics: true,
+                  ),
+                ),
+              ),
           ],
         ),
       ),

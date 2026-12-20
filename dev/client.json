@@ -1,0 +1,576 @@
+{
+  "client": {
+    "name": {"ar":"عبدالله الحربي","en":"Abdullah Al Harbi"},
+    "phone": "0551234567"
+  },
+  "notifications": [
+    {"ar":"فيلا حطين · تم تحديد موعد زيارة الفحص في 24 نوفمبر 2026.","en":"Hittin Villa · Your inspection is scheduled for 24 November 2026."},
+    {"ar":"دوبلكس الملقا · تقرير الفحص متاح الآن، ويتضمن 19 ملاحظة.","en":"Al Malqa Duplex · Your inspection report is ready with 19 findings."},
+    {"ar":"عمارة النرجس السكنية · تم تحديد موعد زيارة التأكيد.","en":"Al Narjis Residential Building · The follow-up visit has been scheduled."},
+    {"ar":"فيلا الياسمين · تم اعتماد تقرير التأكيد. يمكنك مراجعة حالة الإصلاحات.","en":"Al Yasmin Villa · The follow-up report is ready. Review the repair status."}
+  ],
+  "catalog": {
+    "taxPercent": 15,
+    "packages": [
+      {
+        "key": "comprehensive",
+        "riyals": 3000,
+        "included": [
+          "visual",
+          "concrete",
+          "moist",
+          "soil",
+          "tank",
+          "plumb",
+          "elec",
+          "mech"
+        ]
+      },
+      {
+        "key": "advanced",
+        "riyals": 1462,
+        "included": [
+          "visual",
+          "concrete",
+          "moist",
+          "soil",
+          "tank"
+        ]
+      },
+      {
+        "key": "basic",
+        "riyals": 810,
+        "included": [
+          "visual",
+          "concrete",
+          "moist"
+        ]
+      }
+    ],
+    "services": [
+      {
+        "key": "visual",
+        "riyals": 450
+      },
+      {
+        "key": "concrete",
+        "riyals": 360
+      },
+      {
+        "key": "moist",
+        "riyals": 300
+      },
+      {
+        "key": "soil",
+        "riyals": 420
+      },
+      {
+        "key": "tank",
+        "riyals": 230
+      },
+      {
+        "key": "plumb",
+        "riyals": 380
+      },
+      {
+        "key": "elec",
+        "riyals": 420
+      },
+      {
+        "key": "mech",
+        "riyals": 450
+      },
+      {
+        "key": "cost",
+        "riyals": 350,
+        "extra": true
+      },
+      {
+        "key": "plans",
+        "riyals": 500,
+        "extra": true
+      }
+    ],
+    "cities": [
+      "الرياض",
+      "جدة",
+      "مكة المكرمة",
+      "المدينة المنورة",
+      "الدمام",
+      "الخبر",
+      "الظهران",
+      "الأحساء",
+      "الطائف",
+      "بريدة",
+      "الجبيل",
+      "تبوك",
+      "أبها",
+      "خميس مشيط",
+      "حائل",
+      "نجران",
+      "ينبع",
+      "القطيف",
+      "عنيزة",
+      "الخرج",
+      "جازان",
+      "الباحة",
+      "عرعر",
+      "سكاكا"
+    ]
+  },
+  "projects": [
+    {
+      "id": "P-1042",
+      "name": {"ar":"فيلا الياسمين","en":"Al Yasmin Villa"},
+      "location": {"ar":"حي الياسمين، الرياض","en":"Al Yasmin, Riyadh"},
+      "propertyType": {"ar":"فيلا سكنية — دورين وملحق","en":"Residential villa · two floors and an annex"},
+      "package": {"ar":"الشاملة","en":"Comprehensive"},
+      "image": "assets/images/onboarding_1.jpg",
+      "status": "confirmationApproved",
+      "inspectionDate": "2026-09-14",
+      "inspectionReport": {
+        "version": "v02",
+        "date": "2026-09-21",
+        "pages": 46,
+        "codes": ["N-001","N-002","N-003","N-004","N-005","N-006","N-007","N-009","N-010","N-011","N-012","N-013","N-014","N-015","N-016","N-017","N-018","N-019","N-020","N-022","N-023","N-025","N-026","N-027","N-028","N-029","N-030","N-031","N-032","N-033","N-034","N-037","N-038"]
+      },
+      "confirmationReport": {
+        "version": "v01",
+        "date": "2026-10-26",
+        "pages": 28,
+        "codes": ["N-001","N-002","N-003","N-004","N-005","N-006","N-007","N-008","N-009","N-010","N-011","N-012","N-013","N-014","N-015","N-016","N-017","N-018","N-019","N-020","N-021","N-022","N-023","N-024","N-025","N-026","N-027","N-028","N-029","N-030","N-031","N-032","N-033","N-034","N-035","N-036","N-037","N-038"]
+      },
+      "inspector": {"ar":"م. خالد العتيبي","en":"Khalid Al Otaibi"},
+      "confirmationInspector": {"ar":"م. فهد القحطاني","en":"Fahad Al Qahtani"},
+      "area": {"ar":"420 م²","en":"420 m²"},
+      "land": {"ar":"500 م²","en":"500 m²"},
+      "age": {"ar":"6 سنوات","en":"6 years"},
+      "deed": "310115004872",
+      "address": {"ar":"شارع الأمير محمد بن سلمان، حي الياسمين، الرياض 13325","en":"Prince Mohammed bin Salman Street, Al Yasmin, Riyadh 13325"},
+      "coordinates": "24.82671° N, 46.64219° E",
+      "rooms": [
+        {"id":"b0f0r0","name":{"ar":"مجلس الرجال","en":"Men’s reception"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"living","bounds":[0,0,40,35],"doors":["b0f0r1","b0f0r4"]},
+        {"id":"b0f0r1","name":{"ar":"صالة الطعام","en":"Dining room"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"living","bounds":[40,0,30,35],"doors":["b0f0r0","b0f0r2","b0f0r4"]},
+        {"id":"b0f0r2","name":{"ar":"المطبخ","en":"Kitchen"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"kitchen","bounds":[70,0,30,35],"doors":["b0f0r1","b0f0r3","b0f0r4"]},
+        {"id":"b0f0r3","name":{"ar":"غرفة الخادمة","en":"Staff room"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"living","bounds":[100,0,20,35],"doors":["b0f0r2","b0f0r4"]},
+        {"id":"b0f0r4","name":{"ar":"البهو","en":"Lobby"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"corridor","bounds":[0,35,120,12],"doors":["b0f0r0","b0f0r1","b0f0r2","b0f0r3","b0f0r5","b0f0r6","b0f0r8"]},
+        {"id":"b0f0r5","name":{"ar":"صالة المعيشة","en":"Living room"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"living","bounds":[0,47,50,33],"doors":["b0f0r4","b0f0r6","b0f0r7"]},
+        {"id":"b0f0r6","name":{"ar":"دورة مياه الضيوف","en":"Guest bathroom"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"wet","bounds":[50,47,15,15],"doors":["b0f0r4","b0f0r5","b0f0r7","b0f0r8"]},
+        {"id":"b0f0r7","name":{"ar":"الدرج","en":"Stairs"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"stair","bounds":[50,62,15,18],"doors":["b0f0r5","b0f0r6","b0f0r8","b0f1r8"]},
+        {"id":"b0f0r8","name":{"ar":"مجلس النساء","en":"Women’s reception"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"living","bounds":[65,47,55,33],"doors":["b0f0r4","b0f0r6","b0f0r7"]},
+        {"id":"b0f1r0","name":{"ar":"غرفة النوم الرئيسية","en":"Main bedroom"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"bed","bounds":[0,0,45,40],"doors":["b0f1r1","b0f1r2","b0f1r5"]},
+        {"id":"b0f1r1","name":{"ar":"الحمام الرئيسي","en":"Main bathroom"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"wet","bounds":[45,0,20,20],"doors":["b0f1r0","b0f1r2","b0f1r3"]},
+        {"id":"b0f1r2","name":{"ar":"غرفة الملابس","en":"Dressing room"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"utility","bounds":[45,20,20,20],"doors":["b0f1r0","b0f1r1","b0f1r3","b0f1r5"]},
+        {"id":"b0f1r3","name":{"ar":"غرفة النوم 2","en":"Bedroom 2"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"bed","bounds":[65,0,30,40],"doors":["b0f1r1","b0f1r2","b0f1r4","b0f1r5"]},
+        {"id":"b0f1r4","name":{"ar":"غرفة النوم 3","en":"Bedroom 3"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"bed","bounds":[95,0,25,40],"doors":["b0f1r3","b0f1r5"]},
+        {"id":"b0f1r5","name":{"ar":"الممر","en":"Hall"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"corridor","bounds":[0,40,120,12],"doors":["b0f1r0","b0f1r2","b0f1r3","b0f1r4","b0f1r6","b0f1r7","b0f1r8","b0f1r9"]},
+        {"id":"b0f1r6","name":{"ar":"غرفة النوم 4","en":"Bedroom 4"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"bed","bounds":[0,52,40,28],"doors":["b0f1r5","b0f1r7"]},
+        {"id":"b0f1r7","name":{"ar":"الحمام المشترك","en":"Shared bathroom"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"wet","bounds":[40,52,20,28],"doors":["b0f1r5","b0f1r6","b0f1r8"]},
+        {"id":"b0f1r8","name":{"ar":"الدرج","en":"Stairs"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"stair","bounds":[60,52,15,28],"doors":["b0f1r5","b0f1r7","b0f1r9","b0f0r7","b0f2r3"]},
+        {"id":"b0f1r9","name":{"ar":"الصالة العلوية","en":"Upper lounge"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"living","bounds":[75,52,45,28],"doors":["b0f1r5","b0f1r8"]},
+        {"id":"b0f2r0","name":{"ar":"السطح المكشوف","en":"Open roof"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"السطح","en":"Roof"},"floorId":"b0f2","kind":"roof","bounds":[0,0,80,80],"doors":["b0f2r1","b0f2r2","b0f2r4"]},
+        {"id":"b0f2r1","name":{"ar":"غرفة السطح","en":"Roof room"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"السطح","en":"Roof"},"floorId":"b0f2","kind":"living","bounds":[80,0,40,35],"doors":["b0f2r0","b0f2r2","b0f2r3"]},
+        {"id":"b0f2r2","name":{"ar":"الخزان العلوي","en":"Upper tank"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"السطح","en":"Roof"},"floorId":"b0f2","kind":"utility","bounds":[80,35,20,20],"doors":["b0f2r0","b0f2r1","b0f2r3","b0f2r4"]},
+        {"id":"b0f2r3","name":{"ar":"الدرج","en":"Stairs"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"السطح","en":"Roof"},"floorId":"b0f2","kind":"stair","bounds":[100,35,20,20],"doors":["b0f2r1","b0f2r2","b0f2r4","b0f1r8"]},
+        {"id":"b0f2r4","name":{"ar":"غرفة الغسيل","en":"Laundry room"},"building":{"ar":"الفيلا الرئيسية","en":"Main villa"},"floor":{"ar":"السطح","en":"Roof"},"floorId":"b0f2","kind":"utility","bounds":[80,55,40,25],"doors":["b0f2r0","b0f2r2","b0f2r3"]},
+        {"id":"b1f0r0","name":{"ar":"المجلس الخارجي","en":"Outdoor reception"},"building":{"ar":"الملحق الخارجي","en":"Annex"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b1f0","kind":"living","bounds":[0,0,70,80],"doors":["b1f0r1","b1f0r2"]},
+        {"id":"b1f0r1","name":{"ar":"المطبخ التحضيري","en":"Pantry"},"building":{"ar":"الملحق الخارجي","en":"Annex"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b1f0","kind":"kitchen","bounds":[70,0,50,40],"doors":["b1f0r0","b1f0r2","b1f0r3"]},
+        {"id":"b1f0r2","name":{"ar":"دورة المياه","en":"Bathroom"},"building":{"ar":"الملحق الخارجي","en":"Annex"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b1f0","kind":"living","bounds":[70,40,25,40],"doors":["b1f0r0","b1f0r1","b1f0r3"]},
+        {"id":"b1f0r3","name":{"ar":"المستودع","en":"Store"},"building":{"ar":"الملحق الخارجي","en":"Annex"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b1f0","kind":"utility","bounds":[95,40,25,40],"doors":["b1f0r1","b1f0r2"]}
+      ],
+      "notes": [
+        {"code":"N-001","room":"b0f0r0","specialty":"arch","severity":"mid","outcome":"fixed","finding":4,"position":[0.53,0.63],"viewpoint":[46.9,40.1]},
+        {"code":"N-002","room":"b0f0r7","specialty":"arch","severity":"mid","outcome":"fixed","finding":2,"position":[0.37,0.77],"viewpoint":[31,52.5]},
+        {"code":"N-003","room":"b0f0r6","specialty":"moist","severity":"high","outcome":"fixed","finding":20,"position":[0.67,0.26],"viewpoint":[30.8,53]},
+        {"code":"N-004","room":"b1f0r1","specialty":"plumb","severity":"low","outcome":"notfixed","finding":15,"position":[0.21,0.32],"viewpoint":[88.8,64.8]},
+        {"code":"N-005","room":"b0f1r0","specialty":"elec","severity":"high","outcome":"none","finding":9,"position":[0.48,0.75],"viewpoint":[37.9,47.9]},
+        {"code":"N-006","room":"b0f2r0","specialty":"mech","severity":"mid","outcome":"fixed","finding":18,"position":[0.3,0.57],"viewpoint":[88,43.5]},
+        {"code":"N-007","room":"b0f1r0","specialty":"arch","severity":"mid","outcome":"none","finding":2,"position":[0.25,0.52],"viewpoint":[64.3,68.6]},
+        {"code":"N-008","room":"b0f1r9","specialty":"moist","severity":"low","outcome":"fresh","finding":22,"position":[0.7,0.22],"viewpoint":[93,53]},
+        {"code":"N-009","room":"b0f1r5","specialty":"str","severity":"high","outcome":"none","finding":8,"position":[0.71,0.46],"viewpoint":[93.9,53.4]},
+        {"code":"N-010","room":"b0f1r6","specialty":"str","severity":"high","outcome":"fixed","finding":5,"position":[0.58,0.23],"viewpoint":[90.8,65]},
+        {"code":"N-011","room":"b0f2r1","specialty":"fire","severity":"low","outcome":"notfixed","finding":23,"position":[0.82,0.5],"viewpoint":[80.4,35.8]},
+        {"code":"N-012","room":"b0f1r6","specialty":"arch","severity":"low","outcome":"none","finding":1,"position":[0.81,0.56],"viewpoint":[71.7,57.7]},
+        {"code":"N-013","room":"b0f0r6","specialty":"plumb","severity":"mid","outcome":"notfixed","finding":16,"position":[0.3,0.36],"viewpoint":[47.9,52.1]},
+        {"code":"N-014","room":"b0f1r3","specialty":"elec","severity":"high","outcome":"fixed","finding":9,"position":[0.74,0.77],"viewpoint":[6.2,34.5]},
+        {"code":"N-015","room":"b0f0r1","specialty":"arch","severity":"low","outcome":"fixed","finding":1,"position":[0.63,0.67],"viewpoint":[37.1,63.2]},
+        {"code":"N-016","room":"b0f1r5","specialty":"moist","severity":"mid","outcome":"notfixed","finding":20,"position":[0.34,0.68],"viewpoint":[75.4,33.4]},
+        {"code":"N-017","room":"b0f2r4","specialty":"moist","severity":"low","outcome":"fixed","finding":20,"position":[0.71,0.45],"viewpoint":[37.2,50]},
+        {"code":"N-018","room":"b1f0r3","specialty":"plumb","severity":"mid","outcome":"fixed","finding":16,"position":[0.81,0.69],"viewpoint":[85.3,54]},
+        {"code":"N-019","room":"b0f1r4","specialty":"elec","severity":"low","outcome":"notfixed","finding":12,"position":[0.43,0.56],"viewpoint":[18.9,59.1]},
+        {"code":"N-020","room":"b0f2r4","specialty":"elec","severity":"high","outcome":"notfixed","finding":9,"position":[0.38,0.37],"viewpoint":[71.4,70.5]},
+        {"code":"N-021","room":"b0f0r1","specialty":"mech","severity":"low","outcome":"fresh","finding":19,"position":[0.36,0.52],"viewpoint":[24.8,71.1]},
+        {"code":"N-022","room":"b0f2r2","specialty":"plumb","severity":"low","outcome":"fixed","finding":16,"position":[0.27,0.62],"viewpoint":[80.5,50.3]},
+        {"code":"N-023","room":"b0f1r6","specialty":"moist","severity":"mid","outcome":"fixed","finding":22,"position":[0.76,0.7],"viewpoint":[52.2,46.5]},
+        {"code":"N-024","room":"b0f1r4","specialty":"fire","severity":"low","outcome":"fresh","finding":23,"position":[0.29,0.64],"viewpoint":[81.5,30.1]},
+        {"code":"N-025","room":"b0f0r2","specialty":"arch","severity":"low","outcome":"fixed","finding":3,"position":[0.22,0.47],"viewpoint":[77,60.2]},
+        {"code":"N-026","room":"b1f0r3","specialty":"arch","severity":"low","outcome":"notfixed","finding":0,"position":[0.25,0.49],"viewpoint":[29,50.9]},
+        {"code":"N-027","room":"b0f0r4","specialty":"moist","severity":"low","outcome":"fixed","finding":20,"position":[0.75,0.38],"viewpoint":[20.7,60.1]},
+        {"code":"N-028","room":"b0f2r4","specialty":"plumb","severity":"high","outcome":"fixed","finding":16,"position":[0.34,0.51],"viewpoint":[94.9,59.1]},
+        {"code":"N-029","room":"b0f1r2","specialty":"moist","severity":"mid","outcome":"fixed","finding":20,"position":[0.2,0.24],"viewpoint":[22.8,67]},
+        {"code":"N-030","room":"b1f0r2","specialty":"fire","severity":"mid","outcome":"fixed","finding":23,"position":[0.64,0.69],"viewpoint":[10.9,55]},
+        {"code":"N-031","room":"b0f1r1","specialty":"arch","severity":"mid","outcome":"fixed","finding":4,"position":[0.71,0.7],"viewpoint":[36,63.3]},
+        {"code":"N-032","room":"b0f2r2","specialty":"mech","severity":"low","outcome":"notfixed","finding":18,"position":[0.6,0.4],"viewpoint":[32.4,46.9]},
+        {"code":"N-033","room":"b0f0r6","specialty":"elec","severity":"high","outcome":"fixed","finding":11,"position":[0.65,0.51],"viewpoint":[69.4,40.1]},
+        {"code":"N-034","room":"b0f1r3","specialty":"elec","severity":"high","outcome":"notfixed","finding":12,"position":[0.58,0.26],"viewpoint":[53.7,57.7]},
+        {"code":"N-035","room":"b0f1r2","specialty":"fire","severity":"mid","outcome":"fresh","finding":24,"position":[0.47,0.35],"viewpoint":[9.8,62]},
+        {"code":"N-036","room":"b0f1r4","specialty":"arch","severity":"mid","outcome":"fresh","finding":4,"position":[0.29,0.24],"viewpoint":[19.3,50.2]},
+        {"code":"N-037","room":"b0f2r0","specialty":"moist","severity":"high","outcome":"fixed","finding":20,"position":[0.52,0.75],"viewpoint":[65.2,43.1]},
+        {"code":"N-038","room":"b0f2r0","specialty":"str","severity":"high","outcome":"fixed","finding":6,"position":[0.61,0.68],"viewpoint":[54.3,49]}
+      ]
+    },
+    {
+      "id": "P-1057",
+      "name": {"ar":"عمارة النرجس السكنية","en":"Al Narjis Residential Building"},
+      "location": {"ar":"حي النرجس، الرياض","en":"Al Narjis, Riyadh"},
+      "propertyType": {"ar":"عمارة سكنية — 3 أدوار وقبو","en":"Residential building · three floors and a basement"},
+      "package": {"ar":"المتقدمة","en":"Advanced"},
+      "image": "assets/images/onboarding_2.jpg",
+      "status": "confirmationScheduled",
+      "inspectionDate": "2026-10-30",
+      "inspectionReport": {
+        "version": "v01",
+        "date": "2026-11-06",
+        "pages": 58,
+        "codes": ["N-001","N-002","N-003","N-004","N-005","N-006","N-007","N-008","N-009","N-010","N-011","N-012","N-013","N-014","N-015","N-016","N-017","N-018","N-019","N-020","N-021","N-022","N-023","N-024","N-025","N-026","N-027","N-028","N-029","N-030","N-031","N-032","N-033","N-034","N-035","N-036","N-037","N-038","N-039","N-040","N-041","N-042","N-043","N-044","N-045","N-046","N-047","N-048","N-049","N-050","N-051","N-052"]
+      },
+      "inspector": {"ar":"م. سارة الدوسري","en":"Sarah Al Dosari"},
+      "confirmationInspector": {"ar":"م. سارة الدوسري","en":"Sarah Al Dosari"},
+      "area": {"ar":"1,150 م²","en":"1,150 m²"},
+      "land": {"ar":"625 م²","en":"625 m²"},
+      "age": {"ar":"3 سنوات","en":"3 years"},
+      "deed": "410227019931",
+      "address": {"ar":"طريق أنس بن مالك، حي النرجس، الرياض 13327","en":"Anas bin Malik Road, Al Narjis, Riyadh 13327"},
+      "coordinates": "24.84402° N, 46.70388° E",
+      "rooms": [
+        {"id":"b0f0r0","name":{"ar":"موقف السيارات","en":"Parking"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"القبو","en":"Basement"},"floorId":"b0f0","kind":"parking","bounds":[0,0,90,80],"doors":["b0f0r1","b0f0r2","b0f0r3"]},
+        {"id":"b0f0r1","name":{"ar":"غرفة الكهرباء","en":"Electrical room"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"القبو","en":"Basement"},"floorId":"b0f0","kind":"utility","bounds":[90,0,30,25],"doors":["b0f0r0","b0f0r2"]},
+        {"id":"b0f0r2","name":{"ar":"غرفة المضخات","en":"Pump room"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"القبو","en":"Basement"},"floorId":"b0f0","kind":"utility","bounds":[90,25,30,25],"doors":["b0f0r0","b0f0r1","b0f0r3"]},
+        {"id":"b0f0r3","name":{"ar":"الخزان الأرضي","en":"Ground tank"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"القبو","en":"Basement"},"floorId":"b0f0","kind":"utility","bounds":[90,50,30,30],"doors":["b0f0r0","b0f0r2"]},
+        {"id":"b0f1r0","name":{"ar":"شقة 1 · الصالة","en":"Flat 1 · Lounge"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f1","kind":"living","bounds":[0,0,40,40],"doors":["b0f1r1","b0f1r2","b0f1r3"]},
+        {"id":"b0f1r1","name":{"ar":"شقة 1 · المطبخ","en":"Flat 1 · Kitchen"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f1","kind":"kitchen","bounds":[40,0,20,25],"doors":["b0f1r0","b0f1r2","b0f1r5"]},
+        {"id":"b0f1r2","name":{"ar":"شقة 1 · الحمام","en":"Flat 1 · Bathroom"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f1","kind":"wet","bounds":[40,25,20,15],"doors":["b0f1r0","b0f1r1","b0f1r4","b0f1r5"]},
+        {"id":"b0f1r3","name":{"ar":"شقة 1 · غرفة النوم","en":"Flat 1 · Bedroom"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f1","kind":"bed","bounds":[0,40,40,40],"doors":["b0f1r0","b0f1r4"]},
+        {"id":"b0f1r4","name":{"ar":"شقة 1 · غرفة النوم 2","en":"Flat 1 · Bedroom 2"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f1","kind":"bed","bounds":[40,40,20,40],"doors":["b0f1r2","b0f1r3","b0f1r5","b0f1r6"]},
+        {"id":"b0f1r5","name":{"ar":"الممر المشترك","en":"Common hall"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f1","kind":"corridor","bounds":[60,0,15,60],"doors":["b0f1r1","b0f1r2","b0f1r4","b0f1r6","b0f1r7","b0f1r8"]},
+        {"id":"b0f1r6","name":{"ar":"المصعد والدرج","en":"Lift and stairs"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f1","kind":"stair","bounds":[60,60,15,20],"doors":["b0f1r4","b0f1r5","b0f1r8","b0f2r6"]},
+        {"id":"b0f1r7","name":{"ar":"شقة 2 · الصالة","en":"Flat 2 · Lounge"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f1","kind":"living","bounds":[75,0,45,40],"doors":["b0f1r5","b0f1r8","b0f1r9"]},
+        {"id":"b0f1r8","name":{"ar":"شقة 2 · غرفة النوم","en":"Flat 2 · Bedroom"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f1","kind":"bed","bounds":[75,40,25,40],"doors":["b0f1r5","b0f1r6","b0f1r7","b0f1r9","b0f1r10"]},
+        {"id":"b0f1r9","name":{"ar":"شقة 2 · المطبخ","en":"Flat 2 · Kitchen"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f1","kind":"kitchen","bounds":[100,40,20,20],"doors":["b0f1r7","b0f1r8","b0f1r10"]},
+        {"id":"b0f1r10","name":{"ar":"شقة 2 · الحمام","en":"Flat 2 · Bathroom"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f1","kind":"wet","bounds":[100,60,20,20],"doors":["b0f1r8","b0f1r9"]},
+        {"id":"b0f2r0","name":{"ar":"شقة 1 · الصالة","en":"Flat 1 · Lounge"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f2","kind":"living","bounds":[0,0,40,40],"doors":["b0f2r1","b0f2r2","b0f2r3"]},
+        {"id":"b0f2r1","name":{"ar":"شقة 1 · المطبخ","en":"Flat 1 · Kitchen"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f2","kind":"kitchen","bounds":[40,0,20,25],"doors":["b0f2r0","b0f2r2","b0f2r5"]},
+        {"id":"b0f2r2","name":{"ar":"شقة 1 · الحمام","en":"Flat 1 · Bathroom"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f2","kind":"wet","bounds":[40,25,20,15],"doors":["b0f2r0","b0f2r1","b0f2r4","b0f2r5"]},
+        {"id":"b0f2r3","name":{"ar":"شقة 1 · غرفة النوم","en":"Flat 1 · Bedroom"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f2","kind":"bed","bounds":[0,40,40,40],"doors":["b0f2r0","b0f2r4"]},
+        {"id":"b0f2r4","name":{"ar":"شقة 1 · غرفة النوم 2","en":"Flat 1 · Bedroom 2"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f2","kind":"bed","bounds":[40,40,20,40],"doors":["b0f2r2","b0f2r3","b0f2r5","b0f2r6"]},
+        {"id":"b0f2r5","name":{"ar":"الممر المشترك","en":"Common hall"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f2","kind":"corridor","bounds":[60,0,15,60],"doors":["b0f2r1","b0f2r2","b0f2r4","b0f2r6","b0f2r7","b0f2r8"]},
+        {"id":"b0f2r6","name":{"ar":"المصعد والدرج","en":"Lift and stairs"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f2","kind":"stair","bounds":[60,60,15,20],"doors":["b0f2r4","b0f2r5","b0f2r8","b0f1r6","b0f3r6"]},
+        {"id":"b0f2r7","name":{"ar":"شقة 2 · الصالة","en":"Flat 2 · Lounge"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f2","kind":"living","bounds":[75,0,45,40],"doors":["b0f2r5","b0f2r8","b0f2r9"]},
+        {"id":"b0f2r8","name":{"ar":"شقة 2 · غرفة النوم","en":"Flat 2 · Bedroom"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f2","kind":"bed","bounds":[75,40,25,40],"doors":["b0f2r5","b0f2r6","b0f2r7","b0f2r9","b0f2r10"]},
+        {"id":"b0f2r9","name":{"ar":"شقة 2 · المطبخ","en":"Flat 2 · Kitchen"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f2","kind":"kitchen","bounds":[100,40,20,20],"doors":["b0f2r7","b0f2r8","b0f2r10"]},
+        {"id":"b0f2r10","name":{"ar":"شقة 2 · الحمام","en":"Flat 2 · Bathroom"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f2","kind":"wet","bounds":[100,60,20,20],"doors":["b0f2r8","b0f2r9"]},
+        {"id":"b0f3r0","name":{"ar":"شقة 1 · الصالة","en":"Flat 1 · Lounge"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الثاني","en":"Second floor"},"floorId":"b0f3","kind":"living","bounds":[0,0,40,40],"doors":["b0f3r1","b0f3r2","b0f3r3"]},
+        {"id":"b0f3r1","name":{"ar":"شقة 1 · المطبخ","en":"Flat 1 · Kitchen"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الثاني","en":"Second floor"},"floorId":"b0f3","kind":"kitchen","bounds":[40,0,20,25],"doors":["b0f3r0","b0f3r2","b0f3r5"]},
+        {"id":"b0f3r2","name":{"ar":"شقة 1 · الحمام","en":"Flat 1 · Bathroom"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الثاني","en":"Second floor"},"floorId":"b0f3","kind":"wet","bounds":[40,25,20,15],"doors":["b0f3r0","b0f3r1","b0f3r4","b0f3r5"]},
+        {"id":"b0f3r3","name":{"ar":"شقة 1 · غرفة النوم","en":"Flat 1 · Bedroom"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الثاني","en":"Second floor"},"floorId":"b0f3","kind":"bed","bounds":[0,40,40,40],"doors":["b0f3r0","b0f3r4"]},
+        {"id":"b0f3r4","name":{"ar":"شقة 1 · غرفة النوم 2","en":"Flat 1 · Bedroom 2"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الثاني","en":"Second floor"},"floorId":"b0f3","kind":"bed","bounds":[40,40,20,40],"doors":["b0f3r2","b0f3r3","b0f3r5","b0f3r6"]},
+        {"id":"b0f3r5","name":{"ar":"الممر المشترك","en":"Common hall"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الثاني","en":"Second floor"},"floorId":"b0f3","kind":"corridor","bounds":[60,0,15,60],"doors":["b0f3r1","b0f3r2","b0f3r4","b0f3r6","b0f3r7","b0f3r8"]},
+        {"id":"b0f3r6","name":{"ar":"المصعد والدرج","en":"Lift and stairs"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الثاني","en":"Second floor"},"floorId":"b0f3","kind":"stair","bounds":[60,60,15,20],"doors":["b0f3r4","b0f3r5","b0f3r8","b0f2r6"]},
+        {"id":"b0f3r7","name":{"ar":"شقة 2 · الصالة","en":"Flat 2 · Lounge"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الثاني","en":"Second floor"},"floorId":"b0f3","kind":"living","bounds":[75,0,45,40],"doors":["b0f3r5","b0f3r8","b0f3r9"]},
+        {"id":"b0f3r8","name":{"ar":"شقة 2 · غرفة النوم","en":"Flat 2 · Bedroom"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الثاني","en":"Second floor"},"floorId":"b0f3","kind":"bed","bounds":[75,40,25,40],"doors":["b0f3r5","b0f3r6","b0f3r7","b0f3r9","b0f3r10"]},
+        {"id":"b0f3r9","name":{"ar":"شقة 2 · المطبخ","en":"Flat 2 · Kitchen"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الثاني","en":"Second floor"},"floorId":"b0f3","kind":"kitchen","bounds":[100,40,20,20],"doors":["b0f3r7","b0f3r8","b0f3r10"]},
+        {"id":"b0f3r10","name":{"ar":"شقة 2 · الحمام","en":"Flat 2 · Bathroom"},"building":{"ar":"المبنى A","en":"Building A"},"floor":{"ar":"الدور الثاني","en":"Second floor"},"floorId":"b0f3","kind":"wet","bounds":[100,60,20,20],"doors":["b0f3r8","b0f3r9"]}
+      ],
+      "notes": [
+        {"code":"N-001","room":"b0f2r0","specialty":"elec","severity":"mid","outcome":"open","finding":9,"position":[0.4,0.47],"viewpoint":[86.1,66.5]},
+        {"code":"N-002","room":"b0f3r2","specialty":"arch","severity":"mid","outcome":"open","finding":1,"position":[0.31,0.53],"viewpoint":[12.9,68.5]},
+        {"code":"N-003","room":"b0f3r4","specialty":"arch","severity":"mid","outcome":"open","finding":1,"position":[0.61,0.67],"viewpoint":[46.8,34.1]},
+        {"code":"N-004","room":"b0f2r6","specialty":"arch","severity":"mid","outcome":"open","finding":0,"position":[0.43,0.74],"viewpoint":[62.5,47.9]},
+        {"code":"N-005","room":"b0f2r6","specialty":"moist","severity":"low","outcome":"open","finding":20,"position":[0.26,0.48],"viewpoint":[77.1,56.9]},
+        {"code":"N-006","room":"b0f0r2","specialty":"arch","severity":"low","outcome":"open","finding":4,"position":[0.6,0.69],"viewpoint":[29.7,39]},
+        {"code":"N-007","room":"b0f0r1","specialty":"arch","severity":"low","outcome":"open","finding":0,"position":[0.8,0.34],"viewpoint":[73.2,41.5]},
+        {"code":"N-008","room":"b0f3r7","specialty":"fire","severity":"high","outcome":"open","finding":23,"position":[0.71,0.62],"viewpoint":[12,61.9]},
+        {"code":"N-009","room":"b0f2r0","specialty":"str","severity":"high","outcome":"open","finding":5,"position":[0.42,0.31],"viewpoint":[76.3,40.5]},
+        {"code":"N-010","room":"b0f2r5","specialty":"elec","severity":"low","outcome":"open","finding":9,"position":[0.65,0.41],"viewpoint":[37.1,47.4]},
+        {"code":"N-011","room":"b0f1r3","specialty":"mech","severity":"low","outcome":"open","finding":19,"position":[0.62,0.22],"viewpoint":[46.5,32.1]},
+        {"code":"N-012","room":"b0f2r10","specialty":"arch","severity":"mid","outcome":"open","finding":3,"position":[0.32,0.55],"viewpoint":[51,65.6]},
+        {"code":"N-013","room":"b0f2r1","specialty":"elec","severity":"mid","outcome":"open","finding":11,"position":[0.44,0.64],"viewpoint":[5.5,61]},
+        {"code":"N-014","room":"b0f2r7","specialty":"moist","severity":"low","outcome":"open","finding":22,"position":[0.44,0.25],"viewpoint":[47.2,65.8]},
+        {"code":"N-015","room":"b0f1r3","specialty":"arch","severity":"high","outcome":"open","finding":2,"position":[0.8,0.39],"viewpoint":[71.3,47.1]},
+        {"code":"N-016","room":"b0f2r7","specialty":"elec","severity":"low","outcome":"open","finding":9,"position":[0.22,0.32],"viewpoint":[24.1,48]},
+        {"code":"N-017","room":"b0f3r6","specialty":"fire","severity":"mid","outcome":"open","finding":25,"position":[0.27,0.38],"viewpoint":[32,46.6]},
+        {"code":"N-018","room":"b0f2r9","specialty":"elec","severity":"high","outcome":"open","finding":11,"position":[0.45,0.69],"viewpoint":[79.3,59.4]},
+        {"code":"N-019","room":"b0f1r5","specialty":"elec","severity":"mid","outcome":"open","finding":10,"position":[0.55,0.63],"viewpoint":[85.1,39.1]},
+        {"code":"N-020","room":"b0f3r2","specialty":"arch","severity":"low","outcome":"open","finding":3,"position":[0.79,0.54],"viewpoint":[74,51]},
+        {"code":"N-021","room":"b0f1r0","specialty":"moist","severity":"low","outcome":"open","finding":22,"position":[0.54,0.69],"viewpoint":[17.5,56]},
+        {"code":"N-022","room":"b0f1r0","specialty":"moist","severity":"low","outcome":"open","finding":20,"position":[0.46,0.52],"viewpoint":[78.1,54]},
+        {"code":"N-023","room":"b0f2r8","specialty":"arch","severity":"low","outcome":"open","finding":2,"position":[0.57,0.31],"viewpoint":[65.4,62.8]},
+        {"code":"N-024","room":"b0f2r2","specialty":"arch","severity":"mid","outcome":"open","finding":1,"position":[0.54,0.35],"viewpoint":[78.5,56.3]},
+        {"code":"N-025","room":"b0f0r3","specialty":"moist","severity":"mid","outcome":"open","finding":22,"position":[0.19,0.26],"viewpoint":[5.8,43]},
+        {"code":"N-026","room":"b0f2r0","specialty":"arch","severity":"mid","outcome":"open","finding":2,"position":[0.33,0.26],"viewpoint":[11.3,34.8]},
+        {"code":"N-027","room":"b0f3r10","specialty":"plumb","severity":"low","outcome":"open","finding":15,"position":[0.36,0.29],"viewpoint":[60,48.1]},
+        {"code":"N-028","room":"b0f3r8","specialty":"moist","severity":"mid","outcome":"open","finding":20,"position":[0.62,0.53],"viewpoint":[55.5,59.5]},
+        {"code":"N-029","room":"b0f1r5","specialty":"moist","severity":"low","outcome":"open","finding":20,"position":[0.81,0.71],"viewpoint":[40.2,64.6]},
+        {"code":"N-030","room":"b0f2r9","specialty":"arch","severity":"low","outcome":"open","finding":3,"position":[0.46,0.66],"viewpoint":[60.4,58.8]},
+        {"code":"N-031","room":"b0f0r0","specialty":"arch","severity":"mid","outcome":"open","finding":0,"position":[0.51,0.65],"viewpoint":[77.8,53.4]},
+        {"code":"N-032","room":"b0f1r1","specialty":"plumb","severity":"mid","outcome":"open","finding":13,"position":[0.57,0.49],"viewpoint":[19.2,71.7]},
+        {"code":"N-033","room":"b0f2r0","specialty":"arch","severity":"high","outcome":"open","finding":1,"position":[0.53,0.63],"viewpoint":[12.6,49.5]},
+        {"code":"N-034","room":"b0f1r10","specialty":"arch","severity":"mid","outcome":"open","finding":4,"position":[0.57,0.58],"viewpoint":[43.4,40.8]},
+        {"code":"N-035","room":"b0f1r1","specialty":"arch","severity":"low","outcome":"open","finding":3,"position":[0.41,0.65],"viewpoint":[13.1,33.3]},
+        {"code":"N-036","room":"b0f2r7","specialty":"arch","severity":"mid","outcome":"open","finding":4,"position":[0.49,0.52],"viewpoint":[21.7,43.7]},
+        {"code":"N-037","room":"b0f2r10","specialty":"arch","severity":"mid","outcome":"open","finding":1,"position":[0.7,0.73],"viewpoint":[28.2,68]},
+        {"code":"N-038","room":"b0f3r4","specialty":"arch","severity":"low","outcome":"open","finding":0,"position":[0.26,0.64],"viewpoint":[84.9,58.4]},
+        {"code":"N-039","room":"b0f0r2","specialty":"arch","severity":"mid","outcome":"open","finding":1,"position":[0.77,0.39],"viewpoint":[92.3,66]},
+        {"code":"N-040","room":"b0f1r6","specialty":"fire","severity":"high","outcome":"open","finding":25,"position":[0.48,0.53],"viewpoint":[46.1,63.3]},
+        {"code":"N-041","room":"b0f2r4","specialty":"elec","severity":"low","outcome":"open","finding":9,"position":[0.21,0.74],"viewpoint":[54.2,55.3]},
+        {"code":"N-042","room":"b0f1r10","specialty":"moist","severity":"mid","outcome":"open","finding":21,"position":[0.25,0.78],"viewpoint":[12.9,58.9]},
+        {"code":"N-043","room":"b0f0r0","specialty":"elec","severity":"high","outcome":"open","finding":10,"position":[0.68,0.43],"viewpoint":[56.7,44.2]},
+        {"code":"N-044","room":"b0f3r7","specialty":"arch","severity":"low","outcome":"open","finding":1,"position":[0.52,0.65],"viewpoint":[92.9,37.5]},
+        {"code":"N-045","room":"b0f2r9","specialty":"elec","severity":"low","outcome":"open","finding":9,"position":[0.48,0.38],"viewpoint":[63.4,36.4]},
+        {"code":"N-046","room":"b0f0r1","specialty":"arch","severity":"mid","outcome":"open","finding":1,"position":[0.62,0.73],"viewpoint":[28.2,53.2]},
+        {"code":"N-047","room":"b0f1r7","specialty":"mech","severity":"low","outcome":"open","finding":19,"position":[0.34,0.43],"viewpoint":[20.3,33.5]},
+        {"code":"N-048","room":"b0f3r1","specialty":"elec","severity":"high","outcome":"open","finding":10,"position":[0.77,0.66],"viewpoint":[77.4,35.1]},
+        {"code":"N-049","room":"b0f3r8","specialty":"arch","severity":"high","outcome":"open","finding":4,"position":[0.46,0.62],"viewpoint":[75.5,57.7]},
+        {"code":"N-050","room":"b0f3r4","specialty":"moist","severity":"mid","outcome":"open","finding":20,"position":[0.35,0.57],"viewpoint":[80.4,45.9]},
+        {"code":"N-051","room":"b0f1r4","specialty":"elec","severity":"low","outcome":"open","finding":9,"position":[0.5,0.59],"viewpoint":[27.6,37.9]},
+        {"code":"N-052","room":"b0f3r0","specialty":"fire","severity":"mid","outcome":"open","finding":23,"position":[0.32,0.34],"viewpoint":[19,43.8]}
+      ]
+    },
+    {
+      "id": "P-1088",
+      "name": {"ar":"دوبلكس الملقا","en":"Al Malqa Duplex"},
+      "location": {"ar":"حي الملقا، الرياض","en":"Al Malqa, Riyadh"},
+      "propertyType": {"ar":"دوبلكس — دورين","en":"Duplex · two floors"},
+      "package": {"ar":"الأساسية","en":"Basic"},
+      "image": "assets/images/onboarding_3.jpg",
+      "status": "inspectionApproved",
+      "inspectionDate": "2026-11-09",
+      "inspectionReport": {
+        "version": "v00",
+        "date": "2026-11-12",
+        "pages": 22,
+        "codes": ["N-001","N-002","N-003","N-004","N-005","N-006","N-007","N-008","N-009","N-010","N-011","N-012","N-013","N-014","N-015","N-016","N-017","N-018","N-019"]
+      },
+      "inspector": {"ar":"م. خالد العتيبي","en":"Khalid Al Otaibi"},
+      "area": {"ar":"310 م²","en":"310 m²"},
+      "land": {"ar":"360 م²","en":"360 m²"},
+      "age": {"ar":"سنتان","en":"2 years"},
+      "deed": "510330077120",
+      "address": {"ar":"شارع عثمان بن عفان، حي الملقا، الرياض 13524","en":"Othman bin Affan Street, Al Malqa, Riyadh 13524"},
+      "coordinates": "24.80995° N, 46.61174° E",
+      "rooms": [
+        {"id":"b0f0r0","name":{"ar":"مجلس الرجال","en":"Men’s reception"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"living","bounds":[0,0,40,35],"doors":["b0f0r1","b0f0r4"]},
+        {"id":"b0f0r1","name":{"ar":"صالة الطعام","en":"Dining room"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"living","bounds":[40,0,30,35],"doors":["b0f0r0","b0f0r2","b0f0r4"]},
+        {"id":"b0f0r2","name":{"ar":"المطبخ","en":"Kitchen"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"kitchen","bounds":[70,0,30,35],"doors":["b0f0r1","b0f0r3","b0f0r4"]},
+        {"id":"b0f0r3","name":{"ar":"غرفة الخادمة","en":"Staff room"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"living","bounds":[100,0,20,35],"doors":["b0f0r2","b0f0r4"]},
+        {"id":"b0f0r4","name":{"ar":"البهو","en":"Lobby"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"corridor","bounds":[0,35,120,12],"doors":["b0f0r0","b0f0r1","b0f0r2","b0f0r3","b0f0r5","b0f0r6","b0f0r8"]},
+        {"id":"b0f0r5","name":{"ar":"صالة المعيشة","en":"Living room"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"living","bounds":[0,47,50,33],"doors":["b0f0r4","b0f0r6","b0f0r7"]},
+        {"id":"b0f0r6","name":{"ar":"دورة مياه الضيوف","en":"Guest bathroom"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"wet","bounds":[50,47,15,15],"doors":["b0f0r4","b0f0r5","b0f0r7","b0f0r8"]},
+        {"id":"b0f0r7","name":{"ar":"الدرج","en":"Stairs"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"stair","bounds":[50,62,15,18],"doors":["b0f0r5","b0f0r6","b0f0r8","b0f1r8"]},
+        {"id":"b0f0r8","name":{"ar":"مجلس النساء","en":"Women’s reception"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"living","bounds":[65,47,55,33],"doors":["b0f0r4","b0f0r6","b0f0r7"]},
+        {"id":"b0f1r0","name":{"ar":"غرفة النوم الرئيسية","en":"Main bedroom"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"bed","bounds":[0,0,45,40],"doors":["b0f1r1","b0f1r2","b0f1r5"]},
+        {"id":"b0f1r1","name":{"ar":"الحمام الرئيسي","en":"Main bathroom"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"wet","bounds":[45,0,20,20],"doors":["b0f1r0","b0f1r2","b0f1r3"]},
+        {"id":"b0f1r2","name":{"ar":"غرفة الملابس","en":"Dressing room"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"utility","bounds":[45,20,20,20],"doors":["b0f1r0","b0f1r1","b0f1r3","b0f1r5"]},
+        {"id":"b0f1r3","name":{"ar":"غرفة النوم 2","en":"Bedroom 2"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"bed","bounds":[65,0,30,40],"doors":["b0f1r1","b0f1r2","b0f1r4","b0f1r5"]},
+        {"id":"b0f1r4","name":{"ar":"غرفة النوم 3","en":"Bedroom 3"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"bed","bounds":[95,0,25,40],"doors":["b0f1r3","b0f1r5"]},
+        {"id":"b0f1r5","name":{"ar":"الممر","en":"Hall"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"corridor","bounds":[0,40,120,12],"doors":["b0f1r0","b0f1r2","b0f1r3","b0f1r4","b0f1r6","b0f1r7","b0f1r8","b0f1r9"]},
+        {"id":"b0f1r6","name":{"ar":"غرفة النوم 4","en":"Bedroom 4"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"bed","bounds":[0,52,40,28],"doors":["b0f1r5","b0f1r7"]},
+        {"id":"b0f1r7","name":{"ar":"الحمام المشترك","en":"Shared bathroom"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"wet","bounds":[40,52,20,28],"doors":["b0f1r5","b0f1r6","b0f1r8"]},
+        {"id":"b0f1r8","name":{"ar":"الدرج","en":"Stairs"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"stair","bounds":[60,52,15,28],"doors":["b0f1r5","b0f1r7","b0f1r9","b0f0r7"]},
+        {"id":"b0f1r9","name":{"ar":"الصالة العلوية","en":"Upper lounge"},"building":{"ar":"الدوبلكس","en":"Duplex"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"living","bounds":[75,52,45,28],"doors":["b0f1r5","b0f1r8"]}
+      ],
+      "notes": [
+        {"code":"N-001","room":"b0f1r4","specialty":"arch","severity":"high","outcome":"open","finding":1,"position":[0.49,0.31],"viewpoint":[74.2,50.2]},
+        {"code":"N-002","room":"b0f0r3","specialty":"arch","severity":"low","outcome":"open","finding":2,"position":[0.62,0.38],"viewpoint":[84.9,43.6]},
+        {"code":"N-003","room":"b0f0r0","specialty":"moist","severity":"low","outcome":"open","finding":20,"position":[0.28,0.43],"viewpoint":[42.7,60]},
+        {"code":"N-004","room":"b0f1r4","specialty":"arch","severity":"low","outcome":"open","finding":0,"position":[0.68,0.55],"viewpoint":[59.5,58.6]},
+        {"code":"N-005","room":"b0f1r2","specialty":"arch","severity":"low","outcome":"open","finding":1,"position":[0.5,0.54],"viewpoint":[42,49.5]},
+        {"code":"N-006","room":"b0f1r5","specialty":"moist","severity":"low","outcome":"open","finding":22,"position":[0.81,0.71],"viewpoint":[68.4,49.6]},
+        {"code":"N-007","room":"b0f1r4","specialty":"mech","severity":"mid","outcome":"open","finding":19,"position":[0.73,0.41],"viewpoint":[10.1,52.6]},
+        {"code":"N-008","room":"b0f1r1","specialty":"elec","severity":"low","outcome":"open","finding":12,"position":[0.67,0.25],"viewpoint":[63.2,61.5]},
+        {"code":"N-009","room":"b0f0r7","specialty":"arch","severity":"low","outcome":"open","finding":2,"position":[0.81,0.55],"viewpoint":[94.8,71.6]},
+        {"code":"N-010","room":"b0f1r6","specialty":"str","severity":"mid","outcome":"open","finding":5,"position":[0.27,0.57],"viewpoint":[40,55.2]},
+        {"code":"N-011","room":"b0f1r7","specialty":"arch","severity":"high","outcome":"open","finding":4,"position":[0.2,0.6],"viewpoint":[43,67.4]},
+        {"code":"N-012","room":"b0f0r1","specialty":"str","severity":"high","outcome":"open","finding":8,"position":[0.28,0.58],"viewpoint":[20.5,30.2]},
+        {"code":"N-013","room":"b0f1r2","specialty":"moist","severity":"mid","outcome":"open","finding":22,"position":[0.57,0.6],"viewpoint":[21.7,35.4]},
+        {"code":"N-014","room":"b0f0r1","specialty":"fire","severity":"high","outcome":"open","finding":23,"position":[0.36,0.6],"viewpoint":[44.2,53.2]},
+        {"code":"N-015","room":"b0f0r0","specialty":"elec","severity":"mid","outcome":"open","finding":12,"position":[0.23,0.28],"viewpoint":[38,71.6]},
+        {"code":"N-016","room":"b0f0r3","specialty":"arch","severity":"low","outcome":"open","finding":4,"position":[0.39,0.37],"viewpoint":[39.5,32.7]},
+        {"code":"N-017","room":"b0f0r2","specialty":"arch","severity":"mid","outcome":"open","finding":1,"position":[0.43,0.76],"viewpoint":[54.3,49.5]},
+        {"code":"N-018","room":"b0f1r7","specialty":"moist","severity":"mid","outcome":"open","finding":20,"position":[0.19,0.33],"viewpoint":[22.7,62.2]},
+        {"code":"N-019","room":"b0f0r7","specialty":"fire","severity":"low","outcome":"open","finding":25,"position":[0.81,0.4],"viewpoint":[78.8,31]}
+      ]
+    },
+    {
+      "id": "P-1101",
+      "name": {"ar":"فيلا حطين","en":"Hittin Villa"},
+      "location": {"ar":"حي حطين، الرياض","en":"Hittin, Riyadh"},
+      "propertyType": {"ar":"فيلا سكنية — دورين","en":"Residential villa · two floors"},
+      "package": {"ar":"الشاملة","en":"Comprehensive"},
+      "image": "assets/images/hittin_villa.jpg",
+      "status": "scheduled",
+      "inspectionDate": "2026-11-24",
+      "inspector": {"ar":"م. فهد القحطاني","en":"Fahad Al Qahtani"},
+      "area": {"ar":"480 م²","en":"480 m²"},
+      "land": {"ar":"600 م²","en":"600 m²"},
+      "age": {"ar":"جديدة","en":"New"},
+      "deed": "610441002215",
+      "address": {"ar":"شارع الأمير تركي، حي حطين، الرياض 13516","en":"Prince Turki Street, Hittin, Riyadh 13516"},
+      "coordinates": "24.75892° N, 46.60033° E",
+      "rooms": [
+        {"id":"b0f0r0","name":{"ar":"مجلس الرجال","en":"Men’s reception"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"living","bounds":[0,0,40,35],"doors":["b0f0r1","b0f0r4"]},
+        {"id":"b0f0r1","name":{"ar":"صالة الطعام","en":"Dining room"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"living","bounds":[40,0,30,35],"doors":["b0f0r0","b0f0r2","b0f0r4"]},
+        {"id":"b0f0r2","name":{"ar":"المطبخ","en":"Kitchen"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"kitchen","bounds":[70,0,30,35],"doors":["b0f0r1","b0f0r3","b0f0r4"]},
+        {"id":"b0f0r3","name":{"ar":"غرفة الخادمة","en":"Staff room"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"living","bounds":[100,0,20,35],"doors":["b0f0r2","b0f0r4"]},
+        {"id":"b0f0r4","name":{"ar":"البهو","en":"Lobby"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"corridor","bounds":[0,35,120,12],"doors":["b0f0r0","b0f0r1","b0f0r2","b0f0r3","b0f0r5","b0f0r6","b0f0r8"]},
+        {"id":"b0f0r5","name":{"ar":"صالة المعيشة","en":"Living room"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"living","bounds":[0,47,50,33],"doors":["b0f0r4","b0f0r6","b0f0r7"]},
+        {"id":"b0f0r6","name":{"ar":"دورة مياه الضيوف","en":"Guest bathroom"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"wet","bounds":[50,47,15,15],"doors":["b0f0r4","b0f0r5","b0f0r7","b0f0r8"]},
+        {"id":"b0f0r7","name":{"ar":"الدرج","en":"Stairs"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"stair","bounds":[50,62,15,18],"doors":["b0f0r5","b0f0r6","b0f0r8","b0f1r8"]},
+        {"id":"b0f0r8","name":{"ar":"مجلس النساء","en":"Women’s reception"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأرضي","en":"Ground floor"},"floorId":"b0f0","kind":"living","bounds":[65,47,55,33],"doors":["b0f0r4","b0f0r6","b0f0r7"]},
+        {"id":"b0f1r0","name":{"ar":"غرفة النوم الرئيسية","en":"Main bedroom"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"bed","bounds":[0,0,45,40],"doors":["b0f1r1","b0f1r2","b0f1r5"]},
+        {"id":"b0f1r1","name":{"ar":"الحمام الرئيسي","en":"Main bathroom"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"wet","bounds":[45,0,20,20],"doors":["b0f1r0","b0f1r2","b0f1r3"]},
+        {"id":"b0f1r2","name":{"ar":"غرفة الملابس","en":"Dressing room"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"utility","bounds":[45,20,20,20],"doors":["b0f1r0","b0f1r1","b0f1r3","b0f1r5"]},
+        {"id":"b0f1r3","name":{"ar":"غرفة النوم 2","en":"Bedroom 2"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"bed","bounds":[65,0,30,40],"doors":["b0f1r1","b0f1r2","b0f1r4","b0f1r5"]},
+        {"id":"b0f1r4","name":{"ar":"غرفة النوم 3","en":"Bedroom 3"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"bed","bounds":[95,0,25,40],"doors":["b0f1r3","b0f1r5"]},
+        {"id":"b0f1r5","name":{"ar":"الممر","en":"Hall"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"corridor","bounds":[0,40,120,12],"doors":["b0f1r0","b0f1r2","b0f1r3","b0f1r4","b0f1r6","b0f1r7","b0f1r8","b0f1r9"]},
+        {"id":"b0f1r6","name":{"ar":"غرفة النوم 4","en":"Bedroom 4"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"bed","bounds":[0,52,40,28],"doors":["b0f1r5","b0f1r7"]},
+        {"id":"b0f1r7","name":{"ar":"الحمام المشترك","en":"Shared bathroom"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"wet","bounds":[40,52,20,28],"doors":["b0f1r5","b0f1r6","b0f1r8"]},
+        {"id":"b0f1r8","name":{"ar":"الدرج","en":"Stairs"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"stair","bounds":[60,52,15,28],"doors":["b0f1r5","b0f1r7","b0f1r9","b0f0r7"]},
+        {"id":"b0f1r9","name":{"ar":"الصالة العلوية","en":"Upper lounge"},"building":{"ar":"الفيلا","en":"Villa"},"floor":{"ar":"الدور الأول","en":"First floor"},"floorId":"b0f1","kind":"living","bounds":[75,52,45,28],"doors":["b0f1r5","b0f1r8"]}
+      ],
+      "notes": []
+    }
+  ],
+  "findings": [
+    {
+      "title": {"ar":"تشققات شعرية في اللياسة","en":"Hairline cracks"},
+      "description": {"ar":"تشققات شعرية متفرقة بطول تقريبي 1.2 م في طبقة اللياسة، غير إنشائية.","en":"Fine cracks in plaster"},
+      "recommendation": {"ar":"معالجة الشقوق بمعجون مرن ثم إعادة الدهان بنفس اللون.","en":"Fill and repaint"}
+    },
+    {
+      "title": {"ar":"انفصال في بلاط الأرضية","en":"Loose floor tiles"},
+      "description": {"ar":"صوت أجوف عند الطرق على 4 بلاطات تقريباً مما يدل على ضعف التصاق المونة.","en":"Hollow sound under tiles"},
+      "recommendation": {"ar":"فك البلاط المتأثر وإعادة تركيبه بلاصق مناسب مع ترك فواصل تمدد.","en":"Refit affected tiles"}
+    },
+    {
+      "title": {"ar":"تقشر وعدم انتظام في الدهان","en":"Uneven paint"},
+      "description": {"ar":"تقشر الدهان وظهور تموجات في السطح بسبب ضعف التحضير.","en":"The paint layer is peeling"},
+      "recommendation": {"ar":"كشط الطبقة المتأثرة وتطبيق معجون وبرايمر ثم دهان نهائي.","en":"Prepare the surface and repaint"}
+    },
+    {
+      "title": {"ar":"فراغات في ترويب البلاط","en":"Grout gaps"},
+      "description": {"ar":"فراغات وتآكل في الترويب بين بلاط الجدران والأرضية.","en":"Tile joints have deteriorated"},
+      "recommendation": {"ar":"إزالة الترويب التالف وإعادة الترويب بمادة إيبوكسي مقاومة للماء.","en":"Renew grout"}
+    },
+    {
+      "title": {"ar":"خلل في محاذاة إطار الباب","en":"Door alignment"},
+      "description": {"ar":"الباب يحتك بالإطار عند الإغلاق مع فراغ غير منتظم.","en":"Door rubs against frame"},
+      "recommendation": {"ar":"ضبط المفصلات وإعادة تثبيت الإطار.","en":"Adjust the hinges"}
+    },
+    {
+      "title": {"ar":"تشقق قطري أعلى فتحة الشباك","en":"Diagonal crack"},
+      "description": {"ar":"تشقق قطري بعرض يقارب 0.6 مم يبدأ من زاوية الفتحة، يحتاج متابعة.","en":"Crack above a window"},
+      "recommendation": {"ar":"تركيب مؤشرات زجاجية لمراقبة الحركة لمدة 30 يوماً ثم الحقن بالإيبوكسي.","en":"Monitor movement"}
+    },
+    {
+      "title": {"ar":"صدأ ظاهر في حديد تسليح السقف","en":"Corroded reinforcement"},
+      "description": {"ar":"تساقط الغطاء الخرساني وظهور حديد التسليح مع صدأ سطحي.","en":"Concrete cover has fallen away"},
+      "recommendation": {"ar":"تنظيف الحديد ومعالجته بمانع صدأ وترميم الغطاء بمونة إصلاح.","en":"Inspect and restore cover"}
+    },
+    {
+      "title": {"ar":"تعشيش في خرسانة العمود","en":"Concrete honeycombing"},
+      "description": {"ar":"فراغات وتعشيش في الخرسانة أسفل العمود بمساحة 20×30 سم.","en":"Voids at the column base"},
+      "recommendation": {"ar":"ترميم بمونة غير قابلة للانكماش بعد تنظيف السطح.","en":"Repair affected concrete"}
+    },
+    {
+      "title": {"ar":"هبوط بسيط في بلاطة الأرضية","en":"Slab settlement"},
+      "description": {"ar":"هبوط ملحوظ بحدود 8 مم مع تشققات في البلاط المحيط.","en":"Floor level has dropped"},
+      "recommendation": {"ar":"دراسة التربة أسفل البلاطة وتقييم الحاجة للحقن.","en":"Assess soil and slab"}
+    },
+    {
+      "title": {"ar":"مقبس كهربائي بدون تأريض","en":"Ungrounded outlet"},
+      "description": {"ar":"المقبس لا يحتوي على توصيلة أرضي فعالة حسب جهاز الفحص.","en":"No effective ground connection"},
+      "recommendation": {"ar":"توصيل سلك الأرضي واختبار المقاومة.","en":"Restore and test grounding"}
+    },
+    {
+      "title": {"ar":"أسلاك مكشوفة في علبة التوزيع","en":"Exposed wiring"},
+      "description": {"ar":"غطاء العلبة مفقود والأسلاك مكشوفة بشكل يشكل خطراً.","en":"Missing distribution box cover"},
+      "recommendation": {"ar":"تركيب غطاء مناسب وتنظيم الأسلاك بواسطة فني معتمد.","en":"Have a qualified technician fit a cover"}
+    },
+    {
+      "title": {"ar":"عدم وجود قاطع تسريب أرضي","en":"Missing RCD"},
+      "description": {"ar":"دائرة الحمام غير محمية بقاطع تسريب (RCD 30mA).","en":"Bathroom circuit lacks protection"},
+      "recommendation": {"ar":"إضافة قاطع تسريب للدائرة في لوحة التوزيع.","en":"Check circuit protection"}
+    },
+    {
+      "title": {"ar":"وحدات إنارة لا تعمل","en":"Lighting failure"},
+      "description": {"ar":"وحدتا إنارة لا تعملان عند التشغيل.","en":"Two lights are not working"},
+      "recommendation": {"ar":"فحص الدائرة واستبدال الوحدات التالفة.","en":"Inspect the circuit"}
+    },
+    {
+      "title": {"ar":"تسريب أسفل المغسلة","en":"Leak below basin"},
+      "description": {"ar":"تسريب مياه من وصلة الصرف أسفل المغسلة مع آثار رطوبة بالخزانة.","en":"Moisture near the drain joint"},
+      "recommendation": {"ar":"استبدال الوصلة وإحكام العزل بشريط تفلون.","en":"Seal and test the joint"}
+    },
+    {
+      "title": {"ar":"ميول غير كافٍ لتصريف الأرضية","en":"Poor drainage"},
+      "description": {"ar":"تجمع للمياه بعد اختبار الغمر بسبب ضعف الميول نحو الصفاية.","en":"Standing water after testing"},
+      "recommendation": {"ar":"إعادة تنفيذ الميول بنسبة لا تقل عن 1%.","en":"Correct the slope"}
+    },
+    {
+      "title": {"ar":"ضعف ضغط المياه في الخلاط","en":"Low water pressure"},
+      "description": {"ar":"ضغط المياه أقل من المعدل الطبيعي (0.8 بار).","en":"Pressure below expected level"},
+      "recommendation": {"ar":"تنظيف الفلاتر وفحص المضخة وخطوط التغذية.","en":"Check filters and pumps"}
+    },
+    {
+      "title": {"ar":"رائحة من شبكة الصرف","en":"Drain odor"},
+      "description": {"ar":"انبعاث روائح من الصفاية بسبب جفاف السيفون.","en":"Dry floor drain trap"},
+      "recommendation": {"ar":"تركيب سيفون مانع للروائح والتأكد من تهوية الشبكة.","en":"Inspect trap and vent"}
+    },
+    {
+      "title": {"ar":"تسريب مياه التكثيف من المكيف","en":"Condensate leak"},
+      "description": {"ar":"تسريب من وحدة المكيف الداخلية بسبب انسداد خط التصريف.","en":"Blocked condensate drain"},
+      "recommendation": {"ar":"تنظيف خط التصريف وضبط ميول الأنبوب.","en":"Clean drain"}
+    },
+    {
+      "title": {"ar":"عزل غير مكتمل لمواسير التبريد","en":"Pipe insulation gap"},
+      "description": {"ar":"أجزاء من مواسير النحاس مكشوفة دون عزل حراري.","en":"Exposed refrigerant pipes"},
+      "recommendation": {"ar":"استكمال العزل بمادة مطاطية مقاومة للأشعة.","en":"Restore insulation"}
+    },
+    {
+      "title": {"ar":"ضعف أداء التكييف","en":"Limited cooling"},
+      "description": {"ar":"فرق الحرارة بين الهواء الداخل والخارج 6° فقط.","en":"Small air temperature difference"},
+      "recommendation": {"ar":"فحص كمية الفريون وتنظيف الملفات.","en":"Check refrigerant and filters"}
+    },
+    {
+      "title": {"ar":"رطوبة وتزهر أملاح أسفل الجدار","en":"Damp wall"},
+      "description": {"ar":"آثار رطوبة صاعدة بارتفاع 40 سم مع تزهر أملاح.","en":"Salt deposits near wall base"},
+      "recommendation": {"ar":"معالجة العزل الأفقي وحقن مادة عازلة وإعادة اللياسة.","en":"Trace moisture and restore waterproofing"}
+    },
+    {
+      "title": {"ar":"تلف في طبقة العزل المائي","en":"Waterproofing damage"},
+      "description": {"ar":"تشققات وانفصال في طبقة العزل المائي عند الزوايا.","en":"Cracks around corners"},
+      "recommendation": {"ar":"إعادة تنفيذ العزل مع اختبار غمر 48 ساعة.","en":"Renew and test membrane"}
+    },
+    {
+      "title": {"ar":"بقع رطوبة في السقف","en":"Ceiling dampness"},
+      "description": {"ar":"بقع رطوبة في السقف مع تغير لون الدهان.","en":"Water marks on paint"},
+      "recommendation": {"ar":"تتبع مصدر التسريب من الدور العلوي ومعالجته.","en":"Find and repair leak"}
+    },
+    {
+      "title": {"ar":"عدم وجود كاشف دخان","en":"Missing smoke alarm"},
+      "description": {"ar":"لا يوجد كاشف دخان في المساحة.","en":"No detector found"},
+      "recommendation": {"ar":"تركيب كاشف دخان معتمد واختباره.","en":"Install and test detector"}
+    },
+    {
+      "title": {"ar":"طفاية حريق منتهية الصلاحية","en":"Expired extinguisher"},
+      "description": {"ar":"الطفاية الموجودة منتهية الصلاحية منذ 2025.","en":"Service date has passed"},
+      "recommendation": {"ar":"استبدال الطفاية وتحديث بطاقة الصيانة.","en":"Service or replace unit"}
+    },
+    {
+      "title": {"ar":"ارتفاع الدرابزين أقل من المطلوب","en":"Low guardrail"},
+      "description": {"ar":"ارتفاع الدرابزين 85 سم وهو أقل من الحد الأدنى 105 سم.","en":"Insufficient railing height"},
+      "recommendation": {"ar":"رفع الدرابزين إلى الارتفاع النظامي.","en":"Review guardrail height"}
+    }
+  ]
+}

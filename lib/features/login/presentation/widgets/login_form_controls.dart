@@ -1,12 +1,12 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/utils/app_colors.dart';
-import '../../../../core/utils/app_strings.dart';
+import '../../../../core/widgets/custom_button.dart';
+import '../../cubit/login_cubit.dart';
 import '../../cubit/login_state.dart';
-
-const loginFieldFill = Color(0xFFFAFBFD);
 
 final loginDigitFormatters = [
   TextInputFormatter.withFunction(
@@ -20,78 +20,108 @@ final loginDigitFormatters = [
   FilteringTextInputFormatter.digitsOnly,
 ];
 
-class LoginAction extends StatelessWidget {
-  const LoginAction({
-    required this.text,
-    required this.onPressed,
-    this.icon,
+const loginCaptionStyle = TextStyle(
+  fontSize: 13,
+  color: Color(0xff586881),
+  height: 24 / 13,
+);
+
+class LoginFormLayout extends StatelessWidget {
+  const LoginFormLayout({
     super.key,
+    required this.title,
+    required this.subtitle,
+    required this.label,
+    required this.field,
+    required this.action,
+    required this.onSubmit,
+    required this.footer,
   });
 
-  final String text;
-  final VoidCallback onPressed;
-  final IconData? icon;
+  final String title, subtitle, action;
+  final Widget label, field, footer;
+  final VoidCallback onSubmit;
 
   @override
   Widget build(BuildContext context) {
-    const radius = BorderRadius.all(Radius.circular(12));
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.primary, AppColors.primary49],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary49.withValues(alpha: .25),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: TextButton(
-        onPressed: onPressed,
-        style: TextButton.styleFrom(
-          minimumSize: const Size(0, 52),
-          visualDensity: VisualDensity.standard,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-          shape: const RoundedRectangleBorder(borderRadius: radius),
-          textStyle: const TextStyle(
-            fontSize: 15.5,
-            fontWeight: FontWeight.w600,
-            fontFamily: AppStrings.ibmPlexSansArabicFontFamily,
+    final busy = context.select((LoginCubit cubit) => cubit.state.busy);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 29,
+            height: 42 / 29,
+            fontWeight: FontWeight.w700,
+            color: AppColors.primary49,
           ),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: 8,
-          children: [
-            if (icon case final icon?) Icon(icon, size: 18),
-            Flexible(child: Text(text, textAlign: TextAlign.center)),
-          ],
+        const SizedBox(height: 6),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 50),
+          child: Text(
+            subtitle,
+            style: const TextStyle(
+              fontSize: 15,
+              height: 25 / 15,
+              color: Color(0xff53647c),
+            ),
+          ),
         ),
-      ),
+        const SizedBox(height: 10),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: DefaultTextStyle.merge(
+              style: const TextStyle(
+                fontSize: 15,
+                height: 24 / 15,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary49,
+              ),
+              child: label,
+            ),
+          ),
+        ),
+        field,
+        const _LoginFeedback(),
+        const SizedBox(height: 22),
+        CustomButton(
+          title: action,
+          onTap: onSubmit,
+          isLoading: busy,
+          minimumHeight: 56,
+          borderRadius: 14,
+          backgroundColor: AppColors.primary49,
+          trailingIcon: Icons.arrow_forward_rounded,
+          textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 9),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Center(child: footer),
+        ),
+      ],
     );
   }
 }
 
-class LoginFormFeedback extends StatelessWidget {
-  const LoginFormFeedback({
-    required this.issue,
-    this.centered = false,
-    super.key,
-  });
-
-  final LoginIssue? issue;
-  final bool centered;
+class _LoginFeedback extends StatelessWidget {
+  const _LoginFeedback();
 
   @override
   Widget build(BuildContext context) {
+    final issue = context.select(
+      (LoginCubit cubit) => switch (cubit.state) {
+        LoginPhoneEntry(:final issue) => issue,
+        LoginCodeEntry(:final issue) => issue,
+        LoginVerified() => null,
+      },
+    );
     final key = switch (issue) {
+      LoginIssue.unavailable => 'service_unavailable',
       LoginIssue.invalidPhone => 'login_invalid_phone',
       LoginIssue.unknownPhone => 'login_unknown_phone',
       LoginIssue.incompleteCode => 'verification_code_invalid',
@@ -99,46 +129,14 @@ class LoginFormFeedback extends StatelessWidget {
       null => null,
     };
 
+    if (key == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 18),
-        child: key == null
-            ? const SizedBox.shrink()
-            : Semantics(
-                liveRegion: true,
-                child: Text(
-                  key.tr(),
-                  textAlign: centered ? TextAlign.center : TextAlign.start,
-                  style: const TextStyle(
-                    color: AppColors.error,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ),
-      ),
-    );
-  }
-}
-
-class LoginDemoHint extends StatelessWidget {
-  const LoginDemoHint({required this.text, super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        color: const Color(0xFFEAF7F5),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Semantics(
+        liveRegion: true,
         child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: Color(0xFF0B7F74), fontSize: 12.5),
+          key.tr(),
+          style: const TextStyle(color: AppColors.error, fontSize: 13),
         ),
       ),
     );

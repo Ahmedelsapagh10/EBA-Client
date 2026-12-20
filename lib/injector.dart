@@ -1,3 +1,8 @@
+import 'features/project/cubit/project_cubit.dart';
+import 'features/project/cubit/notes_cubit.dart';
+import 'features/main_screen/data/model/inspection_project.dart';
+import 'features/inspection_request/cubit/request_cubit.dart';
+import 'features/inspection_request/data/request_repo.dart';
 import 'package:dio/dio.dart';
 import 'package:eba_client/config/themes/theme_cubit.dart';
 import 'package:eba_client/features/login/cubit/login_cubit.dart';
@@ -14,15 +19,31 @@ import 'features/main_screen/data/main_repo.dart';
 
 final serviceLocator = GetIt.instance;
 void registerCubits() {
+  serviceLocator.registerFactoryParam<ProjectCubit, InspectionProject, void>(
+    (project, _) => ProjectCubit(serviceLocator(), project),
+  );
+  serviceLocator.registerFactory(NotesCubit.new);
+  serviceLocator.registerFactoryParam<RequestCubit, Portfolio, void>(
+    (portfolio, _) => RequestCubit(serviceLocator(), portfolio),
+  );
   serviceLocator.registerFactory(() => LoginCubit(serviceLocator()));
-  serviceLocator.registerFactory(() => MainCubit(serviceLocator()));
+  serviceLocator.registerFactory(
+    () => MainCubit(serviceLocator(), serviceLocator()),
+  );
   serviceLocator.registerFactory(() => ThemeCubit());
   serviceLocator.registerFactory(() => ForgetPasswordCubit(serviceLocator()));
 }
 
-void registerRepositories() {
-  serviceLocator.registerLazySingleton(LoginRepo.new);
-  serviceLocator.registerLazySingleton(() => const MainRepo());
+void registerRepositories({
+  LoginRepo? login,
+  MainRepo? projects,
+  RequestRepo? requests,
+}) {
+  serviceLocator.registerLazySingleton<LoginRepo>(() => login ?? LoginRepo());
+  serviceLocator.registerLazySingleton<MainRepo>(() => projects ?? MainRepo());
+  serviceLocator.registerLazySingleton<RequestRepo>(
+    () => requests ?? RequestRepo(),
+  );
   serviceLocator.registerLazySingleton(
     () => ForgetPasswordRepo(serviceLocator()),
   );
@@ -36,7 +57,7 @@ Future<void> setupDependencies() async {
   serviceLocator.registerLazySingleton<BaseApiConsumer>(
     () => DioConsumer(client: serviceLocator()),
   );
-  serviceLocator.registerLazySingleton(() => AppInterceptors());
+  serviceLocator.registerLazySingleton(() => AppInterceptors(serviceLocator()));
 
   serviceLocator.registerLazySingleton(
     () => Dio(

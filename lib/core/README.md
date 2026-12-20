@@ -6,4 +6,4 @@
 - `utils/app_colors.dart`, `utils/app_strings.dart`, and `utils/assets_manager.dart` define the EBA palette, app name, and shared brand assets.
 - `widgets/` contains UI components shared by EBA screens.
 
-Inspection project models, sample data, and views live under `lib/features/main_screen/`. Arabic and English copy lives under `assets/lang/`.
+Project summaries live under `lib/features/main_screen/`, inspection details under `lib/features/project/` and orders under `lib/features/inspection_request/`. Local development data stays in `dev/`. Arabic and English copy lives under `assets/lang/`.

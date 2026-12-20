@@ -1,3 +1,4 @@
+import '../../../core/error/exceptions.dart';
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -13,60 +14,108 @@ class LoginCubit extends Cubit<LoginState> {
   final LoginRepo _repo;
   Timer? _resendTimer;
 
-  void requestCode(String phone) {
-    if (state is! LoginPhoneEntry) return;
-
-    if (!RegExp(r'^0?5[0-9]{8}$').hasMatch(phone)) {
+  Future<void> requestCode(String phone) async {
+    if (state is! LoginPhoneEntry || state.busy) return;
+    final number = _repo.nationalNumber(phone);
+    if (number == null) {
       emit(const LoginPhoneEntry(issue: LoginIssue.invalidPhone));
       return;
     }
-
-    final number = phone.startsWith('0') ? phone.substring(1) : phone;
-    final challenge = _repo.requestDemoCode(number);
-    if (challenge == null) {
-      emit(const LoginPhoneEntry(issue: LoginIssue.unknownPhone));
-      return;
+    final pending = LoginPhoneEntry(busy: true);
+    emit(pending);
+    try {
+      final challenge = await _repo.requestCode(number);
+      if (isClosed || !identical(state, pending)) return;
+      if (challenge == null) {
+        emit(const LoginPhoneEntry(issue: LoginIssue.unknownPhone));
+      } else {
+        _startResendTimer(challenge);
+      }
+    } on ServerException {
+      if (!isClosed && identical(state, pending)) {
+        emit(const LoginPhoneEntry(issue: LoginIssue.unavailable));
+      }
     }
-
-    _startResendTimer(challenge);
   }
 
   void editPhone() {
     if (state is! LoginCodeEntry) return;
-
     _resendTimer?.cancel();
     emit(const LoginPhoneEntry());
   }
 
-  bool verifyCode(String code) {
+  Future<bool> verifyCode(String code) async {
     final current = state;
-    if (current is! LoginCodeEntry) return false;
-
-    if (code.length == LoginChallenge.codeLength &&
-        _repo.verifyDemoCode(current.challenge, code)) {
-      _resendTimer?.cancel();
-      emit(const LoginVerified());
-      return true;
+    if (current is! LoginCodeEntry || current.busy) return false;
+    if (code.length != LoginChallenge.codeLength) {
+      _feedback(current, LoginIssue.incompleteCode);
+      return false;
     }
-
     emit(
       LoginCodeEntry(
         challenge: current.challenge,
         resendSeconds: current.resendSeconds,
-        issue: code.length < LoginChallenge.codeLength
-            ? LoginIssue.incompleteCode
-            : LoginIssue.incorrectCode,
+        busy: true,
       ),
     );
+    try {
+      final verified = await _repo.verifyCode(current.challenge, code);
+      if (!_active(current)) return false;
+      if (verified && _repo.signedIn) {
+        _resendTimer?.cancel();
+        emit(const LoginVerified());
+        return true;
+      }
+      _feedback(current, LoginIssue.incorrectCode);
+    } on ServerException {
+      _feedback(current, LoginIssue.unavailable);
+    }
     return false;
   }
 
-  void resendCode() {
-    final current = state;
-    if (current is! LoginCodeEntry || current.resendSeconds != 0) return;
+  bool _active(LoginCodeEntry attempt) {
+    final latest = state;
+    return !isClosed &&
+        latest is LoginCodeEntry &&
+        identical(latest.challenge, attempt.challenge);
+  }
 
-    final challenge = _repo.requestDemoCode(current.challenge.nationalNumber);
-    if (challenge != null) _startResendTimer(challenge);
+  void _feedback(LoginCodeEntry attempt, LoginIssue issue) {
+    if (!_active(attempt)) return;
+    emit(
+      LoginCodeEntry(
+        challenge: attempt.challenge,
+        resendSeconds: (state as LoginCodeEntry).resendSeconds,
+        issue: issue,
+      ),
+    );
+  }
+
+  Future<void> resendCode() async {
+    final current = state;
+    if (current is! LoginCodeEntry ||
+        current.busy ||
+        current.resendSeconds != 0) {
+      return;
+    }
+    emit(
+      LoginCodeEntry(
+        challenge: current.challenge,
+        resendSeconds: 0,
+        busy: true,
+      ),
+    );
+    try {
+      final challenge = await _repo.resendCode(current.challenge);
+      if (!_active(current)) return;
+      if (challenge == null) {
+        _feedback(current, LoginIssue.unknownPhone);
+        return;
+      }
+      _startResendTimer(challenge);
+    } on ServerException {
+      _feedback(current, LoginIssue.unavailable);
+    }
   }
 
   void _startResendTimer(LoginChallenge challenge) {
@@ -86,6 +135,7 @@ class LoginCubit extends Cubit<LoginState> {
           challenge: challenge,
           resendSeconds: remaining,
           issue: current.issue,
+          busy: current.busy,
         ),
       );
     });

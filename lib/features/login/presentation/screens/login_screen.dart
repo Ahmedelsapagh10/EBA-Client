@@ -1,13 +1,9 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../config/routes/app_routes.dart';
-import '../../../../core/utils/app_colors.dart';
-import '../../../../core/utils/app_strings.dart';
 import '../../cubit/login_cubit.dart';
 import '../../cubit/login_state.dart';
-import '../../data/login_repo.dart';
 import '../widgets/login_header.dart';
 import '../widgets/login_otp_form.dart';
 import '../widgets/login_phone_form.dart';
@@ -20,7 +16,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _phone = TextEditingController(text: LoginRepo.demoPhone);
+  final _phone = TextEditingController();
 
   @override
   void dispose() {
@@ -37,10 +33,12 @@ class _LoginScreenState extends State<LoginScreen> {
         Navigator.of(context).pushReplacementNamed(Routes.mainRoute);
       },
       buildWhen: (previous, current) =>
-          previous.runtimeType != current.runtimeType &&
+          (previous.runtimeType != current.runtimeType ||
+              previous.busy != current.busy) &&
           current is! LoginVerified,
       builder: (context, state) {
         final showCode = state is LoginCodeEntry;
+        final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
         return PopScope<void>(
           canPop: !showCode,
@@ -49,53 +47,42 @@ class _LoginScreenState extends State<LoginScreen> {
           },
           child: Scaffold(
             backgroundColor: Colors.white,
-            body: SafeArea(
-              top: false,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  child: DefaultTextStyle(
-                    style: const TextStyle(
-                      fontFamily: AppStrings.ibmPlexSansArabicFontFamily,
-                      color: AppColors.ink,
-                      fontSize: 14,
-                    ),
-                    child: CustomScrollView(
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      slivers: [
-                        const SliverToBoxAdapter(child: LoginHeader()),
-                        if (state is LoginCodeEntry)
-                          SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(26, 8, 26, 30),
-                            sliver: SliverToBoxAdapter(
-                              child: LoginOtpForm(challenge: state.challenge),
-                            ),
-                          )
-                        else
-                          SliverFillRemaining(
-                            hasScrollBody: false,
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(26, 8, 26, 50),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  LoginPhoneForm(controller: _phone),
-                                  const Spacer(),
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    'login_terms_notice'.tr(),
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      fontSize: 11.5,
-                                      color: AppColors.muted,
-                                    ),
-                                  ),
-                                ],
+            body: AbsorbPointer(
+              absorbing: state.busy,
+              child: SafeArea(
+                top: false,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: LayoutBuilder(
+                      builder: (context, bounds) {
+                        final compact =
+                            bounds.maxHeight < 400 ||
+                            (keyboardOpen && bounds.maxHeight < 720);
+                        final margin = bounds.maxWidth < 340 ? 18.0 : 26.0;
+                        return SingleChildScrollView(
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              LoginHeader(compact: compact),
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  margin,
+                                  compact ? 12 : 32,
+                                  margin,
+                                  24,
+                                ),
+                                child: state is LoginCodeEntry
+                                    ? LoginOtpForm(challenge: state.challenge)
+                                    : LoginPhoneForm(controller: _phone),
                               ),
-                            ),
+                            ],
                           ),
-                      ],
+                        );
+                      },
                     ),
                   ),
                 ),

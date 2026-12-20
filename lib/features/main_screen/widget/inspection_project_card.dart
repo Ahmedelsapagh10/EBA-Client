@@ -1,118 +1,209 @@
-import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-
 import '../../../core/utils/app_colors.dart';
 import '../data/model/inspection_project.dart';
 
 class InspectionProjectCard extends StatelessWidget {
-  const InspectionProjectCard({required this.project, super.key});
-
+  const InspectionProjectCard({
+    required this.project,
+    required this.onOpen,
+    super.key,
+  });
   final InspectionProject project;
-
+  final VoidCallback onOpen;
   Color get _statusColor => switch (project.status) {
-    InspectionStatus.scheduled => const Color(0xFF8A94A6),
-    InspectionStatus.inspectionApproved => AppColors.primary,
-    InspectionStatus.confirmationScheduled => AppColors.warning09,
     InspectionStatus.confirmationApproved => AppColors.secondPrimary,
+    InspectionStatus.confirmationScheduled => AppColors.warning09,
+    InspectionStatus.inspectionApproved => AppColors.primary,
+    _ => Colors.blueGrey,
   };
-
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final prefix = project.translationPrefix;
-    final title = '${prefix}_name'.tr();
-    final location = '${prefix}_location'.tr();
+    final t = Theme.of(context);
+    final labels = [
+      'inspection_package'.tr(args: [project.package]),
+      if (project.inspectionDate case final date?)
+        'inspection_date'.tr(
+          args: [DateFormat.yMMMd(context.locale.languageCode).format(date)],
+        ),
+      if (project.observationCount > 0)
+        'inspection_observations'.tr(args: ['${project.observationCount}']),
+      if (project.inspectionReport case final r?)
+        'inspection_report'.tr(args: [r.version]),
+      if (project.confirmationReport case final r?)
+        'inspection_confirmation_report'.tr(args: [r.version]),
+    ];
+    void preview() => showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(project.name, style: t.textTheme.titleLarge),
+              Text('${project.id} · ${project.location}'),
+              Text(project.status.translationKey.tr()),
+              const SizedBox(height: 12),
+              Text(project.propertyType),
+              for (final label in labels) Text(label),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () {
+                  Navigator.pop(sheet);
+                  onOpen();
+                },
+                child: Text('open_project'.tr()),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
 
     return Card(
-      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Image.asset(
-            project.image,
-            height: 150,
-            width: double.infinity,
-            fit: BoxFit.cover,
-            excludeFromSemantics: true,
-          ),
-          ListTile(
-            title: Text(title, style: theme.textTheme.titleMedium),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        onTap: onOpen,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Stack(
               children: [
-                Text(location),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(Icons.circle, color: _statusColor, size: 8),
-                    const SizedBox(width: 6),
-                    Expanded(child: Text(project.status.translationKey.tr())),
-                  ],
+                ProjectCover(project: project),
+                PositionedDirectional(
+                  end: 10,
+                  top: 8,
+                  child: IconButton.filledTonal(
+                    tooltip: 'quick_view'.tr(),
+                    onPressed: preview,
+                    icon: const Icon(Icons.info_outline),
+                  ),
+                ),
+                PositionedDirectional(
+                  start: 12,
+                  top: 12,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: t.colorScheme.surface,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      child: Text(project.id),
+                    ),
+                  ),
                 ),
               ],
             ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => showModalBottomSheet<void>(
-              context: context,
-              useSafeArea: true,
-              isScrollControlled: true,
-              showDragHandle: true,
-              builder: (context) => SafeArea(
-                top: false,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Text(title, style: theme.textTheme.titleLarge),
-                      Text(location),
-                      const SizedBox(height: 12),
-                      Text(project.status.translationKey.tr()),
-                      Text(
-                        project.id,
-                        textDirection: TextDirection.ltr,
-                        textAlign: TextAlign.end,
-                      ),
-                      const Divider(),
-                      Text('${prefix}_type'.tr()),
-                      Text(
-                        'inspection_package'.tr(
-                          args: ['${prefix}_package'.tr()],
+                      Expanded(
+                        child: Text(
+                          project.name,
+                          style: t.textTheme.titleLarge,
                         ),
                       ),
-                      Text(
-                        'inspection_date'.tr(
-                          args: [
-                            DateFormat.yMMMd(
-                              context.locale.languageCode,
-                            ).format(DateTime.parse(project.inspectionDate)),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        'inspection_observations'.tr(
-                          args: [
-                            NumberFormat.decimalPattern(
-                              context.locale.languageCode,
-                            ).format(project.observationCount),
-                          ],
-                        ),
-                      ),
-                      if (project.inspectionReport case final version?)
-                        Text('inspection_report'.tr(args: [version])),
-                      if (project.confirmationReport case final version?)
-                        Text(
-                          'inspection_confirmation_report'.tr(args: [version]),
+                      const Icon(Icons.arrow_forward_ios, size: 16),
+                    ],
+                  ),
+                  Text(
+                    '${project.location} · ${project.propertyType}',
+                    style: t.textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Icon(Icons.circle, size: 10, color: _statusColor),
+                      const SizedBox(width: 6),
+                      Expanded(child: Text(project.status.translationKey.tr())),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 6,
+                    children: [
+                      for (final label in labels)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 4,
+                            horizontal: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: t.colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(label, style: t.textTheme.labelMedium),
                         ),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      for (int i = 0; i < 6; i++)
+                        Expanded(
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: i < project.status.progress
+                                  ? AppColors.secondPrimary
+                                  : t.colorScheme.outlineVariant,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
+    );
+  }
+}
+
+class ProjectCover extends StatelessWidget {
+  const ProjectCover({required this.project, super.key});
+  final InspectionProject project;
+  @override
+  Widget build(BuildContext context) {
+    final path = project.image;
+    final fallback = ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: const Center(child: Icon(Icons.domain_outlined, size: 58)),
+    );
+    return SizedBox(
+      height: 160,
+      width: double.infinity,
+      child: path == null
+          ? fallback
+          : path.startsWith('https://')
+          ? Image.network(
+              path,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => fallback,
+            )
+          : Image.asset(
+              path,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => fallback,
+            ),
     );
   }
 }
