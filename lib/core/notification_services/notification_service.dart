@@ -3,12 +3,14 @@ import 'dart:developer';
 import 'dart:io';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
+import 'package:flutter/services.dart' show PlatformException;
 
 import '../preferences/preferences.dart';
 import '../initialization/app_initializer.dart';
 
 class NotificationService {
+  static const _androidIcon = '@mipmap/launcher_icon';
   static final NotificationService _instance = NotificationService._internal();
 
   factory NotificationService() => _instance;
@@ -33,7 +35,11 @@ class NotificationService {
         "Skipping Firebase Messaging initialization as Firebase is not configured.",
       );
     }
-    await _initializeLocalNotifications();
+    try {
+      await _initializeLocalNotifications();
+    } on PlatformException catch (error) {
+      debugPrint('Local notification initialization failed (${error.code})');
+    }
   }
 
   /// **Firebase Messaging Initialization**
@@ -86,7 +92,7 @@ class NotificationService {
   /// **Local Notifications Initialization**
   Future<void> _initializeLocalNotifications() async {
     const AndroidInitializationSettings androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings(_androidIcon);
 
     final DarwinInitializationSettings iosSettings =
         DarwinInitializationSettings(
@@ -132,7 +138,7 @@ class NotificationService {
           channelDescription: 'EBA Client notifications',
           importance: Importance.max,
           priority: Priority.high,
-          icon: '@mipmap/ic_launcher',
+          icon: _androidIcon,
         );
 
     const NotificationDetails notificationDetails = NotificationDetails(
