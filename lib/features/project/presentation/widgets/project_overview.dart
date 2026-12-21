@@ -62,6 +62,7 @@ class ProjectOverview extends StatelessWidget {
           ),
         ),
         ExpansionTile(
+          key: const PageStorageKey('stages'),
           initiallyExpanded: data.notes.isEmpty,
           title: Text('stages'.tr()),
           subtitle: LinearProgressIndicator(
@@ -178,7 +179,10 @@ class ProjectOverview extends StatelessWidget {
             ListTile(
               dense: true,
               title: Text(entry.key.tr()),
-              subtitle: SelectableText(entry.value!),
+              subtitle: SelectableText(
+                entry.value!,
+                key: PageStorageKey(entry.key),
+              ),
             ),
       ],
     );

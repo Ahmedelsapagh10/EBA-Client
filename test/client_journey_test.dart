@@ -179,6 +179,38 @@ void main() {
     },
   );
 
+  testWidgets('Arabic package selection updates services and the fixed total', (
+    t,
+  ) async {
+    await open(t, 'ar');
+    await tap(t, find.byType(AddProjectCard));
+    final next = find.text('التالي');
+    expect(find.text('طلب فحص عقار'), findsOneWidget);
+    expect(t.getCenter(next).dx, lessThan(t.view.physicalSize.width / 2));
+    expect(
+      t.getTopLeft(find.text('3,000')).dy,
+      greaterThan(t.getBottomLeft(find.text('الشاملة')).dy),
+    );
+    expect(find.text('تقييم جودة الخرسانة'), findsNothing);
+
+    await tap(t, next);
+    expect(find.text('اختر باقة أو خدمة واحدة على الأقل'), findsOneWidget);
+    await tap(t, find.text('1,462'));
+    expect(find.text('تقييم جودة الخرسانة'), findsOneWidget);
+    expect(find.text('الإجمالي 1,462 ريال'), findsOneWidget);
+    final buttonPosition = t.getCenter(next);
+    await tap(t, find.text('صمّم باقتك الخاصة'));
+    await tap(t, find.text('تقييم جودة الخرسانة'));
+    expect(find.text('الإجمالي 360 ريال'), findsOneWidget);
+    expect(t.getCenter(next), buttonPosition);
+    await tap(t, next);
+    await tap(t, find.text('السابق'));
+    expect(find.text('الإجمالي 360 ريال'), findsOneWidget);
+    await tap(t, find.byIcon(Icons.close));
+    expect(find.byType(AddProjectCard), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('cancel and dismiss preserve the account and search', (t) async {
     await open(t, 'ar');
     await t.enterText(find.byType(TextField), 'النرجس');
@@ -267,6 +299,34 @@ void main() {
       expect(find.textContaining('52/52'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'project stages and selectable details survive scrolling and tab changes',
+    (t) async {
+      await open(t, 'ar');
+      await tap(t, find.byType(InspectionProjectCard).first);
+      await tap(t, find.text('مراحل المشروع'));
+      final overview = find.byKey(const PageStorageKey('overview'));
+      await t.timedDrag(
+        overview,
+        const Offset(0, -1000),
+        const Duration(seconds: 2),
+      );
+      await t.pumpAndSettle();
+      final area = find.widgetWithText(SelectableText, '420 م²');
+      expect(area.hitTestable(), findsOneWidget);
+      final areaPosition = t.getTopLeft(area);
+      await tap(t, find.byIcon(Icons.fact_check_outlined).last);
+      await tap(t, find.byIcon(Icons.home_outlined).last);
+      expect(t.getTopLeft(area), areaPosition);
+      await t.drag(overview, const Offset(0, 1100));
+      await t.pumpAndSettle();
+      expect(find.text('طلب الفحص').hitTestable(), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   testWidgets(
     'Arabic project to finding, tour, plan, selected report and matrix',
     (t) async {
@@ -311,6 +371,90 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+
+  testWidgets('Arabic checkout shows conditional fields and the paid receipt', (
+    t,
+  ) async {
+    await open(t, 'ar');
+    await tap(t, find.byType(AddProjectCard));
+    await tap(t, find.text('الشاملة'));
+    await tap(t, find.text('التالي'));
+    expect(find.text('أكمل معلوماتك'), findsOneWidget);
+    Future<void> enter(String key, String value) async {
+      final field = find.byKey(ValueKey(key)).last;
+      await t.ensureVisible(field);
+      await t.enterText(field, value);
+      await t.pumpAndSettle();
+    }
+
+    await enter('email', 'client@example.org');
+    await tap(t, find.byKey(const ValueKey('city')));
+    await tap(t, find.text('الرياض').last);
+    await tap(t, find.text('أكثر من ٤٠٠ م²'));
+    await enter('size', '٤٥٠');
+    await tap(t, find.byType(CheckboxListTile));
+    await tap(t, find.byKey(const ValueKey('purpose')));
+    await tap(t, find.text('استلام عقار').last);
+    await enter('floors', '٥');
+    await tap(t, find.text('التالي'));
+
+    await tap(t, find.text('فاتورة ضريبية'));
+    for (final field in [
+      'business',
+      'vat',
+      'short_address',
+      'building_number',
+      'street',
+      'district',
+      'postal',
+    ]) {
+      expect(find.byKey(ValueKey(field)), findsWidgets);
+    }
+    await tap(t, find.text('فاتورة ضريبية مبسطة'));
+    expect(find.byKey(const ValueKey('vat')), findsNothing);
+    await tap(t, find.text('سداد'));
+    expect(find.byKey(const ValueKey('national_id')), findsWidgets);
+    await tap(t, find.text('STC Bank'));
+    expect(find.byKey(const ValueKey('national_id')), findsNothing);
+    expect(
+      find.text('لا يُطلب إدخال بيانات بطاقتك في هذه الشاشة'),
+      findsOneWidget,
+    );
+    await tap(t, find.text('مدى / البطاقة الائتمانية / Apple Pay'));
+    final pay = find.text('ادفع 3,881.25 ريال');
+    expect(pay.hitTestable(), findsOneWidget);
+    await tap(t, pay);
+    await t.pump(const Duration(seconds: 1));
+    await t.pumpAndSettle();
+    expect(find.text('تم استلام طلبك بنجاح'), findsOneWidget);
+    expect(find.text('المبلغ المدفوع'), findsOneWidget);
+    expect(find.text('عرض المشروع').hitTestable(), findsOneWidget);
+    await tap(t, find.text('عرض المشروع'));
+    expect(find.text('طلب فحص — الرياض').hitTestable(), findsWidgets);
+    expect(find.text('مراحل المشروع').hitTestable(), findsOneWidget);
+    expect(find.text('تم استلام طلبك').hitTestable(), findsOneWidget);
+    final overview = find.byKey(const PageStorageKey('overview'));
+    await t.scrollUntilVisible(
+      find.text('لم تتم الزيارة التأكيدية بعد'),
+      120,
+      scrollable: find
+          .descendant(of: overview, matching: find.byType(Scrollable))
+          .first,
+    );
+    expect(find.text('يصدر بعد اعتماد زيارة الفحص'), findsOneWidget);
+    final location = find.text('الموقع');
+    await t.scrollUntilVisible(
+      location,
+      200,
+      scrollable: find
+          .descendant(of: overview, matching: find.byType(Scrollable))
+          .first,
+    );
+    expect(find.widgetWithText(SelectableText, '450 m²'), findsOneWidget);
+    expect(location.hitTestable(), findsOneWidget);
+    expect(find.text('نظرة عامة').hitTestable(), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 
   testWidgets(
     'English dark checkout through SADAD receipt to requested project',
