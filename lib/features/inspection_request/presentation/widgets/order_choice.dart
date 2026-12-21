@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../config/themes/theme_helper.dart';
 import '../../../../core/utils/app_colors.dart';
 import '../../cubit/request_cubit.dart';
+import 'order_form_style.dart';
 
 class OrderChoice extends StatelessWidget {
   const OrderChoice(this.field, this.choices, {required this.label, super.key});
@@ -29,16 +30,7 @@ class OrderChoice extends StatelessWidget {
       spacing: 6,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          label.tr(),
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: Theme.of(context).brightness == Brightness.dark
-                ? colors.textPrimary
-                : AppColors.primary49,
-          ),
-        ),
+        OrderLabel(label.tr()),
         if (payment)
           Column(
             spacing: 8,

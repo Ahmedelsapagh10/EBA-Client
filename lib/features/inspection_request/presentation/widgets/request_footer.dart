@@ -6,8 +6,8 @@ import '../../../../config/themes/theme_helper.dart';
 import '../../../../core/utils/app_colors.dart';
 import '../../cubit/request_cubit.dart';
 import '../../cubit/request_state.dart';
-import 'order_summary.dart' show amount;
-import 'order_fields.dart' show requestTitleColor;
+import 'order_summary.dart' show formatOrderAmount;
+import 'order_form_style.dart' show requestTitleColor;
 
 class RequestFooter extends StatelessWidget {
   const RequestFooter({required this.state, super.key});
@@ -43,7 +43,9 @@ class RequestFooter extends StatelessWidget {
         : payment
         ? (state.sadad
               ? 'create_sadad'.tr()
-              : 'request_pay_amount'.tr(args: [amount(state.quote.total)]))
+              : 'request_pay_amount'.tr(
+                  args: [formatOrderAmount(state.quote.total)],
+                ))
         : 'request_next'.tr();
     final radius = BorderRadius.circular(12);
     final error =
@@ -217,7 +219,7 @@ class _PackageTotal extends StatelessWidget {
               text: "${'request_total'.tr()} ",
               children: [
                 TextSpan(
-                  text: amount(halalas),
+                  text: formatOrderAmount(halalas),
                   style: TextStyle(
                     color: dark ? colors.textPrimary : colors.fixedPrimary,
                     fontSize: 16,

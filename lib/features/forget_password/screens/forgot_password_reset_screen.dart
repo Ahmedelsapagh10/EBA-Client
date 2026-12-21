@@ -8,6 +8,8 @@ import 'package:eba_client/core/utils/app_fonts.dart';
 import 'package:eba_client/features/forget_password/data/model/forget_password_model.dart';
 import '../cubit/forget_password_cubit.dart';
 import '../cubit/forget_password_state.dart';
+import '../widget/recovery_form_card.dart';
+import '../widget/recovery_input_decoration.dart';
 
 class ForgotPasswordResetScreen extends StatefulWidget {
   const ForgotPasswordResetScreen({super.key});
@@ -50,17 +52,9 @@ class _ForgotPasswordResetScreenState extends State<ForgotPasswordResetScreen> {
     final email = args.email;
     final code = args.code;
 
-    final double screenWidth = MediaQuery.of(context).size.width;
-    final bool isDesktop = screenWidth > 600;
-
     final colors = ThemeHelper.colorsOf(context);
     final scaffoldBg = colors.background2;
-    final cardBg = colors.surface;
-    final cardBorder = colors.borderColor;
-    final textColor = colors.black;
     final primaryTextColor = colors.textPrimary;
-    final fieldBg = colors.background;
-    final fieldBorder = colors.borderColor;
 
     return Scaffold(
       backgroundColor: scaffoldBg,
@@ -104,281 +98,92 @@ class _ForgotPasswordResetScreenState extends State<ForgotPasswordResetScreen> {
           builder: (context, state) {
             final isLoading = state is ForgetPasswordLoading;
 
-            return Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24.0),
-                child: Container(
-                  width: double.infinity,
-                  constraints: BoxConstraints(
-                    maxWidth: isDesktop ? 400.0 : double.infinity,
-                  ),
-                  decoration: BoxDecoration(
-                    color: cardBg,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: cardBorder, width: 1),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
+            return RecoveryFormCard(
+              formKey: _formKey,
+              icon: Icons.verified_user_outlined,
+              title: 'reset_password_title'.tr(),
+              subtitle: 'reset_password_subtitle'.tr(),
+              submitLabel: 'reset_password_button'.tr(),
+              isLoading: isLoading,
+              onSubmit: () => _submit(email, code),
+              fields: [
+                Text(
+                  "new_password".tr(),
+                  style: getBoldStyle(fontSize: 13.0, color: primaryTextColor),
+                ),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _passwordController,
+                  enabled: !isLoading,
+                  obscureText: _obscurePassword,
+                  style: TextStyle(fontSize: 14, color: colors.black),
+                  decoration: recoveryInputDecoration(
+                    context,
+                    hint: 'enter_new_password'.tr(),
+                    icon: Icons.lock_outline_rounded,
+                    suffix: IconButton(
+                      icon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                        size: 20,
+                        color: AppColors.greya8,
                       ),
-                    ],
-                  ),
-                  padding: const EdgeInsets.all(32.0),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Icon Header
-                        Center(
-                          child: CircleAvatar(
-                            radius: 36,
-                            backgroundColor: AppColors.primary.withValues(
-                              alpha: 0.1,
-                            ),
-                            child: const Icon(
-                              Icons.verified_user_outlined,
-                              size: 40,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-
-                        // Text Header
-                        Center(
-                          child: Text(
-                            "reset_password_title".tr(),
-                            style: getBoldStyle(
-                              fontSize: 22.0,
-                              color: primaryTextColor,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Center(
-                          child: Text(
-                            "reset_password_subtitle".tr(),
-                            style: getRegularStyle(
-                              fontSize: 13.0,
-                              color: AppColors.greya8,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                        const SizedBox(height: 28),
-
-                        // New Password Field
-                        Text(
-                          "new_password".tr(),
-                          style: getBoldStyle(
-                            fontSize: 13.0,
-                            color: primaryTextColor,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _passwordController,
-                          enabled: !isLoading,
-                          obscureText: _obscurePassword,
-                          style: TextStyle(fontSize: 14, color: textColor),
-                          decoration: InputDecoration(
-                            hintText: "enter_new_password".tr(),
-                            hintStyle: const TextStyle(
-                              fontSize: 13,
-                              color: AppColors.greya8,
-                            ),
-                            prefixIcon: const Icon(
-                              Icons.lock_outline_rounded,
-                              size: 20,
-                              color: AppColors.greya8,
-                            ),
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                                size: 20,
-                                color: AppColors.greya8,
-                              ),
-                              onPressed: () => setState(
-                                () => _obscurePassword = !_obscurePassword,
-                              ),
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 14,
-                            ),
-                            filled: true,
-                            fillColor: fieldBg,
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(
-                                color: fieldBorder,
-                                width: 1,
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(
-                                color: AppColors.primary,
-                                width: 1.5,
-                              ),
-                            ),
-                            errorBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(
-                                color: AppColors.red,
-                                width: 1,
-                              ),
-                            ),
-                            focusedErrorBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(
-                                color: AppColors.red,
-                                width: 1.5,
-                              ),
-                            ),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return "password_required".tr();
-                            }
-                            if (value.length < 4) {
-                              return "password_min_length".tr();
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Confirm Password Field
-                        Text(
-                          "confirm_password".tr(),
-                          style: getBoldStyle(
-                            fontSize: 13.0,
-                            color: primaryTextColor,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _confirmPasswordController,
-                          enabled: !isLoading,
-                          obscureText: _obscureConfirmPassword,
-                          style: TextStyle(fontSize: 14, color: textColor),
-                          decoration: InputDecoration(
-                            hintText: "enter_confirm_password".tr(),
-                            hintStyle: const TextStyle(
-                              fontSize: 13,
-                              color: AppColors.greya8,
-                            ),
-                            prefixIcon: const Icon(
-                              Icons.lock_outline_rounded,
-                              size: 20,
-                              color: AppColors.greya8,
-                            ),
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscureConfirmPassword
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                                size: 20,
-                                color: AppColors.greya8,
-                              ),
-                              onPressed: () => setState(
-                                () => _obscureConfirmPassword =
-                                    !_obscureConfirmPassword,
-                              ),
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 14,
-                            ),
-                            filled: true,
-                            fillColor: fieldBg,
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(
-                                color: fieldBorder,
-                                width: 1,
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(
-                                color: AppColors.primary,
-                                width: 1.5,
-                              ),
-                            ),
-                            errorBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(
-                                color: AppColors.red,
-                                width: 1,
-                              ),
-                            ),
-                            focusedErrorBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(
-                                color: AppColors.red,
-                                width: 1.5,
-                              ),
-                            ),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return "password_required".tr();
-                            }
-                            if (value != _passwordController.text) {
-                              return "passwords_do_not_match".tr();
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 24),
-
-                        // Submit Button
-                        SizedBox(
-                          height: 48,
-                          child: ElevatedButton(
-                            onPressed: isLoading
-                                ? null
-                                : () => _submit(email, code),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
-                              disabledBackgroundColor: AppColors.primary
-                                  .withValues(alpha: 0.6),
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            ),
-                            child: isLoading
-                                ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : Text(
-                                    "reset_password_button".tr(),
-                                    style: getBoldStyle(
-                                      fontSize: 14.0,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                          ),
-                        ),
-                      ],
+                      onPressed: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
                     ),
                   ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return "password_required".tr();
+                    }
+                    if (value.length < 4) {
+                      return "password_min_length".tr();
+                    }
+                    return null;
+                  },
                 ),
-              ),
+                const SizedBox(height: 16),
+
+                Text(
+                  "confirm_password".tr(),
+                  style: getBoldStyle(fontSize: 13.0, color: primaryTextColor),
+                ),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _confirmPasswordController,
+                  enabled: !isLoading,
+                  obscureText: _obscureConfirmPassword,
+                  style: TextStyle(fontSize: 14, color: colors.black),
+                  decoration: recoveryInputDecoration(
+                    context,
+                    hint: 'enter_confirm_password'.tr(),
+                    icon: Icons.lock_outline_rounded,
+                    suffix: IconButton(
+                      icon: Icon(
+                        _obscureConfirmPassword
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                        size: 20,
+                        color: AppColors.greya8,
+                      ),
+                      onPressed: () => setState(
+                        () =>
+                            _obscureConfirmPassword = !_obscureConfirmPassword,
+                      ),
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return "password_required".tr();
+                    }
+                    if (value != _passwordController.text) {
+                      return "passwords_do_not_match".tr();
+                    }
+                    return null;
+                  },
+                ),
+              ],
             );
           },
         ),

@@ -6,7 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../config/themes/theme_helper.dart';
 import '../../cubit/request_cubit.dart';
 import '../../cubit/request_state.dart';
-import 'order_summary.dart' show amount;
+import 'order_summary.dart' show formatOrderAmount;
 
 class CustomPackage extends StatelessWidget {
   const CustomPackage({required this.state, super.key});
@@ -151,7 +151,7 @@ class CustomPackage extends StatelessWidget {
                   'selected_services'.tr(
                     args: [
                       state.included.length.toString(),
-                      amount(state.quote.base),
+                      formatOrderAmount(state.quote.base),
                     ],
                   ),
                   style: TextStyle(fontSize: 13, color: colors.textSecondary),
