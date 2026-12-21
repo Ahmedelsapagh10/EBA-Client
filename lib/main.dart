@@ -7,8 +7,19 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'app.dart';
 import 'core/initialization/app_initializer.dart';
 import 'core/utils/restart_app_class.dart';
+import 'fake/local_portfolio.dart';
+import 'fake/login.dart';
 
-Future<void> main() => startClient();
+Future<void> main() {
+  final portfolio = LocalPortfolio();
+  return startClient(
+    login: InternalLogin(
+      acceptAny: !const bool.fromEnvironment('EBA_STRICT_LOGIN'),
+    ),
+    projects: portfolio,
+    requests: LocalRequests(portfolio),
+  );
+}
 
 Future<void> startClient({
   LoginRepo? login,

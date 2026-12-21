@@ -3,7 +3,7 @@ import 'package:eba_client/features/inspection_request/cubit/request_state.dart'
 import 'package:eba_client/features/inspection_request/data/model/inspection_order.dart';
 import 'package:eba_client/features/main_screen/data/model/inspection_project.dart';
 import 'package:flutter_test/flutter_test.dart';
-import '../dev/local_portfolio.dart';
+import 'package:eba_client/fake/local_portfolio.dart';
 
 void main() {
   late RequestCubit cubit;

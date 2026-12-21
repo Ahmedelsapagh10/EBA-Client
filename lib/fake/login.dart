@@ -41,11 +41,11 @@ class InternalLogin extends LoginRepo {
   }
 
   @override
-  Future<bool> verifyCode(LoginChallenge challenge, String input) async {
+  Future<bool> verifyCode(LoginChallenge challenge, String code) async {
     if (!identical(_challenge, challenge) ||
-        input.length != LoginChallenge.codeLength ||
-        !RegExp(r'^[0-9]+$').hasMatch(input) ||
-        (!acceptAny && input != code)) {
+        code.length != LoginChallenge.codeLength ||
+        !RegExp(r'^[0-9]+$').hasMatch(code) ||
+        (!acceptAny && code != InternalLogin.code)) {
       return false;
     }
     _challenge = null;

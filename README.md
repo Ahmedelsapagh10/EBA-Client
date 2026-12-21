@@ -21,15 +21,13 @@ flutter pub get
 flutter run
 ```
 
-The default entry point uses no internal accounts. Mobile authentication, projects, report archives, requests and payments require backend contracts. Unconfigured services return an unavailable state. The existing email recovery routes require an HTTPS base URL ending in a slash via `--dart-define=EBA_API_BASE_URL=...`.
+**All builds currently use demo data, including release APKs.** Run the app normally from `lib/main.dart`. Enter any numeric mobile number and any four digits for the verification code. Arabic numerals work too. Every number opens the same fictitious account from [dev/client.json](dev/client.json). New orders stay in memory until restart. The demo does not send an SMS, charge a card, issue a real SADAD bill or fetch client data from a server.
 
-### Internal preview
-
-Run `flutter run --debug -t dev/main.dart`. Enter any nonempty numeric mobile number and any four digits for the verification code. Arabic numerals work too. Every number opens the same fictitious account. Its saved contact details come from [dev/client.json](dev/client.json). New orders stay in memory until restart. The preview does not send an SMS, charge a card, issue a real SADAD bill or fetch client data from a server.
+Before production distribution, connect the backend repositories and change `main()` to call `startClient()` without overrides. The existing email recovery routes require an HTTPS base URL ending in a slash via `--dart-define=EBA_API_BASE_URL=...`.
 
 - Open Al Yasmin Villa and search for `N-020` to follow one finding across the list, floor plan, tour and selected report.
-- Edit `dev/client.json`, run `dart dev/generate_fixture.dart` and restart the internal target to refresh the embedded copy. Only development code imports this file.
-- Pass `--dart-define=EBA_STRICT_LOGIN=true` to exercise login errors with the original local credentials in `dev/login.dart` and the phone in the JSON.
+- Edit `dev/client.json`, run `dart dev/generate_fixture.dart` and restart the app to refresh the embedded copy.
+- Pass `--dart-define=EBA_STRICT_LOGIN=true` to exercise login errors with the original local credentials in `lib/fake/login.dart` and the phone in the JSON.
 - Pass `--dart-define=EBA_PAYMENT_SCENARIO=failed`, `cancelled` or `pending` to exercise payment outcomes.
 
 Use `flutter devices` to list available targets and `flutter run -d <device-id>` to select one. For iOS, install the project’s CocoaPods dependencies with `cd ios && pod install` if needed.
@@ -42,7 +40,7 @@ The reference defines the Optima **CPV ARABIA** wordmark and the **E · B · A**
 - `assets/images/app_icon.png` is the source for Android, iOS, web, Windows, and macOS launcher icons. After replacing it, run `dart run flutter_launcher_icons -f flutter_launcher_icons.yaml`.
 - `lib/core/utils/app_colors.dart` and `lib/config/themes/app_colors_extension.dart` define the shared palette.
 - `assets/lang/ar.json` and `assets/lang/en.json` contain localized interface copy.
-- `dev/inspection_data.dart` maps the local JSON to the existing project, report and catalog models.
+- `lib/fake/inspection_data.dart` maps the local JSON to the existing project, report and catalog models.
 - The Saudi flag in the sign-in form uses Twemoji graphics by Twitter, Inc. and contributors, cropped to remove transparent padding. [Source](https://github.com/twitter/twemoji/blob/v14.0.2/assets/72x72/1f1f8-1f1e6.png) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 ## Verification
@@ -52,4 +50,4 @@ flutter analyze
 flutter test
 ```
 
-On a fresh install, confirm that the splash opens onboarding. Complete onboarding, relaunch, and confirm that the splash opens sign-in. In the internal build, filter projects, open a project, and check the layout in Arabic, English, and dark mode. Check the launcher icon and label on Android and iOS.
+On a fresh install, confirm that the splash opens onboarding. Complete onboarding, relaunch, and confirm that the splash opens sign-in. Filter projects, open a project, and check the layout in Arabic, English, and dark mode. Check the launcher icon and label on Android and iOS.
