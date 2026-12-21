@@ -6,8 +6,8 @@ import '../../../../core/utils/app_colors.dart';
 import '../../../main_screen/data/model/inspection_project.dart';
 import '../../../main_screen/widget/inspection_project_card.dart';
 
-class RequestedProjectCover extends StatelessWidget {
-  const RequestedProjectCover({required this.project, super.key});
+class ProjectOverviewCover extends StatelessWidget {
+  const ProjectOverviewCover({required this.project, super.key});
 
   final InspectionProject project;
 
@@ -18,7 +18,9 @@ class RequestedProjectCover extends StatelessWidget {
     final title = dark ? colors.textPrimary : AppColors.primary49;
     final address =
         project.address ??
-        'requested_project_address'.tr(args: [project.location]);
+        (project.status == InspectionStatus.requested
+            ? 'requested_project_address'.tr(args: [project.location])
+            : project.location);
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
@@ -35,22 +37,7 @@ class RequestedProjectCover extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (project.image != null)
-            ProjectCover(project: project)
-          else
-            ColoredBox(
-              color: colors.background,
-              child: Image.asset(
-                'assets/images/requested_project_frame.jpg',
-                height: 180,
-                fit: BoxFit.contain,
-                excludeFromSemantics: true,
-                errorBuilder: (_, _, _) => const SizedBox(
-                  height: 180,
-                  child: Icon(Icons.domain_outlined, size: 58),
-                ),
-              ),
-            ),
+          ProjectCover(project: project, height: 180, fit: BoxFit.contain),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Column(

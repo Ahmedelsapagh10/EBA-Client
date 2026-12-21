@@ -66,20 +66,22 @@ class NoteBody extends StatelessWidget {
     required this.display,
     this.leading,
     this.showOutcome = true,
+    this.detail = false,
     super.key,
   });
   final Observation note;
   final Set<Display> display;
   final Widget? leading;
-  final bool showOutcome;
+  final bool showOutcome, detail;
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final compact = display.contains(Display.compact);
-    final photo = note.photo;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (detail) _ObservationPhoto(note: note, height: 190),
         Row(
           children: [
             ?leading,
@@ -92,6 +94,7 @@ class NoteBody extends StatelessWidget {
                   Icon(Icons.circle, color: note.severity.color, size: 11),
                   Text(note.severity.name.tr()),
                   Text(note.specialty.name.tr()),
+                  if (detail && showOutcome) Text(note.outcome.name.tr()),
                 ],
               ),
             ),
@@ -100,36 +103,56 @@ class NoteBody extends StatelessWidget {
         Text(note.title, style: t.titleMedium),
         Text(note.room.path, style: t.bodySmall),
         if (!compact) ...[
-          if (display.contains(Display.photo))
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  height: leading == null ? 190 : 120,
-                  child: photo == null
-                      ? RoomScene(room: note.room, focus: note, notes: [note])
-                      : Image.network(
-                          photo,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) =>
-                              const Icon(Icons.broken_image_outlined),
-                        ),
-                ),
+          if (!detail && display.contains(Display.photo))
+            _ObservationPhoto(note: note, height: leading == null ? 190 : 120),
+          if (display.contains(Display.description)) ...[
+            if (detail)
+              Padding(
+                padding: const EdgeInsets.only(top: 14, bottom: 4),
+                child: Text('description'.tr(), style: t.titleSmall),
               ),
-            ),
-          if (display.contains(Display.description)) Text(note.description),
+            Text(note.description),
+          ],
           if (display.contains(Display.recommendation))
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
-                '${'recommendation'.tr()} · ${note.recommendation}',
+                '${'recommendation'.tr()}${detail ? '\n' : ' · '}${note.recommendation}',
                 style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
               ),
             ),
         ],
-        if (showOutcome) Text(note.outcome.name.tr(), style: t.labelMedium),
+        if (showOutcome && !detail)
+          Text(note.outcome.name.tr(), style: t.labelMedium),
       ],
+    );
+  }
+}
+
+class _ObservationPhoto extends StatelessWidget {
+  const _ObservationPhoto({required this.note, required this.height});
+  final Observation note;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final photo = note.photo;
+    final fallback = RoomScene(room: note.room, focus: note, notes: [note]);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          height: height,
+          child: photo == null || photo.isEmpty
+              ? fallback
+              : Image.network(
+                  photo,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => fallback,
+                ),
+        ),
+      ),
     );
   }
 }
@@ -167,6 +190,8 @@ void showNote(BuildContext context, Observation note) {
             ),
             NoteBody(
               note: note,
+              detail: true,
+              showOutcome: p.confirmationReport != null,
               display: const {
                 Display.photo,
                 Display.description,
@@ -174,7 +199,11 @@ void showNote(BuildContext context, Observation note) {
               },
             ),
             const SizedBox(height: 12),
-            Text('history'.tr(), style: Theme.of(sheet).textTheme.titleMedium),
+            if (p.reportCount > 0)
+              Text(
+                'history'.tr(),
+                style: Theme.of(sheet).textTheme.titleMedium,
+              ),
             if (note.outcome != Outcome.fresh && p.inspectionReport != null)
               ListTile(
                 leading: const Icon(Icons.fact_check_outlined),

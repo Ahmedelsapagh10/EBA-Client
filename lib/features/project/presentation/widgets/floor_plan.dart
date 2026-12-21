@@ -34,12 +34,12 @@ class _FloorPlanState extends State<FloorPlan> {
     super.dispose();
   }
 
-  void _zoom(double scale, Size size) {
+  void _zoom(double delta, Size size) {
     final center = size.center(Offset.zero);
     final scene = _transform.toScene(center);
-    final target = (_transform.value.getMaxScaleOnAxis() * scale).clamp(
+    final target = (_transform.value.getMaxScaleOnAxis() + delta).clamp(
       1.0,
-      5.0,
+      3.0,
     );
     _transform.value = Matrix4.identity()
       ..translateByDouble(
@@ -58,7 +58,7 @@ class _FloorPlanState extends State<FloorPlan> {
       builder: (context, c) {
         final size = c.biggest;
         final w = size.width, h = size.height;
-        final interactive = widget.onPin != null;
+        final interactive = widget.onPin != null || widget.onRoom != null;
         final plan = Stack(
           fit: StackFit.expand,
           children: [
@@ -70,7 +70,7 @@ class _FloorPlanState extends State<FloorPlan> {
                 width: w * r.bounds.width,
                 height: h * r.bounds.height,
                 child: GestureDetector(
-                  onTap: interactive ? () => widget.onRoom!(r) : null,
+                  onTap: widget.onRoom == null ? null : () => widget.onRoom!(r),
                   child: Container(
                     decoration: BoxDecoration(
                       color: r == widget.selected
@@ -106,7 +106,9 @@ class _FloorPlanState extends State<FloorPlan> {
                 child: LocationPin(
                   note: n,
                   focused: n == widget.focus,
-                  onPressed: interactive ? () => widget.onPin!(n) : null,
+                  onPressed: widget.onPin == null
+                      ? null
+                      : () => widget.onPin!(n),
                 ),
               ),
           ],
@@ -116,7 +118,7 @@ class _FloorPlanState extends State<FloorPlan> {
           children: [
             InteractiveViewer(
               transformationController: _transform,
-              maxScale: 5,
+              maxScale: 3,
               child: plan,
             ),
             Positioned(
@@ -128,8 +130,8 @@ class _FloorPlanState extends State<FloorPlan> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     for (final entry in [
-                      ('zoom_in', Icons.add, 1.5),
-                      ('zoom_out', Icons.remove, 1 / 1.5),
+                      ('zoom_in', Icons.add, .5),
+                      ('zoom_out', Icons.remove, -.5),
                       ('reset_view', Icons.center_focus_strong, 0.0),
                     ])
                       IconButton(

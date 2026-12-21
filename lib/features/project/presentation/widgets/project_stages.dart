@@ -3,9 +3,12 @@ import 'package:flutter/material.dart';
 
 import '../../../../config/themes/theme_helper.dart';
 import '../../../../core/utils/app_colors.dart';
+import '../../../main_screen/data/model/inspection_project.dart';
 
-class RequestedProjectStages extends StatelessWidget {
-  const RequestedProjectStages({super.key});
+class ProjectStages extends StatelessWidget {
+  const ProjectStages({required this.project, super.key});
+
+  final InspectionProject project;
 
   static const _labels = [
     'step_request',
@@ -19,6 +22,11 @@ class RequestedProjectStages extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ThemeHelper.colorsOf(context);
+    final progress = project.status.progress;
+    final hasConfirmation =
+        project.confirmationReport != null ||
+        project.status == InspectionStatus.confirmationScheduled ||
+        project.status == InspectionStatus.confirmationApproved;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -36,9 +44,11 @@ class RequestedProjectStages extends StatelessWidget {
               SizedBox(
                 width: 70,
                 child: Semantics(
-                  selected: index == 1,
+                  selected: index == progress,
                   child: Opacity(
-                    opacity: index == 3 || index == 4 ? .45 : 1,
+                    opacity: !hasConfirmation && (index == 3 || index == 4)
+                        ? .35
+                        : 1,
                     child: Column(
                       spacing: 6,
                       children: [
@@ -51,7 +61,9 @@ class RequestedProjectStages extends StatelessWidget {
                                   child: Container(
                                     height: 2,
                                     color: index > 0
-                                        ? colors.borderColor
+                                        ? (index < progress
+                                              ? colors.secondary
+                                              : colors.borderColor)
                                         : null,
                                   ),
                                 ),
@@ -59,7 +71,9 @@ class RequestedProjectStages extends StatelessWidget {
                                   child: Container(
                                     height: 2,
                                     color: index < _labels.length - 1
-                                        ? colors.borderColor
+                                        ? (index + 1 < progress
+                                              ? colors.secondary
+                                              : colors.borderColor)
                                         : null,
                                   ),
                                 ),
@@ -72,8 +86,8 @@ class RequestedProjectStages extends StatelessWidget {
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: switch (index) {
-                                  0 => colors.secondary,
-                                  1 =>
+                                  _ when index < progress => colors.secondary,
+                                  _ when index == progress =>
                                     Theme.of(context).brightness ==
                                             Brightness.dark
                                         ? colors.fixedPrimary
@@ -83,7 +97,7 @@ class RequestedProjectStages extends StatelessWidget {
                                     colors.surface,
                                   ),
                                 },
-                                boxShadow: index == 1
+                                boxShadow: index == progress
                                     ? const [
                                         BoxShadow(
                                           color: Color(0x2631538e),
@@ -92,7 +106,7 @@ class RequestedProjectStages extends StatelessWidget {
                                       ]
                                     : null,
                               ),
-                              child: index == 0
+                              child: index < progress
                                   ? const Icon(
                                       Icons.check,
                                       size: 14,
@@ -103,7 +117,7 @@ class RequestedProjectStages extends StatelessWidget {
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
-                                        color: index == 1
+                                        color: index == progress
                                             ? Colors.white
                                             : colors.textSecondary,
                                       ),
@@ -116,10 +130,10 @@ class RequestedProjectStages extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 10.5,
-                            color: index == 1
+                            color: index == progress
                                 ? colors.textPrimary
                                 : colors.textSecondary,
-                            fontWeight: index == 1
+                            fontWeight: index == progress
                                 ? FontWeight.w600
                                 : FontWeight.w400,
                           ),

@@ -10,6 +10,18 @@ extension SeverityColor on Severity {
   };
 }
 
+extension SpecialtyColor on Specialty {
+  Color get color => switch (this) {
+    Specialty.arch => AppColors.primary,
+    Specialty.str => const Color(0xff7a4fd0),
+    Specialty.elec => const Color(0xffd9a200),
+    Specialty.plumb => const Color(0xff1e88e5),
+    Specialty.mech => AppColors.secondPrimary,
+    Specialty.moist => const Color(0xff5b7fa6),
+    Specialty.fire => AppColors.red,
+  };
+}
+
 class LocationPin extends StatelessWidget {
   const LocationPin({
     required this.note,

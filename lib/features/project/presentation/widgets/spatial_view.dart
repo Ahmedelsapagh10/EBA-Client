@@ -1,3 +1,4 @@
+import '../../../../config/themes/theme_helper.dart';
 import 'location_pin.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,6 +9,7 @@ import '../../data/model/inspection.dart';
 import 'floor_plan.dart';
 import 'note_card.dart';
 import 'room_scene.dart';
+import 'project_room_picker.dart';
 
 class SpatialView extends StatelessWidget {
   const SpatialView({super.key, required this.state});
@@ -30,11 +32,16 @@ class SpatialView extends StatelessWidget {
     final display = context.select((NotesCubit c) => c.state.display);
     return ListView(
       key: ValueKey((state.tab, state.floorId, room?.id, focus?.code)),
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
       children: [
         if (tour)
           ListTile(
-            title: Text(room!.path),
+            title: Text(room!.name),
+            subtitle: Text('${room.building} › ${room.floor}'),
+            tileColor: ThemeHelper.colorsOf(context).surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
             trailing: const Icon(Icons.expand_more),
             leading: const Icon(Icons.meeting_room_outlined),
             onTap: () => _choose(context, cubit, data),
@@ -44,25 +51,18 @@ class SpatialView extends StatelessWidget {
             children: [
               for (final r in data.floors.values)
                 ChoiceChip(
-                  label: Text('${r.building} · ${r.floor}'),
+                  label: Text(
+                    '${r.building} · ${r.floor} · ${data.notes.where((note) => note.room.floorId == r.floorId).length}',
+                  ),
                   selected: state.floorId == r.floorId,
                   onSelected: (_) => cubit.chooseFloor(r.floorId),
                 ),
             ],
           ),
-        _Chips(
-          children: [
-            for (final s in [null, ...Specialty.values])
-              ChoiceChip(
-                label: Text((s?.name ?? 'all').tr()),
-                selected: state.specialty == s,
-                onSelected: (_) => cubit.filter(s),
-              ),
-          ],
-        ),
         if (tour) ...[
+          const SizedBox(height: 10),
           SizedBox(
-            height: 260,
+            height: 330,
             child: RoomScene(
               room: room!,
               notes: visible,
@@ -72,7 +72,6 @@ class SpatialView extends StatelessWidget {
               onPin: (n) => showNote(context, n),
             ),
           ),
-          Text('rotate_hint'.tr(), textAlign: TextAlign.center),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
@@ -81,8 +80,23 @@ class SpatialView extends StatelessWidget {
                 onPressed: sequence.isEmpty ? null : () => cubit.step(-1),
                 icon: const Icon(Icons.arrow_back),
               ),
-              Text(
-                '${focus?.code ?? '—'} · ${focus == null ? 0 : sequence.indexOf(focus) + 1} / ${sequence.length}',
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(
+                      focus == null
+                          ? 'notes'.tr()
+                          : '${focus.code} — ${focus.title}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      focus == null
+                          ? '${sequence.length}'
+                          : '${sequence.indexOf(focus) + 1} / ${sequence.length}',
+                    ),
+                  ],
+                ),
               ),
               IconButton(
                 tooltip: 'next'.tr(),
@@ -138,6 +152,16 @@ class SpatialView extends StatelessWidget {
             ],
           ),
         ],
+        _Chips(
+          children: [
+            for (final s in [null, ...Specialty.values])
+              ChoiceChip(
+                label: Text((s?.name ?? 'all').tr()),
+                selected: state.specialty == s,
+                onSelected: (_) => cubit.filter(s),
+              ),
+          ],
+        ),
         ListTile(
           title: Text('${room?.name ?? 'notes'.tr()} · ${visible.length}'),
           trailing: TextButton(
@@ -179,47 +203,14 @@ class SpatialView extends StatelessWidget {
         maxHeight: MediaQuery.sizeOf(context).height * .82,
       ),
       useSafeArea: true,
-      builder: (sheet) => SafeArea(
-        child: ListView(
-          children: [
-            ListTile(title: Text('choose_room'.tr())),
-            for (final floor in data.floors.values)
-              ExpansionTile(
-                initiallyExpanded: floor.floorId == state.floorId,
-                title: Text('${floor.building} · ${floor.floor}'),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: FloorPlan(
-                      rooms: data.rooms
-                          .where((r) => r.floorId == floor.floorId)
-                          .toList(),
-                      notes: data.notes
-                          .where((n) => n.room.floorId == floor.floorId)
-                          .toList(),
-                      selected: state.room,
-                      onRoom: (r) => Navigator.pop(sheet, r),
-                      onPin: (n) => Navigator.pop(sheet, n.room),
-                    ),
-                  ),
-                  for (final room in data.rooms.where(
-                    (r) => r.floorId == floor.floorId,
-                  ))
-                    ListTile(
-                      selected: room == state.room,
-                      title: Text(room.name),
-                      trailing: Text(
-                        '${data.notes.where((n) => n.room == room).length}',
-                      ),
-                      onTap: () => Navigator.pop(sheet, room),
-                    ),
-                ],
-              ),
-          ],
-        ),
-      ),
+      builder: (_) => ProjectRoomPicker(data: data, initialRoom: state.room),
     );
-    if (context.mounted && chosen != null) cubit.chooseRoom(chosen);
+    if (context.mounted &&
+        chosen != null &&
+        identical(cubit.state.inspection, data) &&
+        cubit.state.tab == ProjectTab.tour) {
+      cubit.chooseRoom(chosen);
+    }
   }
 }
 

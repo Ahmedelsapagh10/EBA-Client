@@ -9,6 +9,9 @@ import 'package:eba_client/features/main_screen/widget/add_project_card.dart';
 import 'package:eba_client/features/main_screen/widget/inspection_project_card.dart';
 import 'package:eba_client/features/main_screen/widget/portfolio_header.dart';
 import 'package:eba_client/features/project/presentation/widgets/floor_plan.dart';
+import 'package:eba_client/features/project/presentation/widgets/project_app_bar.dart';
+import 'package:eba_client/features/project/presentation/widgets/project_overview.dart';
+import 'package:eba_client/features/project/presentation/widgets/project_stages.dart';
 import 'package:eba_client/features/project/presentation/widgets/room_scene.dart';
 import 'package:eba_client/injector.dart';
 import 'package:flutter/material.dart';
@@ -285,18 +288,66 @@ void main() {
       await open(t, 'ar');
       await tap(t, find.byTooltip('ملخص المشروع').first);
       await tap(t, find.text('عرض المشروع'));
-      await tap(t, find.byIcon(Icons.fact_check_outlined).last);
-      await tap(t, find.byType(Checkbox).first);
+      await tap(t, find.byIcon(Icons.format_list_bulleted).last);
+      await tap(t, find.text('تحديد الكل'));
       expect(find.text('تم تحديد 38'), findsOneWidget);
-      await tap(t, find.byType(BackButton));
+      await tap(
+        t,
+        find.descendant(
+          of: find.byType(ProjectAppBar),
+          matching: find.byIcon(Icons.chevron_left),
+        ),
+      );
       await t.drag(find.byType(CustomScrollView).first, const Offset(0, 500));
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField), 'النرجس');
       await t.pumpAndSettle();
       await tap(t, find.byType(InspectionProjectCard).first);
-      await tap(t, find.byIcon(Icons.fact_check_outlined).last);
+      await tap(t, find.byIcon(Icons.format_list_bulleted).last);
       expect(find.text('تقرير مفصّل'), findsNothing);
-      expect(find.textContaining('52/52'), findsOneWidget);
+      expect(find.text('52 من 52'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'existing project statuses share one overview and report layout',
+    (t) async {
+      await open(t, 'ar');
+      for (final (name, reports, progress) in [
+        ('الياسمين', 2, 6),
+        ('النرجس', 1, 4),
+        ('الملقا', 1, 3),
+        ('حطين', 0, 1),
+      ]) {
+        await t.enterText(find.byType(TextField), name);
+        await t.pumpAndSettle();
+        await tap(t, find.byType(InspectionProjectCard));
+        expect(find.byType(ProjectOverview), findsOneWidget);
+        final stages = t.widget<ProjectStages>(find.byType(ProjectStages));
+        expect(stages.project.status.progress, progress);
+        final overview = find.byKey(const PageStorageKey('overview'));
+        await t.scrollUntilVisible(
+          find.text('بيانات المشروع'),
+          130,
+          scrollable: find
+              .descendant(of: overview, matching: find.byType(Scrollable))
+              .first,
+        );
+        expect(find.byTooltip('معاينة التقرير'), findsNWidgets(reports));
+        if (reports == 0) {
+          expect(find.text('يصدر بعد اعتماد زيارة الفحص'), findsOneWidget);
+        }
+        if (reports < 2) {
+          expect(find.text('لم تتم الزيارة التأكيدية بعد'), findsOneWidget);
+        }
+        await tap(
+          t,
+          find.descendant(
+            of: find.byType(ProjectAppBar),
+            matching: find.byIcon(Icons.chevron_left),
+          ),
+        );
+      }
     },
   );
 
@@ -305,21 +356,29 @@ void main() {
     (t) async {
       await open(t, 'ar');
       await tap(t, find.byType(InspectionProjectCard).first);
-      await tap(t, find.text('مراحل المشروع'));
+      expect(find.byType(ProjectStages), findsOneWidget);
       final overview = find.byKey(const PageStorageKey('overview'));
-      await t.timedDrag(
-        overview,
-        const Offset(0, -1000),
-        const Duration(seconds: 2),
+      final area = find.widgetWithText(SelectableText, '420 م²');
+      await t.scrollUntilVisible(
+        area,
+        200,
+        scrollable: find
+            .descendant(of: overview, matching: find.byType(Scrollable))
+            .first,
       );
       await t.pumpAndSettle();
-      final area = find.widgetWithText(SelectableText, '420 م²');
       expect(area.hitTestable(), findsOneWidget);
       final areaPosition = t.getTopLeft(area);
-      await tap(t, find.byIcon(Icons.fact_check_outlined).last);
+      await tap(t, find.byIcon(Icons.format_list_bulleted).last);
       await tap(t, find.byIcon(Icons.home_outlined).last);
       expect(t.getTopLeft(area), areaPosition);
-      await t.drag(overview, const Offset(0, 1100));
+      await t.scrollUntilVisible(
+        find.text('طلب الفحص'),
+        -200,
+        scrollable: find
+            .descendant(of: overview, matching: find.byType(Scrollable))
+            .first,
+      );
       await t.pumpAndSettle();
       expect(find.text('طلب الفحص').hitTestable(), findsOneWidget);
       expect(t.takeException(), isNull);
@@ -333,7 +392,7 @@ void main() {
       await open(t, 'ar');
       expect(find.text('109'), findsOneWidget);
       await tap(t, find.byType(InspectionProjectCard).first);
-      await tap(t, find.byIcon(Icons.fact_check_outlined).last);
+      await tap(t, find.byIcon(Icons.format_list_bulleted).last);
       await tap(t, find.text('قائمة'));
       await t.enterText(find.byType(TextField), 'N-020');
       await t.pumpAndSettle();
@@ -349,25 +408,32 @@ void main() {
       expect(find.byType(FloorPlan), findsWidgets);
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
-      await tap(t, find.byIcon(Icons.map_outlined).last);
+      await tap(t, find.byIcon(Icons.dashboard_outlined).last);
       expect(t.widget<FloorPlan>(find.byType(FloorPlan)).focus!.code, 'N-020');
       await tap(t, find.byTooltip('تكبير'));
       await tap(t, find.text('تقرير مفصّل'));
       expect(find.text('معاينة التقرير'), findsOneWidget);
+      await t.scrollUntilVisible(find.byType(FloorPlan), 200);
       expect(find.byType(FloorPlan), findsOneWidget);
       await tap(t, find.byType(BackButton));
       await t.pumpAndSettle();
-      await tap(t, find.byIcon(Icons.fact_check_outlined).last);
+      await tap(t, find.byIcon(Icons.format_list_bulleted).last);
       await tap(t, find.text('مصفوفة'));
       expect(find.byType(DataTable), findsOneWidget);
       final table = t.widget<DataTable>(find.byType(DataTable));
-      table.rows.first.cells.firstWhere((cell) => cell.onTap != null).onTap!();
+      table.rows
+          .expand((row) => row.cells)
+          .firstWhere((cell) => cell.onTap != null)
+          .onTap!();
       await t.pumpAndSettle();
       expect(find.byType(InputChip), findsNWidgets(4));
       await tap(t, find.byTooltip('تصفية الملاحظات'));
       await tap(t, find.text('مسح الكل').last);
-      await tap(t, find.text('عرض 38 ملاحظة'));
+      await tap(t, find.text('عرض 1 ملاحظة'));
       expect(find.byType(InputChip), findsNothing);
+      expect(find.text('1 من 38'), findsOneWidget);
+      await tap(t, find.byTooltip('مسح البحث'));
+      expect(find.text('38 من 38'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
@@ -430,6 +496,7 @@ void main() {
     expect(find.text('المبلغ المدفوع'), findsOneWidget);
     expect(find.text('عرض المشروع').hitTestable(), findsOneWidget);
     await tap(t, find.text('عرض المشروع'));
+    expect(find.byType(ProjectOverview), findsOneWidget);
     expect(find.text('طلب فحص — الرياض').hitTestable(), findsWidgets);
     expect(find.text('مراحل المشروع').hitTestable(), findsOneWidget);
     expect(find.text('تم استلام طلبك').hitTestable(), findsOneWidget);

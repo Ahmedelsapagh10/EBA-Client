@@ -179,7 +179,14 @@ class InspectionProjectCard extends StatelessWidget {
 }
 
 class ProjectCover extends StatelessWidget {
-  const ProjectCover({required this.project, super.key});
+  const ProjectCover({
+    required this.project,
+    this.height = 160,
+    this.fit = BoxFit.cover,
+    super.key,
+  });
+  final double height;
+  final BoxFit fit;
   final InspectionProject project;
   @override
   Widget build(BuildContext context) {
@@ -189,21 +196,13 @@ class ProjectCover extends StatelessWidget {
       child: const Center(child: Icon(Icons.domain_outlined, size: 58)),
     );
     return SizedBox(
-      height: 160,
+      height: height,
       width: double.infinity,
       child: path == null
           ? fallback
           : path.startsWith('https://')
-          ? Image.network(
-              path,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => fallback,
-            )
-          : Image.asset(
-              path,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => fallback,
-            ),
+          ? Image.network(path, fit: fit, errorBuilder: (_, _, _) => fallback)
+          : Image.asset(path, fit: fit, errorBuilder: (_, _, _) => fallback),
     );
   }
 }

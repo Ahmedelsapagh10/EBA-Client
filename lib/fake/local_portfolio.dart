@@ -103,6 +103,7 @@ class LocalRequests extends RequestRepo {
           '${fields['purposeLabel']} · ${fields['floors']} ${ar ? 'طوابق' : 'floors'}',
       package: fields['packageLabel']!,
       status: InspectionStatus.requested,
+      image: 'assets/images/requested_project_frame.jpg',
       area: order.largeArea ? '${fields['size']} m²' : '≤ 400 m²',
     );
     account.orders.insert(0, project);

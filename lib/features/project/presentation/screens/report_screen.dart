@@ -13,6 +13,8 @@ import '../../cubit/report.dart';
 import '../widgets/floor_plan.dart';
 import '../widgets/note_card.dart';
 import '../widgets/report_export.dart';
+import '../widgets/project_cover.dart';
+import '../../../../config/themes/theme_helper.dart';
 
 export '../../cubit/report.dart' show ReportType;
 
@@ -79,14 +81,16 @@ class _ReportScreenState extends State<ReportScreen> {
     final title = report.type.label.tr(
       args: report.version == null ? null : [report.version!.version],
     );
+    final colors = ThemeHelper.colorsOf(context);
     final date = DateFormat.yMMMd(
       context.locale.languageCode,
     ).format(report.date);
     final project = report.project;
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppColors.primary49,
-        foregroundColor: Colors.white,
+        backgroundColor: colors.surface,
+        foregroundColor: colors.textPrimary,
+        scrolledUnderElevation: 0,
         title: Text('report_preview'.tr()),
       ),
       bottomNavigationBar: SafeArea(
@@ -107,19 +111,46 @@ class _ReportScreenState extends State<ReportScreen> {
             padding: const EdgeInsets.all(14),
             sliver: SliverList.list(
               children: [
-                Text(title, style: t.headlineSmall),
-                Text('${project.name} · ${project.id}', style: t.titleLarge),
-                Text('${project.location} · ${project.package} · $date'),
+                ProjectOverviewCover(project: project),
+                const SizedBox(height: 12),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.primary49,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 6,
+                      children: [
+                        Text(
+                          'CPV ARABIA · EBA',
+                          style: t.labelMedium?.copyWith(color: Colors.white70),
+                        ),
+                        Text(
+                          title,
+                          style: t.headlineSmall?.copyWith(color: Colors.white),
+                        ),
+                        Text(
+                          '${project.id} · $date',
+                          style: t.bodyMedium?.copyWith(color: Colors.white),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 16),
                 Text(
                   '${'summary'.tr()} · ${report.notes.length}',
                   style: t.titleMedium,
                 ),
                 Wrap(
-                  spacing: 12,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     for (final entry in report.totals.entries)
-                      Text('${entry.key.tr()} · ${entry.value}'),
+                      Chip(label: Text('${entry.key.tr()} · ${entry.value}')),
                   ],
                 ),
                 for (final entry in report.specialties.entries)

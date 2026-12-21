@@ -159,13 +159,11 @@ Domain/data boundaries must follow the existing project structure.
 
 ## 6. File Size and Code Organization
 
-Screen/page files should normally remain below 150–200 lines.
+Every screen or page source file must contain at most 300 lines after formatting. This limit applies to new and modified screens and pages. Aim for 150–200 lines when the screen remains readable and cohesive.
 
 Prefer keeping Dart files below 200 lines when it improves readability and cohesion.
 
-Do not split code solely to satisfy a line-count limit.
-
-If a file becomes difficult to understand or contains multiple responsibilities, split by conceptual responsibility, for example:
+When a screen or page approaches the limit or combines several responsibilities, extract cohesive sections into the feature's existing structure. Follow the project's folder layout, naming conventions, and architecture. Split code by responsibility, such as:
 
 - Feature widgets
 - Sections
@@ -186,6 +184,8 @@ Do not reduce line count by:
 - Creating unnecessary wrappers
 
 A 220-line cohesive file can be better than eight fragmented files with weak boundaries.
+
+Verify the line count of every new or modified screen or page after formatting.
 
 ---
 

@@ -29,14 +29,16 @@ void showOptions(BuildContext context, Inspection data, bool customize) {
                   (state.filters['building']?.contains(r.building) ?? true),
             );
             final options = {
-              'building': {for (final b in buildings) b: b},
+              if (buildings.length > 1)
+                'building': {for (final b in buildings) b: b},
               'floor': {
                 for (final r in floors) r.floorId: '${r.building} · ${r.floor}',
               },
-              'room': {
-                for (final r in rooms)
-                  r.id: state.filters.containsKey('floor') ? r.name : r.path,
-              },
+              if (state.filters.containsKey('floor'))
+                'room': {
+                  for (final r in rooms)
+                    r.id: state.filters.containsKey('floor') ? r.name : r.path,
+                },
               'specialty': {
                 for (final e in Specialty.values) e.name: e.name.tr(),
               },
@@ -45,7 +47,10 @@ void showOptions(BuildContext context, Inspection data, bool customize) {
               },
               if (confirmed)
                 'outcome': {
-                  for (final e in Outcome.values) e.name: e.name.tr(),
+                  for (final e in Outcome.values.where(
+                    (e) => e != Outcome.open,
+                  ))
+                    e.name: e.name.tr(),
                 },
             };
             Widget title(String key) => Padding(
@@ -69,6 +74,13 @@ void showOptions(BuildContext context, Inspection data, bool customize) {
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     children: [
                       if (customize) ...[
+                        for (final option in Display.values)
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(option.name.tr()),
+                            value: state.display.contains(option),
+                            onChanged: (_) => cubit.toggleDisplay(option),
+                          ),
                         title('sort'),
                         Wrap(
                           spacing: 6,
@@ -100,13 +112,6 @@ void showOptions(BuildContext context, Inspection data, bool customize) {
                               ),
                           ],
                         ),
-                        for (final option in Display.values)
-                          SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(option.name.tr()),
-                            value: state.display.contains(option),
-                            onChanged: (_) => cubit.toggleDisplay(option),
-                          ),
                       ] else
                         for (final category in options.entries) ...[
                           title(category.key),
@@ -143,11 +148,13 @@ void showOptions(BuildContext context, Inspection data, bool customize) {
                         child: FilledButton(
                           onPressed: () => Navigator.pop(context),
                           child: Text(
-                            'view_results'.tr(
-                              args: [
-                                '${state.apply(data.notes, (s) => s.tr()).length}',
-                              ],
-                            ),
+                            customize
+                                ? 'done'.tr()
+                                : 'view_results'.tr(
+                                    args: [
+                                      '${state.apply(data.notes, (s) => s.tr()).length}',
+                                    ],
+                                  ),
                           ),
                         ),
                       ),

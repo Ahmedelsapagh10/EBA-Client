@@ -5,12 +5,8 @@ import '../../../../config/themes/theme_helper.dart';
 import '../../../main_screen/data/model/inspection_project.dart';
 import '../../data/model/inspection.dart';
 
-class RequestedProjectDetails extends StatelessWidget {
-  const RequestedProjectDetails({
-    required this.project,
-    required this.data,
-    super.key,
-  });
+class ProjectDetails extends StatelessWidget {
+  const ProjectDetails({required this.project, required this.data, super.key});
 
   final InspectionProject project;
   final Inspection data;

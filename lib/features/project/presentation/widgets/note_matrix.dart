@@ -4,32 +4,64 @@ import 'package:easy_localization/easy_localization.dart';
 import '../../../../core/utils/app_colors.dart';
 import '../../cubit/notes_cubit.dart';
 import '../../data/model/inspection.dart';
+import '../../../../config/themes/theme_helper.dart';
+import 'location_pin.dart';
 
 class NoteMatrix extends StatelessWidget {
   const NoteMatrix({required this.notes, super.key});
   final List<Observation> notes;
   @override
   Widget build(BuildContext context) {
-    final groups = groupNotes(notes, Grouping.room);
+    final floors = groupNotes(notes, Grouping.floor);
+    var peak = 1;
+    for (final room in groupNotes(notes, Grouping.room).values) {
+      for (final cell in groupNotes(room, Grouping.specialty).values) {
+        if (cell.length > peak) peak = cell.length;
+      }
+    }
+    final colors = ThemeHelper.colorsOf(context);
     return Column(
       children: [
-        Text('red_cell'.tr(), textAlign: TextAlign.center),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: DataTable(
+            headingRowColor: WidgetStatePropertyAll(colors.surface),
+            dataRowMinHeight: 40,
             columnSpacing: 16,
             horizontalMargin: 12,
             dataRowMaxHeight: 85,
             columns: [
-              for (final key in [
-                'location',
-                ...Specialty.values.map((e) => e.name),
-                'total',
-              ])
-                DataColumn(label: Text(key.tr())),
+              DataColumn(label: Text('location'.tr())),
+              for (final specialty in Specialty.values)
+                DataColumn(
+                  label: Row(
+                    spacing: 4,
+                    children: [
+                      Icon(Icons.circle, size: 9, color: specialty.color),
+                      Text(specialty.name.tr()),
+                    ],
+                  ),
+                ),
+              DataColumn(label: Text('total'.tr())),
             ],
             rows: [
-              for (final group in groups.values) _row(context, group),
+              for (final floor in floors.values) ...[
+                DataRow(
+                  color: WidgetStatePropertyAll(colors.surface),
+                  cells: [
+                    DataCell(
+                      Text(
+                        '${floor.first.room.building} · ${floor.first.room.floor} (${floor.length})',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    for (var i = 0; i <= Specialty.values.length; i++)
+                      DataCell.empty,
+                  ],
+                ),
+                for (final group in groupNotes(floor, Grouping.room).values)
+                  _row(context, group, peak),
+              ],
               DataRow(
                 cells: [
                   DataCell(Text('total'.tr())),
@@ -43,11 +75,12 @@ class NoteMatrix extends StatelessWidget {
             ],
           ),
         ),
+        Text('red_cell'.tr(), textAlign: TextAlign.center),
       ],
     );
   }
 
-  DataRow _row(BuildContext context, List<Observation> group) {
+  DataRow _row(BuildContext context, List<Observation> group, int peak) {
     final room = group.first.room;
     final columns = groupNotes(group, Grouping.specialty);
     return DataRow(
@@ -56,7 +89,7 @@ class NoteMatrix extends StatelessWidget {
           SizedBox(
             width: 155,
             child: Text(
-              room.path,
+              room.name,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
             ),
@@ -70,8 +103,8 @@ class NoteMatrix extends StatelessWidget {
                 width: 42,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: AppColors.secondPrimary.withValues(
-                    alpha: (cell.length * .15).clamp(.15, .7),
+                  color: s.color.withValues(
+                    alpha: .12 + .65 * cell.length / peak,
                   ),
                   borderRadius: BorderRadius.circular(8),
                   border: cell.any((n) => n.severity == Severity.high)

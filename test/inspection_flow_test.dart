@@ -151,6 +151,8 @@ void main() {
       expect(visible().single, n);
       list.select(visible());
       list.resetFilters();
+      expect(visible().single, n);
+      list.search('');
       list.drillDown(high.room, high.specialty);
       expect(visible(), contains(high));
       list.filter('severity', 'high');

@@ -60,6 +60,7 @@ String reportHtml(
  <style>
  body{font:15px/1.65 Tahoma,Arial,sans-serif;color:#152949;margin:auto;max-width:850px;padding:4%}
  header,h3,button{background:#152949;color:white;padding:12px 18px;border-radius:10px;border:none}
+ .totals{display:flex;gap:8px;flex-wrap:wrap;margin-block:16px}.total{padding:9px 14px;border-radius:10px;color:white}.total b{display:block;font-size:21px}
  h2{border-bottom:3px solid #0da193}h4{background:#e3edf6;padding:6px}
  section,article{border:1px solid #ccd6e4;margin-block:14px;border-radius:10px;padding:16px;break-inside:avoid}
  h3,h4{break-after:avoid}td,th{padding:6px;border-bottom:1px solid #ccd6e4;text-align:start}table,svg{width:100%}
@@ -68,10 +69,19 @@ String reportHtml(
  <header>EBA · ${_escape(p.id)}<h1>${_escape(title)}</h1>${_escape(p.name)} · ${_escape(p.location)}<br>${_escape(p.propertyType)} · ${_escape(p.package)} · ${_escape(date)}</header>
  <h2>${_escape(tr('summary'))} · ${report.notes.length}</h2>''',
   );
-  for (final e in report.totals.entries) {
-    html.write(' ${_escape(tr(e.key))} (${e.value}) ');
+  html.write(
+    '<div class="totals"><div class="total" style="background:#152949"><b>${report.notes.length}</b>${_escape(tr('notes'))}</div>',
+  );
+  for (final (severity, color) in [
+    (Severity.high, '#be3434'),
+    (Severity.mid, '#946322'),
+    (Severity.low, '#168171'),
+  ]) {
+    html.write(
+      '<div class="total" style="background:$color"><b>${report.totals[severity.name]}</b>${_escape(tr(severity.name))}</div>',
+    );
   }
-  html.write('<table>');
+  html.write('</div><table>');
   for (final e in report.specialties.entries) {
     html.write(
       '<tr><th>${_escape(tr(e.key))}</th><td>${e.value.length}</td></tr>',

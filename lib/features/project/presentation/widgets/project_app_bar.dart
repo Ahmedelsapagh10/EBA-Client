@@ -14,15 +14,12 @@ class ProjectAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   final InspectionProject project;
 
-  bool get _requested => project.status == InspectionStatus.requested;
-
   @override
-  Size get preferredSize => Size.fromHeight(_requested ? 60 : kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(60);
 
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<ProjectCubit>();
-    final requested = _requested;
     final colors = ThemeHelper.colorsOf(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final titleColor = dark ? colors.textPrimary : AppColors.primary49;
@@ -33,67 +30,60 @@ class ProjectAppBar extends StatelessWidget implements PreferredSizeWidget {
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
     return AppBar(
-      backgroundColor: requested ? colors.surface : AppColors.primary49,
-      foregroundColor: requested ? titleColor : Colors.white,
-      systemOverlayStyle: requested && !dark
+      backgroundColor: colors.surface,
+      foregroundColor: titleColor,
+      systemOverlayStyle: !dark
           ? SystemUiOverlayStyle.dark
           : SystemUiOverlayStyle.light,
-      toolbarHeight: requested ? 60 : null,
-      scrolledUnderElevation: requested ? 0 : null,
-      automaticallyImplyLeading: !requested,
-      titleSpacing: requested ? 14 : null,
-      shape: requested
-          ? Border(bottom: BorderSide(color: colors.borderColor))
-          : null,
-      title: requested
-          ? Row(
-              spacing: 10,
+      toolbarHeight: 60,
+      scrolledUnderElevation: 0,
+      automaticallyImplyLeading: false,
+      titleSpacing: 14,
+      shape: Border(bottom: BorderSide(color: colors.borderColor)),
+      title: Row(
+        spacing: 10,
+        children: [
+          IconButton.outlined(
+            style: outlinedIcon,
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: () => Navigator.maybePop(context),
+            icon: const Icon(Icons.chevron_left, size: 20),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                IconButton.outlined(
-                  style: outlinedIcon,
-                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  onPressed: () => Navigator.maybePop(context),
-                  icon: const Icon(Icons.chevron_left, size: 20),
+                Text(
+                  project.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: titleColor,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        project.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: titleColor,
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        '${project.id} · ${project.status.translationKey.tr()}',
-                        style: TextStyle(
-                          color: colors.textSecondary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
+                Text(
+                  '${project.id} · ${project.status.translationKey.tr()}',
+                  style: TextStyle(
+                    color: colors.textSecondary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
-            )
-          : Text(project.name),
+            ),
+          ),
+        ],
+      ),
       actions: [
         Padding(
-          padding: EdgeInsetsDirectional.only(end: requested ? 14 : 0),
+          padding: const EdgeInsetsDirectional.only(end: 14),
           child: Builder(
             builder: (button) => IconButton(
               tooltip: 'share'.tr(),
-              style: requested ? outlinedIcon : null,
-              icon: Icon(
-                requested ? Icons.ios_share_outlined : Icons.share_outlined,
-                size: requested ? 18 : null,
-              ),
+              style: outlinedIcon,
+              icon: const Icon(Icons.ios_share_outlined, size: 18),
               onPressed: () async {
                 if (cubit.sharing) return;
                 final link = await cubit.shareLink();

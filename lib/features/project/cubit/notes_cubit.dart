@@ -90,7 +90,7 @@ class NotesCubit extends Cubit<NotesState> {
   void search(String text) => emit(state.copy(query: text));
   void view(NotesView view) => emit(state.copy(view: view));
   void sort(NoteSort sort) => emit(state.copy(sort: sort));
-  void resetFilters() => emit(state.copy(filters: {}, query: ''));
+  void resetFilters() => emit(state.copy(filters: {}));
   void clear() => emit(state.copy(selected: {}));
   void toggleGroup(Grouping group) {
     final levels = [...state.levels];

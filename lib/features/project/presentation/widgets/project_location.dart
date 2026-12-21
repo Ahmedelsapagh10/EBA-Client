@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import '../../../../config/themes/theme_helper.dart';
 import '../../../../core/utils/app_colors.dart';
 
-class RequestedProjectLocation extends StatelessWidget {
-  const RequestedProjectLocation({required this.coordinates, super.key});
+class ProjectLocation extends StatelessWidget {
+  const ProjectLocation({required this.coordinates, super.key});
 
   final String? coordinates;
 
