@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../config/themes/theme_helper.dart';
 import '../../../../core/utils/app_colors.dart';
+import '../../../../core/widgets/loading_shimmer.dart';
 import '../../cubit/request_cubit.dart';
 import '../../cubit/request_state.dart';
 import 'order_summary.dart' show formatOrderAmount;
@@ -121,7 +122,7 @@ class RequestFooter extends StatelessWidget {
                 style: TextStyle(color: colors.error),
               ),
             if (state.busy && !receipt)
-              const LinearProgressIndicator()
+              const LoadingShimmerBlock(height: 43, radius: 12)
             else
               Row(
                 spacing: 8,

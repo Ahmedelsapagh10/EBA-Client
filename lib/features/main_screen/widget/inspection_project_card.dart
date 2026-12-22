@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../core/utils/app_colors.dart';
+import '../../../core/widgets/loading_shimmer.dart';
 import '../data/model/inspection_project.dart';
 
 class InspectionProjectCard extends StatelessWidget {
@@ -201,7 +202,12 @@ class ProjectCover extends StatelessWidget {
       child: path == null
           ? fallback
           : path.startsWith('https://')
-          ? Image.network(path, fit: fit, errorBuilder: (_, _, _) => fallback)
+          ? Image.network(
+              path,
+              fit: fit,
+              frameBuilder: LoadingShimmer.imageFrame,
+              errorBuilder: (_, _, _) => fallback,
+            )
           : Image.asset(path, fit: fit, errorBuilder: (_, _, _) => fallback),
     );
   }

@@ -34,6 +34,11 @@ enum EndPoints {
   }
 
   static const baseUrl = 'https://ebatest.dla.lat/api/mobile/';
+
+  static String get forgotPasswordUrl => forgotPassword.url;
+  static String get verifyRecoveryCodeUrl => verifyRecoveryCode.url;
+  static String get resetPasswordUrl => resetPassword.url;
+
   static bool get configured {
     final uri = Uri.tryParse(baseUrl);
     return uri != null &&

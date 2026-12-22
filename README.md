@@ -23,7 +23,7 @@ flutter run
 
 **All builds currently use demo data, including release APKs.** Run the app normally from `lib/main.dart`. Enter any numeric mobile number and any four digits for the verification code. Arabic numerals work too. Every number opens the same fictitious account from [dev/client.json](dev/client.json). New orders stay in memory until restart. The demo does not send an SMS, charge a card, issue a real SADAD bill or fetch client data from a server.
 
-Before production distribution, connect the backend repositories and change `main()` to call `startClient()` without overrides. The existing email recovery routes require an HTTPS base URL ending in a slash via `--dart-define=EBA_API_BASE_URL=...`.
+Before production distribution, connect the backend repositories and change `main()` to call `startClient()` without overrides. The existing email recovery routes use `EndPoints.baseUrl`, which requires an HTTPS URL ending in a slash.
 
 - Open Al Yasmin Villa and search for `N-020` to follow one finding across the list, floor plan, tour and selected report.
 - Edit `dev/client.json`, run `dart dev/generate_fixture.dart` and restart the app to refresh the embedded copy.

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/utils/app_colors.dart';
+import '../../../core/widgets/loading_shimmer.dart';
 import '../data/model/inspection_project.dart';
 import '../cubit/main_cubit.dart';
 
@@ -11,12 +12,16 @@ class PortfolioHeader extends StatelessWidget {
     required this.portfolio,
     required this.onNotifications,
     required this.onLogout,
+    this.loading = false,
+    this.loadingNotifications = false,
     super.key,
   });
 
   final Portfolio? portfolio;
   final VoidCallback onNotifications;
   final VoidCallback onLogout;
+  final bool loading;
+  final bool loadingNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +55,18 @@ class PortfolioHeader extends StatelessWidget {
                         _Stat(account.reportCount, 'portfolio_reports'.tr()),
                         _Stat(account.observationCount, 'portfolio_notes'.tr()),
                       ],
+                    )
+                  else if (loading)
+                    const LoadingShimmer(
+                      foregroundColor: Colors.white,
+                      child: Row(
+                        spacing: 8,
+                        children: [
+                          Expanded(child: ShimmerBlock(height: 42, radius: 14)),
+                          Expanded(child: ShimmerBlock(height: 42, radius: 14)),
+                          Expanded(child: ShimmerBlock(height: 42, radius: 14)),
+                        ],
+                      ),
                     ),
                 ],
               ),
@@ -94,6 +111,12 @@ class PortfolioHeader extends StatelessWidget {
                     height: 1.45,
                     fontWeight: FontWeight.w700,
                   ),
+                )
+              else if (loading)
+                const LoadingShimmerBlock(
+                  width: 136,
+                  height: 24,
+                  foregroundColor: Colors.white,
                 ),
             ],
           ),
@@ -101,12 +124,18 @@ class PortfolioHeader extends StatelessWidget {
         IconButton(
           style: actionStyle,
           tooltip: 'notifications'.tr(),
-          onPressed: onNotifications,
-          icon: const Badge(
-            backgroundColor: AppColors.secondPrimary,
-            alignment: Alignment.topRight,
-            child: Icon(Icons.notifications_outlined),
-          ),
+          onPressed: loadingNotifications ? null : onNotifications,
+          icon: loadingNotifications
+              ? const LoadingShimmerBlock(
+                  height: 20,
+                  width: 20,
+                  foregroundColor: Colors.white,
+                )
+              : const Badge(
+                  backgroundColor: AppColors.secondPrimary,
+                  alignment: Alignment.topRight,
+                  child: Icon(Icons.notifications_outlined),
+                ),
         ),
         const SizedBox(width: 2),
         IconButton(

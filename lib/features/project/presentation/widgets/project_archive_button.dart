@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/loading_shimmer.dart';
 import '../../cubit/project_cubit.dart';
 import '../screens/report_screen.dart';
 
@@ -55,10 +56,7 @@ class _ProjectArchiveButtonState extends State<ProjectArchiveButton> {
     tooltip: 'report_preview'.tr(),
     onPressed: _loading ? null : _open,
     icon: _loading
-        ? const SizedBox.square(
-            dimension: 18,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          )
+        ? const LoadingShimmerBlock(width: 18, height: 18, radius: 4)
         : const Icon(Icons.visibility_outlined, size: 18),
   );
 }

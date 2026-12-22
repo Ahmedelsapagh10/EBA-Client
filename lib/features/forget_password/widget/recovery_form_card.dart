@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../config/themes/theme_helper.dart';
 import '../../../core/utils/app_colors.dart';
 import '../../../core/utils/app_fonts.dart';
+import '../../../core/widgets/loading_shimmer.dart';
 
 class RecoveryFormCard extends StatelessWidget {
   const RecoveryFormCard({
@@ -21,7 +22,7 @@ class RecoveryFormCard extends StatelessWidget {
   final IconData icon;
   final String title, subtitle, submitLabel;
   final bool isLoading;
-  final VoidCallback onSubmit;
+  final VoidCallback? onSubmit;
   final List<Widget> fields;
 
   @override
@@ -107,13 +108,10 @@ class RecoveryFormCard extends StatelessWidget {
                       ),
                     ),
                     child: isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
+                        ? const LoadingShimmerBlock(
+                            width: 78,
+                            height: 10,
+                            foregroundColor: Colors.white,
                           )
                         : Text(
                             submitLabel,

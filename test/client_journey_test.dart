@@ -100,11 +100,15 @@ void main() {
       await pull.moveBy(const Offset(0, 320));
       await t.pump();
       expect(t.getTopLeft(header).dy, top);
-      expect(find.byType(RefreshProgressIndicator), findsOneWidget);
+      final refreshShimmer = find.byKey(
+        const ValueKey('portfolio-refresh-shimmer'),
+      );
+      expect(refreshShimmer, findsOneWidget);
+      expect(find.byType(RefreshProgressIndicator), findsNothing);
       await pull.up();
       await t.pumpAndSettle();
       expect(t.getTopLeft(header).dy, top);
-      expect(find.byType(RefreshProgressIndicator), findsNothing);
+      expect(refreshShimmer, findsNothing);
       await t.drag(header, const Offset(0, -200));
       await t.pumpAndSettle();
       expect(t.getTopLeft(header).dy, top);

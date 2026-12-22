@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../utils/app_colors.dart';
 import '../utils/app_fonts.dart';
+import 'loading_shimmer.dart';
 
 class CustomButton extends StatelessWidget {
   const CustomButton({
@@ -71,11 +72,13 @@ class CustomButton extends StatelessWidget {
         child: isLoading
             ? SizedBox(
                 key: const ValueKey('button-loading'),
-                width: 22,
                 height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: resolvedForegroundColor,
+                child: Center(
+                  child: LoadingShimmerBlock(
+                    width: 78,
+                    height: 10,
+                    foregroundColor: resolvedForegroundColor,
+                  ),
                 ),
               )
             : Row(

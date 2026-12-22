@@ -10,6 +10,7 @@ import '../widgets/order_receipt.dart';
 import '../widgets/payment_form.dart';
 import '../widgets/property_form.dart';
 import '../widgets/package_options.dart';
+import '../widgets/package_options_loading.dart';
 import '../widgets/request_footer.dart';
 import '../widgets/request_header.dart';
 
@@ -56,16 +57,16 @@ class RequestScreen extends StatelessWidget {
                   ),
                   if (state.catalog == null)
                     Expanded(
-                      child: Center(
-                        child: state.busy
-                            ? const CircularProgressIndicator()
-                            : TextButton(
+                      child: state.busy
+                          ? const PackageOptionsLoading()
+                          : Center(
+                              child: TextButton(
                                 onPressed: cubit.load,
                                 child: Text(
                                   '${'service_unavailable'.tr()} · ${'retry'.tr()}',
                                 ),
                               ),
-                      ),
+                            ),
                     )
                   else ...[
                     Expanded(

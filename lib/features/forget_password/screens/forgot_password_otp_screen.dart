@@ -7,6 +7,7 @@ import 'package:eba_client/config/routes/app_routes.dart';
 import 'package:eba_client/core/utils/app_colors.dart';
 import 'package:eba_client/core/utils/app_fonts.dart';
 import 'package:eba_client/features/forget_password/data/model/forget_password_model.dart';
+import '../../../core/widgets/loading_shimmer.dart';
 import '../cubit/forget_password_cubit.dart';
 import '../cubit/forget_password_state.dart';
 import 'package:pinput/pinput.dart';
@@ -96,7 +97,7 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
             } else if (state is ForgetPasswordCodeSent) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('reset_link_sent'.tr()),
+                  content: Text('recovery_code_sent'.tr()),
                   behavior: SnackBarBehavior.floating,
                   backgroundColor: AppColors.success59,
                 ),
@@ -216,13 +217,10 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen> {
                             ),
                           ),
                           child: isLoading
-                              ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
+                              ? const LoadingShimmerBlock(
+                                  width: 78,
+                                  height: 10,
+                                  foregroundColor: Colors.white,
                                 )
                               : Text(
                                   "verify_code".tr(),

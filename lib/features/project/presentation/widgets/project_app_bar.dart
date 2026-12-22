@@ -6,10 +6,11 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../../config/themes/theme_helper.dart';
 import '../../../../core/utils/app_colors.dart';
+import '../../../../core/widgets/loading_shimmer.dart';
 import '../../../main_screen/data/model/inspection_project.dart';
 import '../../cubit/project_cubit.dart';
 
-class ProjectAppBar extends StatelessWidget implements PreferredSizeWidget {
+class ProjectAppBar extends StatefulWidget implements PreferredSizeWidget {
   const ProjectAppBar({required this.project, super.key});
 
   final InspectionProject project;
@@ -18,8 +19,16 @@ class ProjectAppBar extends StatelessWidget implements PreferredSizeWidget {
   Size get preferredSize => const Size.fromHeight(60);
 
   @override
+  State<ProjectAppBar> createState() => _ProjectAppBarState();
+}
+
+class _ProjectAppBarState extends State<ProjectAppBar> {
+  bool _loadingLink = false;
+
+  @override
   Widget build(BuildContext context) {
     final cubit = context.read<ProjectCubit>();
+    final project = widget.project;
     final colors = ThemeHelper.colorsOf(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final titleColor = dark ? colors.textPrimary : AppColors.primary49;
@@ -83,38 +92,45 @@ class ProjectAppBar extends StatelessWidget implements PreferredSizeWidget {
             builder: (button) => IconButton(
               tooltip: 'share'.tr(),
               style: outlinedIcon,
-              icon: const Icon(Icons.ios_share_outlined, size: 18),
-              onPressed: () async {
-                if (cubit.sharing) return;
-                final link = await cubit.shareLink();
-                if (!button.mounted ||
-                    ModalRoute.of(button)?.isCurrent != true) {
-                  return;
-                }
-                final messenger = ScaffoldMessenger.of(button);
-                if (link == null) {
-                  messenger.showSnackBar(
-                    SnackBar(content: Text('no_link'.tr())),
-                  );
-                  return;
-                }
-                try {
-                  final box = button.findRenderObject() as RenderBox;
-                  await SharePlus.instance.share(
-                    ShareParams(
-                      uri: link,
-                      sharePositionOrigin:
-                          box.localToGlobal(Offset.zero) & box.size,
-                    ),
-                  );
-                } on Exception {
-                  if (context.mounted) {
-                    messenger.showSnackBar(
-                      SnackBar(content: Text('action_error'.tr())),
-                    );
-                  }
-                }
-              },
+              icon: _loadingLink
+                  ? const LoadingShimmerBlock(width: 18, height: 18, radius: 4)
+                  : const Icon(Icons.ios_share_outlined, size: 18),
+              onPressed: _loadingLink
+                  ? null
+                  : () async {
+                      if (cubit.sharing) return;
+                      setState(() => _loadingLink = true);
+                      final link = await cubit.shareLink().whenComplete(() {
+                        if (mounted) setState(() => _loadingLink = false);
+                      });
+                      if (!button.mounted ||
+                          ModalRoute.of(button)?.isCurrent != true) {
+                        return;
+                      }
+                      final messenger = ScaffoldMessenger.of(button);
+                      if (link == null) {
+                        messenger.showSnackBar(
+                          SnackBar(content: Text('no_link'.tr())),
+                        );
+                        return;
+                      }
+                      try {
+                        final box = button.findRenderObject() as RenderBox;
+                        await SharePlus.instance.share(
+                          ShareParams(
+                            uri: link,
+                            sharePositionOrigin:
+                                box.localToGlobal(Offset.zero) & box.size,
+                          ),
+                        );
+                      } on Exception {
+                        if (context.mounted) {
+                          messenger.showSnackBar(
+                            SnackBar(content: Text('action_error'.tr())),
+                          );
+                        }
+                      }
+                    },
             ),
           ),
         ),

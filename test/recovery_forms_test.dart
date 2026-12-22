@@ -109,11 +109,21 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    final send = find.text('Send Verification Code');
     await tap(find.text('Phone Number').first);
     expect(find.text('Enter your phone number'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField), '1012345678');
+    final phoneSubmit = tester.widget<ElevatedButton>(
+      find.widgetWithText(ElevatedButton, 'Send Verification Code'),
+    );
+    expect(phoneSubmit.onPressed, isNull);
+    expect(repo.sentTo, isNull);
+    expect(
+      find.text('Use your email address to recover your password.'),
+      findsOneWidget,
+    );
     await tap(find.text('Email Address').first);
     final emailField = find.byType(TextFormField);
-    final send = find.text('Send Verification Code');
     await tester.enterText(emailField, 'invalid');
     await tap(send);
     expect(find.text('Enter a valid email address'), findsOneWidget);
@@ -121,6 +131,9 @@ void main() {
     await tester.enterText(emailField, email);
     await tap(send);
     expect(repo.sentTo, email);
+    expect(find.text('Verification code sent to your email.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
 
     await tap(find.text(email));
     final fields = find.byType(TextFormField);

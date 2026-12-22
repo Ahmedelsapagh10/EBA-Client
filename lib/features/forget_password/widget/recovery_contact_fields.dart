@@ -14,14 +14,12 @@ class RecoveryContactFields extends StatelessWidget {
     required this.isPhoneNumber,
     required this.isLoading,
     required this.onModeChanged,
-    required this.onPhoneChanged,
     super.key,
   });
 
   final TextEditingController emailController, phoneController;
   final bool isPhoneNumber, isLoading;
   final ValueChanged<bool> onModeChanged;
-  final ValueChanged<String> onPhoneChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -145,9 +143,11 @@ class RecoveryContactFields extends StatelessWidget {
               }
               return null;
             },
-            onChanged: (phone) {
-              onPhoneChanged(phone.completeNumber);
-            },
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'recovery_email_only'.tr(),
+            style: getRegularStyle(fontSize: 13, color: primaryTextColor),
           ),
         ],
       ],

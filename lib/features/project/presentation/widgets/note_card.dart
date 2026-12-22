@@ -5,6 +5,7 @@ import '../../../../core/utils/app_colors.dart';
 import '../../cubit/project_cubit.dart';
 import '../../cubit/notes_cubit.dart';
 import '../../data/model/inspection.dart';
+import '../../../../core/widgets/loading_shimmer.dart';
 import 'room_scene.dart';
 
 import 'location_pin.dart';
@@ -149,6 +150,7 @@ class _ObservationPhoto extends StatelessWidget {
               : Image.network(
                   photo,
                   fit: BoxFit.cover,
+                  frameBuilder: LoadingShimmer.imageFrame,
                   errorBuilder: (_, _, _) => fallback,
                 ),
         ),

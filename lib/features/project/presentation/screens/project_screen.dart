@@ -7,6 +7,7 @@ import '../../cubit/project_cubit.dart';
 import '../../cubit/notes_cubit.dart';
 import '../widgets/project_app_bar.dart';
 import '../widgets/project_overview.dart';
+import '../widgets/inspection_loading.dart';
 import '../widgets/notes_view.dart';
 import '../widgets/spatial_view.dart';
 import 'report_screen.dart';
@@ -39,7 +40,7 @@ class ProjectScreen extends StatelessWidget {
                     ),
                   )
                 : data == null
-                ? const Center(child: CircularProgressIndicator())
+                ? const InspectionLoading()
                 : switch (state.tab) {
                     ProjectTab.overview => ProjectOverview(
                       project: project,

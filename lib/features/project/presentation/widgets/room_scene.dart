@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/app_colors.dart';
+import '../../../../core/widgets/loading_shimmer.dart';
 import '../../data/model/inspection.dart';
 import 'location_pin.dart';
 
@@ -72,6 +73,7 @@ class _RoomSceneState extends State<RoomScene> {
                         : Image.network(
                             panorama,
                             fit: BoxFit.fill,
+                            frameBuilder: LoadingShimmer.imageFrame,
                             errorBuilder: (_, _, _) => const ColoredBox(
                               color: AppColors.primary49,
                               child: Icon(

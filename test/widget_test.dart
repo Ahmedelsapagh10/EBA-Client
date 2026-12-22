@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:eba_client/config/themes/app_theme.dart';
 import 'package:eba_client/core/utils/app_fonts.dart';
 import 'package:eba_client/core/widgets/custom_button.dart';
+import 'package:eba_client/core/widgets/loading_shimmer.dart';
 
 void main() {
   test('light and dark themes and shared styles use IBM Plex Sans Arabic', () {
@@ -53,5 +54,26 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('shimmer keeps its placeholder when motion is reduced', (
+    tester,
+  ) async {
+    Widget preview({required bool reducedMotion}) => MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reducedMotion),
+        child: const Scaffold(
+          body: LoadingShimmerBlock(width: 120, height: 20),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(preview(reducedMotion: false));
+    expect(find.byType(ShaderMask), findsOneWidget);
+
+    await tester.pumpWidget(preview(reducedMotion: true));
+    await tester.pumpAndSettle();
+    expect(find.byType(ShaderMask), findsNothing);
+    expect(tester.getSize(find.byType(ShimmerBlock)), const Size(120, 20));
   });
 }

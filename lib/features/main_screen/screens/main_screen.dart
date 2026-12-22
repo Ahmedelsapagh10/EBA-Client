@@ -6,11 +6,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../config/routes/app_routes.dart';
 import '../../../core/utils/app_colors.dart';
 import '../../../core/widgets/action_confirmation_sheet.dart';
+import '../../../core/widgets/loading_shimmer.dart';
 import '../cubit/main_cubit.dart';
 import '../data/model/inspection_project.dart';
 import '../widget/add_project_card.dart';
 import '../widget/inspection_project_card.dart';
 import '../widget/portfolio_header.dart';
+import '../widget/portfolio_loading.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -21,6 +23,8 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   final _search = TextEditingController();
   String? _language;
+  bool _pullingToRefresh = false;
+  bool _loadingNotifications = false;
   MainCubit get _cubit => context.read<MainCubit>();
   @override
   void didChangeDependencies() {
@@ -51,7 +55,13 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Future<void> _notifications() async {
-    final response = await _cubit.loadNotifications(_language!);
+    if (_loadingNotifications || _cubit.state.portfolio == null) return;
+    setState(() => _loadingNotifications = true);
+    final response = await _cubit.loadNotifications(_language!).whenComplete(
+      () {
+        if (mounted) setState(() => _loadingNotifications = false);
+      },
+    );
     if (!mounted ||
         response == null ||
         ModalRoute.of(context)?.isCurrent != true) {
@@ -79,6 +89,19 @@ class _MainScreenState extends State<MainScreen> {
 
   void _open(InspectionProject project) =>
       Navigator.pushNamed(context, Routes.project, arguments: project);
+
+  void _refreshStatusChanged(RefreshIndicatorStatus? status) {
+    final pulling = switch (status) {
+      RefreshIndicatorStatus.drag ||
+      RefreshIndicatorStatus.armed ||
+      RefreshIndicatorStatus.snap ||
+      RefreshIndicatorStatus.refresh => true,
+      _ => false,
+    };
+    if (pulling != _pullingToRefresh) {
+      setState(() => _pullingToRefresh = pulling);
+    }
+  }
 
   bool _confirming = false;
 
@@ -140,91 +163,122 @@ class _MainScreenState extends State<MainScreen> {
               builder: (context, state) {
                 final portfolio = state.portfolio;
                 final projects = state.visible;
-                return RefreshIndicator(
-                  edgeOffset: MediaQuery.paddingOf(context).top + 48,
-                  onRefresh: () => _cubit.load(_language!),
-                  child: CustomScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    slivers: [
-                      PinnedHeaderSliver(
-                        child: PortfolioHeader(
-                          portfolio: portfolio,
-                          onNotifications: _notifications,
-                          onLogout: () => _confirmExit(signOut: true),
+                return Stack(
+                  children: [
+                    RefreshIndicator.noSpinner(
+                      onRefresh: () => _cubit.load(_language!),
+                      onStatusChange: _refreshStatusChanged,
+                      child: CustomScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        slivers: [
+                          PinnedHeaderSliver(
+                            child: PortfolioHeader(
+                              portfolio: portfolio,
+                              loading: state.loading && portfolio == null,
+                              loadingNotifications: _loadingNotifications,
+                              onNotifications: _notifications,
+                              onLogout: () => _confirmExit(signOut: true),
+                            ),
+                          ),
+                          if (state.loading && portfolio == null)
+                            const SliverToBoxAdapter(child: PortfolioLoading()),
+                          if (state.failed)
+                            SliverToBoxAdapter(
+                              child: TextButton(
+                                onPressed: () => _cubit.load(_language!),
+                                child: Text(
+                                  '${'service_unavailable'.tr()} · ${'retry'.tr()}',
+                                ),
+                              ),
+                            ),
+                          if (portfolio != null) ...[
+                            SliverPadding(
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                16,
+                                16,
+                                14,
+                              ),
+                              sliver: SliverList.list(
+                                children: [
+                                  TextField(
+                                    controller: _search,
+                                    decoration: InputDecoration(
+                                      prefixIcon: const Icon(Icons.search),
+                                      hintText: 'project_search'.tr(),
+                                      suffixIcon: state.query.isEmpty
+                                          ? null
+                                          : IconButton(
+                                              icon: const Icon(Icons.clear),
+                                              onPressed: () {
+                                                _search.clear();
+                                                _cubit.filter('', state.status);
+                                              },
+                                            ),
+                                    ),
+                                    onChanged: (s) =>
+                                        _cubit.filter(s, state.status),
+                                  ),
+                                  ProjectStatusFilter(state: state),
+                                  const SizedBox(height: 6),
+                                  AddProjectCard(
+                                    projectCount: projects.length,
+                                    onTap: () => _new(portfolio),
+                                  ),
+                                  if (projects.isEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.all(24),
+                                      child: Text(
+                                        (portfolio.projects.isEmpty
+                                                ? 'no_projects'
+                                                : 'inspection_no_projects')
+                                            .tr(),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            SliverList.builder(
+                              itemCount: projects.length,
+                              itemBuilder: (_, i) => Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  0,
+                                  16,
+                                  16,
+                                ),
+                                child: InspectionProjectCard(
+                                  key: ValueKey(projects[i].id),
+                                  project: projects[i],
+                                  onOpen: () => _open(projects[i]),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (portfolio != null &&
+                        (_pullingToRefresh || state.loading))
+                      Positioned(
+                        top: MediaQuery.paddingOf(context).top + 44,
+                        left: 0,
+                        right: 0,
+                        child: const IgnorePointer(
+                          child: Center(
+                            child: LoadingShimmerBlock(
+                              key: ValueKey('portfolio-refresh-shimmer'),
+                              width: 64,
+                              height: 5,
+                              foregroundColor: Colors.white,
+                            ),
+                          ),
                         ),
                       ),
-                      if (state.loading && portfolio == null)
-                        const SliverToBoxAdapter(
-                          child: LinearProgressIndicator(),
-                        ),
-                      if (state.failed)
-                        SliverToBoxAdapter(
-                          child: TextButton(
-                            onPressed: () => _cubit.load(_language!),
-                            child: Text(
-                              '${'service_unavailable'.tr()} · ${'retry'.tr()}',
-                            ),
-                          ),
-                        ),
-                      if (portfolio != null) ...[
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-                          sliver: SliverList.list(
-                            children: [
-                              TextField(
-                                controller: _search,
-                                decoration: InputDecoration(
-                                  prefixIcon: const Icon(Icons.search),
-                                  hintText: 'project_search'.tr(),
-                                  suffixIcon: state.query.isEmpty
-                                      ? null
-                                      : IconButton(
-                                          icon: const Icon(Icons.clear),
-                                          onPressed: () {
-                                            _search.clear();
-                                            _cubit.filter('', state.status);
-                                          },
-                                        ),
-                                ),
-                                onChanged: (s) =>
-                                    _cubit.filter(s, state.status),
-                              ),
-                              ProjectStatusFilter(state: state),
-                              const SizedBox(height: 6),
-                              AddProjectCard(
-                                projectCount: projects.length,
-                                onTap: () => _new(portfolio),
-                              ),
-                              if (projects.isEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.all(24),
-                                  child: Text(
-                                    (portfolio.projects.isEmpty
-                                            ? 'no_projects'
-                                            : 'inspection_no_projects')
-                                        .tr(),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        SliverList.builder(
-                          itemCount: projects.length,
-                          itemBuilder: (_, i) => Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                            child: InspectionProjectCard(
-                              key: ValueKey(projects[i].id),
-                              project: projects[i],
-                              onOpen: () => _open(projects[i]),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+                  ],
                 );
               },
             ),

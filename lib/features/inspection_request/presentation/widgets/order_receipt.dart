@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../config/themes/theme_helper.dart';
+import '../../../../core/widgets/loading_shimmer.dart';
 import '../../cubit/request_cubit.dart';
 import '../../data/model/inspection_order.dart';
 import 'order_form_style.dart';
@@ -77,7 +78,7 @@ class OrderReceipt extends StatelessWidget {
             Text('pending_visit'.tr(), textAlign: TextAlign.center),
           if (state.canRefreshPayment)
             if (state.busy)
-              const LinearProgressIndicator()
+              const Center(child: LoadingShimmerBlock(width: 130, height: 36))
             else
               TextButton.icon(
                 icon: const Icon(Icons.refresh),

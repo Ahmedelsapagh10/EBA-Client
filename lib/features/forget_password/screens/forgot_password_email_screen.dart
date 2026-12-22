@@ -21,8 +21,7 @@ class _ForgotPasswordEmailScreenState extends State<ForgotPasswordEmailScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
-  String _completePhoneNumber = '';
-  bool _isPhoneNumber = false; // Control flag for phone number mode
+  bool _isPhoneNumber = false;
 
   @override
   void dispose() {
@@ -33,10 +32,8 @@ class _ForgotPasswordEmailScreenState extends State<ForgotPasswordEmailScreen> {
 
   void _submit() {
     if (_formKey.currentState!.validate()) {
-      final value = _isPhoneNumber
-          ? _completePhoneNumber.trim()
-          : _emailController.text.trim();
-      context.read<ForgetPasswordCubit>().sendCode(value);
+      final email = _emailController.text.trim();
+      context.read<ForgetPasswordCubit>().sendCode(email);
     }
   }
 
@@ -62,7 +59,7 @@ class _ForgotPasswordEmailScreenState extends State<ForgotPasswordEmailScreen> {
             if (state is ForgetPasswordCodeSent) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('reset_link_sent'.tr()),
+                  content: Text('recovery_code_sent'.tr()),
                   behavior: SnackBarBehavior.floating,
                   backgroundColor: AppColors.success59,
                 ),
@@ -92,7 +89,7 @@ class _ForgotPasswordEmailScreenState extends State<ForgotPasswordEmailScreen> {
               subtitle: 'forgot_password_subtitle'.tr(),
               submitLabel: 'send_code'.tr(),
               isLoading: isLoading,
-              onSubmit: _submit,
+              onSubmit: _isPhoneNumber ? null : _submit,
               fields: [
                 RecoveryContactFields(
                   emailController: _emailController,
@@ -101,7 +98,6 @@ class _ForgotPasswordEmailScreenState extends State<ForgotPasswordEmailScreen> {
                   isLoading: isLoading,
                   onModeChanged: (phone) =>
                       setState(() => _isPhoneNumber = phone),
-                  onPhoneChanged: (phone) => _completePhoneNumber = phone,
                 ),
               ],
             );
