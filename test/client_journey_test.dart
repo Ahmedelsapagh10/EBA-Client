@@ -17,6 +17,7 @@ import 'package:eba_client/injector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:eba_client/fake/local_notifications.dart';
 import 'package:eba_client/fake/login.dart';
 import 'package:eba_client/fake/local_portfolio.dart';
 
@@ -48,6 +49,7 @@ void main() {
       login: login,
       projects: portfolio,
       requests: LocalRequests(portfolio, paymentScenario: ''),
+      notifications: LocalNotifications(),
     );
     registerCubits();
     // A cached asset future can belong to the previous widget test's clock.

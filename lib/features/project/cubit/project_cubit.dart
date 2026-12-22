@@ -15,16 +15,27 @@ class ProjectCubit extends Cubit<ProjectState> {
   final InspectionProject project;
   int _version = 0;
 
-  Future<void> load(String language) async {
+  Future<void> load(
+    String language, {
+    ProjectTab initialTab = ProjectTab.overview,
+  }) async {
     final id = ++_version;
     emit(const ProjectLoading());
     try {
       final data = await _repo.getInspection(project.id, language);
       if (isClosed || id != _version) return;
+      final targetTab = data.notes.isNotEmpty
+          ? initialTab
+          : ProjectTab.overview;
+      final initialRoom = targetTab == ProjectTab.tour
+          ? data.rooms.firstOrNull
+          : null;
       emit(
         ProjectLoaded(
           inspection: data,
-          floorId: data.rooms.firstOrNull?.floorId,
+          tab: targetTab,
+          room: initialRoom,
+          floorId: initialRoom?.floorId ?? data.rooms.firstOrNull?.floorId,
         ),
       );
     } on ServerException {

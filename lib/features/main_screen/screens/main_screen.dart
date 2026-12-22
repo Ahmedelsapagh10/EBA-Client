@@ -24,7 +24,6 @@ class _MainScreenState extends State<MainScreen> {
   final _search = TextEditingController();
   String? _language;
   bool _pullingToRefresh = false;
-  bool _loadingNotifications = false;
   MainCubit get _cubit => context.read<MainCubit>();
   @override
   void didChangeDependencies() {
@@ -54,37 +53,15 @@ class _MainScreenState extends State<MainScreen> {
     if (mounted && result is InspectionProject) _open(result);
   }
 
-  Future<void> _notifications() async {
-    if (_loadingNotifications || _cubit.state.portfolio == null) return;
-    setState(() => _loadingNotifications = true);
-    final response = await _cubit.loadNotifications(_language!).whenComplete(
-      () {
-        if (mounted) setState(() => _loadingNotifications = false);
-      },
+  Future<void> _openNotifications(Portfolio portfolio) async {
+    await Navigator.pushNamed(
+      context,
+      Routes.notifications,
+      arguments: portfolio,
     );
-    if (!mounted ||
-        response == null ||
-        ModalRoute.of(context)?.isCurrent != true) {
-      return;
+    if (mounted && _language != null) {
+      await _cubit.refreshUnreadCount(_language!);
     }
-    final alerts = response.toOption().toNullable();
-    if (alerts == null || alerts.isEmpty) {
-      final message = alerts == null ? 'service_unavailable' : 'no_alerts';
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message.tr())));
-      return;
-    }
-    await showModalBottomSheet<void>(
-      context: context,
-      builder: (_) => SafeArea(
-        child: ListView.builder(
-          shrinkWrap: true,
-          itemCount: alerts.length,
-          itemBuilder: (_, i) => ListTile(title: Text(alerts[i])),
-        ),
-      ),
-    );
   }
 
   void _open(InspectionProject project) =>
@@ -179,8 +156,10 @@ class _MainScreenState extends State<MainScreen> {
                               portfolio: portfolio,
                               loading:
                                   state is MainLoading && portfolio == null,
-                              loadingNotifications: _loadingNotifications,
-                              onNotifications: _notifications,
+                              unreadCount: state.unreadCount,
+                              onNotifications: portfolio == null
+                                  ? null
+                                  : () => _openNotifications(portfolio),
                               onLogout: () => _confirmExit(signOut: true),
                             ),
                           ),

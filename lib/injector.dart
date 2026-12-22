@@ -1,3 +1,5 @@
+import 'features/notifications/cubit/notifications_cubit.dart';
+import 'features/notifications/data/notifications_repo.dart';
 import 'features/project/cubit/project_cubit.dart';
 import 'features/project/cubit/notes_cubit.dart';
 import 'features/main_screen/data/model/inspection_project.dart';
@@ -28,8 +30,9 @@ void registerCubits() {
   );
   serviceLocator.registerFactory(() => LoginCubit(serviceLocator()));
   serviceLocator.registerFactory(
-    () => MainCubit(serviceLocator(), serviceLocator()),
+    () => MainCubit(serviceLocator(), serviceLocator(), serviceLocator()),
   );
+  serviceLocator.registerFactory(() => NotificationsCubit(serviceLocator()));
   serviceLocator.registerFactory(() => ThemeCubit());
   serviceLocator.registerFactory(() => ForgetPasswordCubit(serviceLocator()));
 }
@@ -38,11 +41,15 @@ void registerRepositories({
   LoginRepo? login,
   MainRepo? projects,
   RequestRepo? requests,
+  NotificationsRepo? notifications,
 }) {
   serviceLocator.registerLazySingleton<LoginRepo>(() => login ?? LoginRepo());
   serviceLocator.registerLazySingleton<MainRepo>(() => projects ?? MainRepo());
   serviceLocator.registerLazySingleton<RequestRepo>(
     () => requests ?? RequestRepo(),
+  );
+  serviceLocator.registerLazySingleton<NotificationsRepo>(
+    () => notifications ?? NotificationsRepo(),
   );
   serviceLocator.registerLazySingleton(
     () => ForgetPasswordRepo(serviceLocator()),

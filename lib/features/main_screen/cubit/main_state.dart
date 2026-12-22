@@ -1,11 +1,17 @@
 import '../data/model/inspection_project.dart';
 
 abstract class MainState {
-  const MainState({this.portfolio, this.query = '', this.status});
+  const MainState({
+    this.portfolio,
+    this.query = '',
+    this.status,
+    this.unreadCount = 0,
+  });
 
   final Portfolio? portfolio;
   final String query;
   final InspectionStatus? status;
+  final int unreadCount;
 
   bool get loading => this is MainLoading;
   bool get failed => this is MainError;
@@ -26,11 +32,16 @@ abstract class MainState {
 }
 
 class MainInitial extends MainState {
-  const MainInitial({super.query = '', super.status});
+  const MainInitial({super.query = '', super.status, super.unreadCount = 0});
 }
 
 class MainLoading extends MainState {
-  const MainLoading({super.portfolio, super.query = '', super.status});
+  const MainLoading({
+    super.portfolio,
+    super.query = '',
+    super.status,
+    super.unreadCount = 0,
+  });
 }
 
 class MainLoaded extends MainState {
@@ -38,6 +49,7 @@ class MainLoaded extends MainState {
     required Portfolio super.portfolio,
     super.query = '',
     super.status,
+    super.unreadCount = 0,
   });
 }
 
@@ -47,6 +59,7 @@ class MainError extends MainState {
     super.portfolio,
     super.query = '',
     super.status,
+    super.unreadCount = 0,
   });
 
   final String message;

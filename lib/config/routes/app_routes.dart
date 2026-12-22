@@ -1,3 +1,5 @@
+import '../../features/notifications/cubit/notifications_cubit.dart';
+import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/project/cubit/report.dart';
 import '../../features/project/presentation/screens/report_screen.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -24,10 +26,18 @@ import '../../core/utils/app_strings.dart';
 import 'package:page_transition/page_transition.dart';
 import '../../features/login/presentation/screens/login_screen.dart';
 
+class ProjectRouteArgs {
+  const ProjectRouteArgs(this.project, {this.initialTab = ProjectTab.overview});
+
+  final InspectionProject project;
+  final ProjectTab initialTab;
+}
+
 class Routes {
   static const report = '/project/report';
   static const project = '/project';
   static const request = '/request';
+  static const notifications = '/notifications';
   static const String initialRoute = '/';
   static const String loginRoute = '/login';
   static const String mainRoute = '/main';
@@ -44,6 +54,7 @@ class AppRoutes {
           Routes.report,
           Routes.project,
           Routes.request,
+          Routes.notifications,
           Routes.mainRoute,
         }.contains(settings.name) &&
         !locator<LoginRepo>().signedIn) {
@@ -58,8 +69,18 @@ class AppRoutes {
           builder: (_) => ReportScreen(report: report),
         );
       case Routes.project:
-        final project = settings.arguments;
-        if (project is! InspectionProject) return undefinedRoute();
+        final args = settings.arguments;
+        final InspectionProject project;
+        final ProjectTab initialTab;
+        if (args is InspectionProject) {
+          project = args;
+          initialTab = ProjectTab.overview;
+        } else if (args is ProjectRouteArgs) {
+          project = args.project;
+          initialTab = args.initialTab;
+        } else {
+          return undefinedRoute();
+        }
         return MaterialPageRoute(
           settings: settings,
           builder: (context) {
@@ -68,13 +89,26 @@ class AppRoutes {
               providers: [
                 BlocProvider(
                   create: (_) =>
-                      locator<ProjectCubit>(param1: project)..load(language),
+                      locator<ProjectCubit>(param1: project)
+                        ..load(language, initialTab: initialTab),
                 ),
                 BlocProvider(create: (_) => locator<NotesCubit>()),
               ],
               child: const ProjectScreen(),
             );
           },
+        );
+      case Routes.notifications:
+        final portfolio = settings.arguments;
+        if (portfolio is! Portfolio) return undefinedRoute();
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (context) => BlocProvider(
+            create: (_) =>
+                locator<NotificationsCubit>()
+                  ..load(context.locale.languageCode),
+            child: NotificationsScreen(portfolio: portfolio),
+          ),
         );
       case Routes.request:
         final portfolio = settings.arguments;

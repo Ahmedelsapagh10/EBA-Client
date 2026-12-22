@@ -13,15 +13,15 @@ class PortfolioHeader extends StatelessWidget {
     required this.onNotifications,
     required this.onLogout,
     this.loading = false,
-    this.loadingNotifications = false,
+    this.unreadCount = 0,
     super.key,
   });
 
   final Portfolio? portfolio;
-  final VoidCallback onNotifications;
+  final VoidCallback? onNotifications;
   final VoidCallback onLogout;
   final bool loading;
-  final bool loadingNotifications;
+  final int unreadCount;
 
   @override
   Widget build(BuildContext context) {
@@ -124,18 +124,14 @@ class PortfolioHeader extends StatelessWidget {
         IconButton(
           style: actionStyle,
           tooltip: 'notifications'.tr(),
-          onPressed: loadingNotifications ? null : onNotifications,
-          icon: loadingNotifications
-              ? const LoadingShimmerBlock(
-                  height: 20,
-                  width: 20,
-                  foregroundColor: Colors.white,
-                )
-              : const Badge(
-                  backgroundColor: AppColors.secondPrimary,
-                  alignment: Alignment.topRight,
-                  child: Icon(Icons.notifications_outlined),
-                ),
+          onPressed: onNotifications,
+          icon: Badge(
+            isLabelVisible: unreadCount > 0,
+            label: Text('$unreadCount'),
+            offset: const Offset(6, -6),
+            backgroundColor: AppColors.secondPrimary,
+            child: const Icon(Icons.notifications_outlined),
+          ),
         ),
         const SizedBox(width: 2),
         IconButton(

@@ -1,3 +1,4 @@
+import '../../features/notifications/data/notifications_repo.dart';
 import '../../features/login/data/login_repo.dart';
 import '../../features/main_screen/data/main_repo.dart';
 import '../../features/inspection_request/data/request_repo.dart';
@@ -21,6 +22,7 @@ Future<void> initializeApp({
   LoginRepo? login,
   MainRepo? projects,
   RequestRepo? requests,
+  NotificationsRepo? notifications,
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -69,6 +71,7 @@ Future<void> initializeApp({
     login: login,
     projects: projects,
     requests: requests,
+    notifications: notifications,
   );
   Bloc.observer = AppBlocObserver();
 }
