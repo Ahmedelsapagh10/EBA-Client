@@ -14,11 +14,11 @@ enum EndPoints {
   quote,
   submitOrder,
   paymentStatus,
-  forgotPassword('POST', 'auth/forgot-password'),
-  verifyRecoveryCode('POST', 'auth/verify-code'),
-  resetPassword('POST', 'auth/reset-password');
+  forgotPassword(method: 'POST', path: 'auth/forgot-password'),
+  verifyRecoveryCode(method: 'POST', path: 'auth/verify-code'),
+  resetPassword(method: 'POST', path: 'auth/reset-password');
 
-  const EndPoints([this.method, this.path]);
+  const EndPoints({this.method, this.path});
 
   final String? method;
   final String? path;
@@ -33,7 +33,7 @@ enum EndPoints {
     return '$baseUrl$route';
   }
 
-  static const baseUrl = String.fromEnvironment('EBA_API_BASE_URL');
+  static const baseUrl = 'https://ebatest.dla.lat/api/mobile/';
   static bool get configured {
     final uri = Uri.tryParse(baseUrl);
     return uri != null &&
