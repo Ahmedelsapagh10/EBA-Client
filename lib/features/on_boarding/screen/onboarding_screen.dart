@@ -61,7 +61,8 @@ class _OnBoardingScreenState extends State<OnBoardingScreen> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
-              child: BlocBuilder<OnboardingCubit, OnboardingState>(
+              child: BlocConsumer<OnboardingCubit, OnboardingState>(
+                listener: (context, state) {},
                 builder: (context, state) {
                   final cubit = context.read<OnboardingCubit>();
                   final reduce = MediaQuery.disableAnimationsOf(context);

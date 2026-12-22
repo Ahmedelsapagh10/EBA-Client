@@ -15,7 +15,7 @@ sealed class LoginState extends Equatable {
   final bool busy;
 }
 
-final class LoginPhoneEntry extends LoginState {
+class LoginPhoneEntry extends LoginState {
   const LoginPhoneEntry({this.issue, super.busy});
 
   final LoginIssue? issue;
@@ -24,7 +24,15 @@ final class LoginPhoneEntry extends LoginState {
   List<Object?> get props => [issue, busy];
 }
 
-final class LoginCodeEntry extends LoginState {
+final class LoginPhoneLoading extends LoginPhoneEntry {
+  const LoginPhoneLoading() : super(busy: true);
+}
+
+final class LoginPhoneError extends LoginPhoneEntry {
+  const LoginPhoneError(LoginIssue issue) : super(issue: issue);
+}
+
+class LoginCodeEntry extends LoginState {
   const LoginCodeEntry({
     required this.challenge,
     required this.resendSeconds,
@@ -38,6 +46,21 @@ final class LoginCodeEntry extends LoginState {
 
   @override
   List<Object?> get props => [challenge, resendSeconds, issue, busy];
+}
+
+final class LoginCodeLoading extends LoginCodeEntry {
+  const LoginCodeLoading({
+    required super.challenge,
+    required super.resendSeconds,
+  }) : super(busy: true);
+}
+
+final class LoginCodeError extends LoginCodeEntry {
+  const LoginCodeError({
+    required super.challenge,
+    required super.resendSeconds,
+    required LoginIssue super.issue,
+  });
 }
 
 final class LoginVerified extends LoginState {

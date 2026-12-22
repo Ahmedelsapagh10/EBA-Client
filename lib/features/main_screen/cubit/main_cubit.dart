@@ -1,89 +1,71 @@
 import 'package:dartz/dartz.dart';
-import '../../../core/error/failures.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/error/exceptions.dart';
+import '../../../core/error/failures.dart';
 import '../../login/data/login_repo.dart';
 import '../data/main_repo.dart';
 import '../data/model/inspection_project.dart';
+import 'main_state.dart';
 
-class MainState {
-  const MainState({
-    this.portfolio,
-    this.query = '',
-    this.status,
-    this.loading = false,
-    this.failed = false,
-  });
-  final Portfolio? portfolio;
-  final String query;
-  final InspectionStatus? status;
-  final bool loading, failed;
-  List<InspectionProject> get visible {
-    final term = query.trim().toLowerCase();
-    return portfolio?.projects
-            .where(
-              (project) =>
-                  (status == null || status == project.status) &&
-                  '${project.name} ${project.location}'.toLowerCase().contains(
-                    term,
-                  ),
-            )
-            .toList() ??
-        [];
-  }
-}
+export 'main_state.dart';
 
 class MainCubit extends Cubit<MainState> {
-  MainCubit(this._repository, this._login) : super(const MainState());
+  MainCubit(this._repository, this._login) : super(const MainInitial());
+
   final MainRepo _repository;
   final LoginRepo _login;
   int _generation = 0;
   bool _loadingNotifications = false;
+
   Future<void> load(String language, {bool reset = false}) async {
     final id = ++_generation;
     final previous = state.portfolio;
+    final nextQuery = reset ? '' : state.query;
+    final nextStatus = reset ? null : state.status;
     emit(
-      MainState(
-        portfolio: previous,
-        loading: true,
-        query: reset ? '' : state.query,
-        status: reset ? null : state.status,
-      ),
+      MainLoading(portfolio: previous, query: nextQuery, status: nextStatus),
     );
     try {
       final result = await _repository.getProjects(language);
-      if (!isClosed && id == _generation) {
-        emit(
-          MainState(
-            portfolio: result,
-            query: state.query,
-            status: state.status,
-          ),
-        );
-      }
+      if (isClosed || id != _generation) return;
+      emit(
+        MainLoaded(portfolio: result, query: state.query, status: state.status),
+      );
     } on ServerException {
-      if (!isClosed && id == _generation) {
-        emit(
-          MainState(
-            portfolio: previous,
-            query: state.query,
-            status: state.status,
-            failed: true,
-          ),
-        );
-      }
+      if (isClosed || id != _generation) return;
+      emit(
+        MainError(
+          portfolio: previous,
+          query: state.query,
+          status: state.status,
+        ),
+      );
     }
   }
 
-  void filter(String query, InspectionStatus? status) => emit(
-    MainState(
-      portfolio: state.portfolio,
-      query: query,
-      status: status,
-      loading: state.loading,
-      failed: state.failed,
-    ),
-  );
+  void filter(String query, InspectionStatus? status) {
+    final current = state;
+    if (current is MainLoading) {
+      emit(
+        MainLoading(portfolio: current.portfolio, query: query, status: status),
+      );
+    } else if (current is MainError) {
+      emit(
+        MainError(
+          message: current.message,
+          portfolio: current.portfolio,
+          query: query,
+          status: status,
+        ),
+      );
+    } else if (current is MainLoaded) {
+      emit(
+        MainLoaded(portfolio: current.portfolio!, query: query, status: status),
+      );
+    } else {
+      emit(MainInitial(query: query, status: status));
+    }
+  }
 
   Future<Either<Failure, List<String>>?> loadNotifications(
     String language,
@@ -105,7 +87,7 @@ class MainCubit extends Cubit<MainState> {
 
   Future<void> logout() {
     _generation++;
-    emit(const MainState());
+    emit(const MainInitial());
     return _login.signOut();
   }
 }

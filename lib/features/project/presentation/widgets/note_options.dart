@@ -16,8 +16,9 @@ void showOptions(BuildContext context, Inspection data, bool customize) {
     builder: (context) => FractionallySizedBox(
       heightFactor: .85,
       child: SafeArea(
-        child: BlocBuilder<NotesCubit, NotesState>(
+        child: BlocConsumer<NotesCubit, NotesState>(
           bloc: cubit,
+          listener: (_, _) {},
           builder: (context, state) {
             final buildings = data.rooms.map((r) => r.building).toSet();
             final floors = data.floors.values.where(

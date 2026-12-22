@@ -20,7 +20,7 @@ class Report {
       },
       display = type == ReportType.selected
           ? options.display
-          : const NotesState().display,
+          : const NotesInitial().display,
       levels = type == ReportType.selected ? options.levels : Grouping.values,
       rooms = data.rooms,
       notes = switch (type) {

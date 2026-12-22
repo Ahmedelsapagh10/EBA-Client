@@ -17,7 +17,10 @@ import '../widgets/request_header.dart';
 class RequestScreen extends StatelessWidget {
   const RequestScreen({super.key});
   @override
-  Widget build(BuildContext context) => BlocBuilder<RequestCubit, RequestState>(
+  Widget build(
+    BuildContext context,
+  ) => BlocConsumer<RequestCubit, RequestState>(
+    listener: (context, state) {},
     builder: (context, state) {
       final cubit = context.read<RequestCubit>();
       final receipt = state.step == RequestStep.receipt;

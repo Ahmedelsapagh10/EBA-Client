@@ -1,8 +1,8 @@
-import '../../../core/error/exceptions.dart';
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/error/exceptions.dart';
 import '../data/login_repo.dart';
 import '../data/model/login_challenge.dart';
 import 'login_state.dart';
@@ -18,23 +18,21 @@ class LoginCubit extends Cubit<LoginState> {
     if (state is! LoginPhoneEntry || state.busy) return;
     final number = _repo.nationalNumber(phone);
     if (number == null) {
-      emit(const LoginPhoneEntry(issue: LoginIssue.invalidPhone));
+      emit(const LoginPhoneError(LoginIssue.invalidPhone));
       return;
     }
-    final pending = LoginPhoneEntry(busy: true);
-    emit(pending);
+    emit(const LoginPhoneLoading());
     try {
       final challenge = await _repo.requestCode(number);
-      if (isClosed || !identical(state, pending)) return;
+      if (isClosed || state is! LoginPhoneLoading) return;
       if (challenge == null) {
-        emit(const LoginPhoneEntry(issue: LoginIssue.unknownPhone));
+        emit(const LoginPhoneError(LoginIssue.unknownPhone));
       } else {
         _startResendTimer(challenge);
       }
     } on ServerException {
-      if (!isClosed && identical(state, pending)) {
-        emit(const LoginPhoneEntry(issue: LoginIssue.unavailable));
-      }
+      if (isClosed || state is! LoginPhoneLoading) return;
+      emit(const LoginPhoneError(LoginIssue.unavailable));
     }
   }
 
@@ -48,14 +46,19 @@ class LoginCubit extends Cubit<LoginState> {
     final current = state;
     if (current is! LoginCodeEntry || current.busy) return false;
     if (code.length != LoginChallenge.codeLength) {
-      _feedback(current, LoginIssue.incompleteCode);
+      emit(
+        LoginCodeError(
+          challenge: current.challenge,
+          resendSeconds: current.resendSeconds,
+          issue: LoginIssue.incompleteCode,
+        ),
+      );
       return false;
     }
     emit(
-      LoginCodeEntry(
+      LoginCodeLoading(
         challenge: current.challenge,
         resendSeconds: current.resendSeconds,
-        busy: true,
       ),
     );
     try {
@@ -66,9 +69,24 @@ class LoginCubit extends Cubit<LoginState> {
         emit(const LoginVerified());
         return true;
       }
-      _feedback(current, LoginIssue.incorrectCode);
+      final latest = state as LoginCodeEntry;
+      emit(
+        LoginCodeError(
+          challenge: current.challenge,
+          resendSeconds: latest.resendSeconds,
+          issue: LoginIssue.incorrectCode,
+        ),
+      );
     } on ServerException {
-      _feedback(current, LoginIssue.unavailable);
+      if (!_active(current)) return false;
+      final latest = state as LoginCodeEntry;
+      emit(
+        LoginCodeError(
+          challenge: current.challenge,
+          resendSeconds: latest.resendSeconds,
+          issue: LoginIssue.unavailable,
+        ),
+      );
     }
     return false;
   }
@@ -80,17 +98,6 @@ class LoginCubit extends Cubit<LoginState> {
         identical(latest.challenge, attempt.challenge);
   }
 
-  void _feedback(LoginCodeEntry attempt, LoginIssue issue) {
-    if (!_active(attempt)) return;
-    emit(
-      LoginCodeEntry(
-        challenge: attempt.challenge,
-        resendSeconds: (state as LoginCodeEntry).resendSeconds,
-        issue: issue,
-      ),
-    );
-  }
-
   Future<void> resendCode() async {
     final current = state;
     if (current is! LoginCodeEntry ||
@@ -98,23 +105,32 @@ class LoginCubit extends Cubit<LoginState> {
         current.resendSeconds != 0) {
       return;
     }
-    emit(
-      LoginCodeEntry(
-        challenge: current.challenge,
-        resendSeconds: 0,
-        busy: true,
-      ),
-    );
+    emit(LoginCodeLoading(challenge: current.challenge, resendSeconds: 0));
     try {
       final challenge = await _repo.resendCode(current.challenge);
       if (!_active(current)) return;
       if (challenge == null) {
-        _feedback(current, LoginIssue.unknownPhone);
+        final latest = state as LoginCodeEntry;
+        emit(
+          LoginCodeError(
+            challenge: current.challenge,
+            resendSeconds: latest.resendSeconds,
+            issue: LoginIssue.unknownPhone,
+          ),
+        );
         return;
       }
       _startResendTimer(challenge);
     } on ServerException {
-      _feedback(current, LoginIssue.unavailable);
+      if (!_active(current)) return;
+      final latest = state as LoginCodeEntry;
+      emit(
+        LoginCodeError(
+          challenge: current.challenge,
+          resendSeconds: latest.resendSeconds,
+          issue: LoginIssue.unavailable,
+        ),
+      );
     }
   }
 
@@ -130,14 +146,19 @@ class LoginCubit extends Cubit<LoginState> {
 
       final remaining = (_resendDelay - timer.tick).clamp(0, _resendDelay);
       if (remaining == 0) timer.cancel();
-      emit(
-        LoginCodeEntry(
-          challenge: challenge,
-          resendSeconds: remaining,
-          issue: current.issue,
-          busy: current.busy,
-        ),
-      );
+      if (current is LoginCodeLoading) {
+        emit(LoginCodeLoading(challenge: challenge, resendSeconds: remaining));
+      } else if (current is LoginCodeError) {
+        emit(
+          LoginCodeError(
+            challenge: challenge,
+            resendSeconds: remaining,
+            issue: current.issue!,
+          ),
+        );
+      } else {
+        emit(LoginCodeEntry(challenge: challenge, resendSeconds: remaining));
+      }
     });
   }
 

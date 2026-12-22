@@ -339,6 +339,9 @@ Avoid:
 
 When introducing or changing state:
 
+- Keep every feature Cubit paired with a dedicated `*_state.dart` file defining an `abstract` or `sealed` base state and explicit subclasses (`Initial`, `Loading`, `Loaded`/`Success`, `Error`, or clear domain variants).
+- Emit states explicitly in order inside each async Cubit method (`emit(Loading)` -> `await repo` -> guard `isClosed`/stale -> `emit(Loaded/Success)` or `emit(Error)`). Avoid generic callback runners like `_run(...)` or compact indirection that hides state transitions.
+- Connect feature screens and views to their Cubit using `BlocConsumer<FeatureCubit, FeatureState>` (`listener` for side effects such as navigation, snackbars, and dialogs; `builder` for UI rendering).
 - Keep transitions predictable
 - Keep states minimal but expressive
 - Preserve existing equality/copyWith conventions

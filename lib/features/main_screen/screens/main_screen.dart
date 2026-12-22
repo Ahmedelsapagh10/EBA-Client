@@ -159,7 +159,8 @@ class _MainScreenState extends State<MainScreen> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
-            child: BlocBuilder<MainCubit, MainState>(
+            child: BlocConsumer<MainCubit, MainState>(
+              listener: (context, state) {},
               builder: (context, state) {
                 final portfolio = state.portfolio;
                 final projects = state.visible;
@@ -176,15 +177,16 @@ class _MainScreenState extends State<MainScreen> {
                           PinnedHeaderSliver(
                             child: PortfolioHeader(
                               portfolio: portfolio,
-                              loading: state.loading && portfolio == null,
+                              loading:
+                                  state is MainLoading && portfolio == null,
                               loadingNotifications: _loadingNotifications,
                               onNotifications: _notifications,
                               onLogout: () => _confirmExit(signOut: true),
                             ),
                           ),
-                          if (state.loading && portfolio == null)
+                          if (state is MainLoading && portfolio == null)
                             const SliverToBoxAdapter(child: PortfolioLoading()),
-                          if (state.failed)
+                          if (state is MainError)
                             SliverToBoxAdapter(
                               child: TextButton(
                                 onPressed: () => _cubit.load(_language!),
@@ -262,7 +264,7 @@ class _MainScreenState extends State<MainScreen> {
                       ),
                     ),
                     if (portfolio != null &&
-                        (_pullingToRefresh || state.loading))
+                        (_pullingToRefresh || state is MainLoading))
                       Positioned(
                         top: MediaQuery.paddingOf(context).top + 44,
                         left: 0,

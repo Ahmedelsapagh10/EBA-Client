@@ -3,58 +3,33 @@ import '../../../core/error/exceptions.dart';
 import '../../main_screen/data/main_repo.dart';
 import '../../main_screen/data/model/inspection_project.dart';
 import '../data/model/inspection.dart';
+import 'project_state.dart';
 import 'report.dart';
 
-enum ProjectTab { overview, notes, tour, plan }
-
-class ProjectState {
-  const ProjectState({
-    this.inspection,
-    this.failed = false,
-    this.tab = ProjectTab.overview,
-    this.floorId,
-    this.room,
-    this.focus,
-    this.specialty,
-  });
-  final Inspection? inspection;
-  final bool failed;
-  final ProjectTab tab;
-  final String? floorId;
-  final Room? room;
-  final Observation? focus;
-  final Specialty? specialty;
-  bool get available => inspection?.notes.isNotEmpty == true;
-  List<Observation> get sequence =>
-      inspection?.notes
-          .where((n) => specialty == null || specialty == n.specialty)
-          .toList() ??
-      [];
-  List<Observation> get spatialNotes => sequence
-      .where((n) => room != null ? n.room == room : n.room.floorId == floorId)
-      .toList();
-}
+export 'project_state.dart';
 
 class ProjectCubit extends Cubit<ProjectState> {
-  ProjectCubit(this._repo, this.project) : super(const ProjectState());
+  ProjectCubit(this._repo, this.project) : super(const ProjectInitial());
+
   final MainRepo _repo;
   final InspectionProject project;
   int _version = 0;
+
   Future<void> load(String language) async {
     final id = ++_version;
-    emit(const ProjectState());
+    emit(const ProjectLoading());
     try {
       final data = await _repo.getInspection(project.id, language);
-      if (!isClosed && id == _version) {
-        emit(
-          ProjectState(
-            inspection: data,
-            floorId: data.rooms.firstOrNull?.floorId,
-          ),
-        );
-      }
+      if (isClosed || id != _version) return;
+      emit(
+        ProjectLoaded(
+          inspection: data,
+          floorId: data.rooms.firstOrNull?.floorId,
+        ),
+      );
     } on ServerException {
-      if (!isClosed && id == _version) emit(const ProjectState(failed: true));
+      if (isClosed || id != _version) return;
+      emit(const ProjectError());
     }
   }
 
@@ -130,18 +105,19 @@ class ProjectCubit extends Cubit<ProjectState> {
     Observation? focus,
     Specialty? specialty,
   ) {
-    if (!state.available && tab != ProjectTab.overview) return;
+    final data = state.inspection;
+    if (data == null || (!state.available && tab != ProjectTab.overview)) {
+      return;
+    }
     if (tab == ProjectTab.tour && room == null) {
       room =
-          state.inspection!.rooms
-              .where((r) => r.floorId == floorId)
-              .firstOrNull ??
-          state.inspection!.rooms.firstOrNull;
+          data.rooms.where((r) => r.floorId == floorId).firstOrNull ??
+          data.rooms.firstOrNull;
       if (room == null) return;
     }
     emit(
-      ProjectState(
-        inspection: state.inspection,
+      ProjectLoaded(
+        inspection: data,
         tab: tab,
         room: room,
         floorId: room?.floorId ?? floorId,
@@ -153,12 +129,16 @@ class ProjectCubit extends Cubit<ProjectState> {
 
   void tab(ProjectTab tab) =>
       _move(tab, state.room, state.floorId, state.focus, state.specialty);
+
   void locate(Observation n, ProjectTab tab) =>
       _move(tab, n.room, n.room.floorId, n, null);
+
   void focusNote(Observation n) =>
       _move(ProjectTab.tour, n.room, n.room.floorId, n, state.specialty);
+
   void chooseFloor(String floor) =>
       _move(ProjectTab.plan, null, floor, null, state.specialty);
+
   void chooseRoom(Room room) => _move(
     state.tab,
     state.tab == ProjectTab.plan && room == state.room ? null : room,
@@ -166,8 +146,10 @@ class ProjectCubit extends Cubit<ProjectState> {
     null,
     state.specialty,
   );
+
   void filter(Specialty? specialty) =>
       _move(state.tab, state.room, state.floorId, null, specialty);
+
   void step(int delta) {
     final list = state.sequence;
     if (list.isEmpty) return;

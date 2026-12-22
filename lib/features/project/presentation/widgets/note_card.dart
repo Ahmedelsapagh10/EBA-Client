@@ -243,8 +243,9 @@ void showNote(BuildContext context, Observation note) {
                   ),
               ],
             ),
-            BlocBuilder<NotesCubit, NotesState>(
+            BlocConsumer<NotesCubit, NotesState>(
               bloc: notes,
+              listener: (_, _) {},
               builder: (_, state) => FilledButton(
                 onPressed: () => notes.select([note]),
                 child: Text(

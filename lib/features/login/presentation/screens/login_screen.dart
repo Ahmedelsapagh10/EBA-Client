@@ -33,7 +33,7 @@ class _LoginScreenState extends State<LoginScreen> {
         Navigator.of(context).pushReplacementNamed(Routes.mainRoute);
       },
       buildWhen: (previous, current) =>
-          (previous.runtimeType != current.runtimeType ||
+          ((previous is LoginCodeEntry) != (current is LoginCodeEntry) ||
               previous.busy != current.busy) &&
           current is! LoginVerified,
       builder: (context, state) {

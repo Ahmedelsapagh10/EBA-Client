@@ -19,6 +19,12 @@ Follow the root AGENTS.md and the user's scope. For analysis-only tasks, leave a
 - Write the `BaseApiConsumer` call directly in each repository method. Pass the named URL to `get`, `post`, `put` or `delete`, and show the request body or query parameters there. Use the operation's request model when it has structured input. Avoid generic dispatch helpers such as `_submit` that hide the call and response handling.
 - Return success or the feature's existing failure type in the same repository method, based on the operation's response contract. Use [ForgetPasswordRepo](../../../lib/features/forget_password/data/forget_password_repo.dart) as the reference. When an enum entry or its contract changes, update the corresponding [API inventory](../../../agents/api-reference.html) and check `test/api_reference_test.dart`.
 
+## Cubit, State and View convention
+
+- Every feature Cubit must have a dedicated `*_state.dart` file defining an `abstract` or `sealed` base state and explicit subclasses (`Initial`, `Loading`, `Loaded`/`Success`, `Error`, or clear domain variants).
+- Async Cubit methods must emit states explicitly in order inside each method (`emit(Loading)` → `await repo` → guard `isClosed`/stale → `emit(Loaded/Success)` or `emit(Error)`). Avoid generic callback runners like `_run(...)` or cryptic one-liners that obscure state transitions for the team.
+- Connect feature screens/views to their Cubit with `BlocConsumer<FeatureCubit, FeatureState>` (using `listener` for navigation, snackbars, and dialogs, and `builder` for rendering UI).
+
 ## Scrolling
 
 - Inherit `AppScrollBehavior` from `GetMaterialApp` on every page. Vertical content stays pinned at the physical top and bounces only at the bottom, including reversed lists. Keep horizontal carousels, filters and page navigation on their platform defaults.

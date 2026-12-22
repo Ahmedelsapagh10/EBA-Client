@@ -22,7 +22,8 @@ class ProjectScreen extends StatelessWidget {
     final titleColor = Theme.of(context).brightness == Brightness.dark
         ? colors.textPrimary
         : AppColors.primary49;
-    return BlocBuilder<ProjectCubit, ProjectState>(
+    return BlocConsumer<ProjectCubit, ProjectState>(
+      listener: (context, state) {},
       builder: (context, state) {
         final data = state.inspection;
         return Scaffold(
@@ -30,7 +31,7 @@ class ProjectScreen extends StatelessWidget {
           appBar: ProjectAppBar(project: project),
           body: SafeArea(
             bottom: false,
-            child: state.failed
+            child: state is ProjectError
                 ? Center(
                     child: TextButton(
                       onPressed: () => cubit.load(context.locale.languageCode),
@@ -39,7 +40,9 @@ class ProjectScreen extends StatelessWidget {
                       ),
                     ),
                   )
-                : data == null
+                : state is ProjectLoading ||
+                      state is ProjectInitial ||
+                      data == null
                 ? const InspectionLoading()
                 : switch (state.tab) {
                     ProjectTab.overview => ProjectOverview(

@@ -8,7 +8,7 @@ import 'request_state.dart';
 class RequestCubit extends Cubit<RequestState> {
   RequestCubit(this._repo, Portfolio portfolio)
     : super(
-        RequestState(
+        RequestInitial(
           values: {
             'name': portfolio.name,
             'phone': portfolio.phone,
@@ -16,18 +16,21 @@ class RequestCubit extends Cubit<RequestState> {
           },
         ),
       );
+
   final RequestRepo _repo;
 
   Future<void> load() async {
     if (state.locked || state.catalog != null) return;
-    emit(state.update(busy: true));
+    emit(RequestLoading.from(state));
     try {
       final catalog = await _repo.catalog();
-      if (!isClosed) emit(state.update(catalog: catalog));
+      if (isClosed) return;
+      emit(RequestLoaded.from(state, catalog: catalog));
     } on ServerException {
-      if (!isClosed) {
-        emit(state.update(errors: {'form': 'service_unavailable'}));
-      }
+      if (isClosed) return;
+      emit(
+        RequestError.from(state, errors: const {'form': 'service_unavailable'}),
+      );
     }
   }
 
@@ -61,20 +64,21 @@ class RequestCubit extends Cubit<RequestState> {
     if (key == 'invoice' && value != 'tax_invoice') {
       errors.removeWhere((k, _) => billingFields.contains(k));
     }
-    emit(state.update(values: fields, errors: errors));
+    emit(RequestLoaded.from(state, values: fields, errors: errors));
   }
 
   void toggle(String key) {
     if (state.locked || state.step != RequestStep.package) return;
     final selected = {...state.custom};
     if (!selected.add(key)) selected.remove(key);
-    emit(state.update(custom: selected));
+    emit(RequestLoaded.from(state, custom: selected));
   }
 
   void back({bool packages = false}) {
     if (state.locked || state.step == RequestStep.package) return;
     emit(
-      state.update(
+      RequestLoaded.from(
+        state,
         step: packages
             ? RequestStep.package
             : RequestStep.values[state.step.index - 1],
@@ -141,11 +145,11 @@ class RequestCubit extends Cubit<RequestState> {
     if (state.locked || state.catalog == null) return;
     final errors = _validate();
     if (errors.isNotEmpty) {
-      emit(state.update(errors: errors));
+      emit(RequestError.from(state, errors: errors));
       return;
     }
     if (state.step == RequestStep.package) {
-      emit(state.update(step: RequestStep.details));
+      emit(RequestLoaded.from(state, step: RequestStep.details));
       return;
     }
     if (state.step == RequestStep.details) {
@@ -175,7 +179,7 @@ class RequestCubit extends Cubit<RequestState> {
       taxInvoice: state.taxInvoice,
       largeArea: state.large,
     );
-    emit(state.update(busy: true));
+    emit(RequestLoading.from(state));
     try {
       final result = await _repo.submit(order, language);
       if (isClosed) return;
@@ -184,25 +188,32 @@ class RequestCubit extends Cubit<RequestState> {
         ..removeWhere((k, v) => billingFields.contains(k));
       if (result.accepted || result.status == PaymentStatus.pending) {
         emit(
-          state.update(step: RequestStep.receipt, result: result, values: safe),
+          RequestSuccess.from(
+            state,
+            step: RequestStep.receipt,
+            result: result,
+            values: safe,
+          ),
         );
       } else {
         emit(
-          state.update(
+          RequestError.from(
+            state,
             result: result,
             errors: {'form': 'payment_${result.status.name}'},
           ),
         );
       }
     } on ServerException {
-      if (!isClosed) {
-        emit(state.update(errors: {'form': 'service_unavailable'}));
-      }
+      if (isClosed) return;
+      emit(
+        RequestError.from(state, errors: const {'form': 'service_unavailable'}),
+      );
     }
   }
 
   Future<void> _reviewQuote() async {
-    emit(state.update(busy: true));
+    emit(RequestLoading.from(state));
     try {
       final quote = await _repo.quote(
         package: state.package,
@@ -210,36 +221,42 @@ class RequestCubit extends Cubit<RequestState> {
         area: state.large ? int.parse(state.value('size').trim()) : null,
         estimate: state.quote,
       );
-      if (!isClosed) {
-        emit(state.update(step: RequestStep.payment, reviewedQuote: quote));
-      }
+      if (isClosed) return;
+      emit(
+        RequestLoaded.from(
+          state,
+          step: RequestStep.payment,
+          reviewedQuote: quote,
+        ),
+      );
     } on ServerException {
-      if (!isClosed) {
-        emit(state.update(errors: {'form': 'service_unavailable'}));
-      }
+      if (isClosed) return;
+      emit(
+        RequestError.from(state, errors: const {'form': 'service_unavailable'}),
+      );
     }
   }
 
   Future<void> refreshPayment(String language) async {
     if (state.busy || !state.canRefreshPayment) return;
     final previous = state.result!;
-    emit(state.update(busy: true, result: previous));
+    emit(RequestLoading.from(state, result: previous));
     try {
       final result = await _repo.paymentStatus(previous, language);
       if (isClosed) return;
       if (result.reference != previous.reference) {
         throw const ServerException();
       }
-      emit(state.update(result: result));
+      emit(RequestSuccess.from(state, result: result));
     } on ServerException {
-      if (!isClosed) {
-        emit(
-          state.update(
-            result: previous,
-            errors: {'form': 'service_unavailable'},
-          ),
-        );
-      }
+      if (isClosed) return;
+      emit(
+        RequestError.from(
+          state,
+          result: previous,
+          errors: const {'form': 'service_unavailable'},
+        ),
+      );
     }
   }
 }
