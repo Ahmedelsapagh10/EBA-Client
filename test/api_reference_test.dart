@@ -9,13 +9,14 @@ import 'package:eba_client/features/inspection_request/cubit/request_state.dart'
 import 'package:eba_client/features/inspection_request/data/model/inspection_order.dart';
 import 'package:eba_client/features/main_screen/cubit/main_cubit.dart';
 import 'package:eba_client/features/main_screen/data/model/inspection_project.dart';
+import 'package:eba_client/features/notifications/data/notifications_repo.dart';
 import 'package:eba_client/features/project/cubit/project_cubit.dart';
 import 'package:eba_client/features/project/cubit/report.dart';
 import 'package:eba_client/features/project/data/model/inspection.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:eba_client/fake/local_portfolio.dart';
-import 'package:eba_client/fake/login.dart';
+import 'support/local_portfolio.dart';
+import 'support/login.dart';
 
 class _Requests extends LocalRequests {
   _Requests(super.account);
@@ -79,6 +80,20 @@ class _Projects extends LocalPortfolio {
 }
 
 void main() {
+  test('no fake fixtures live inside lib and unconfigured repos throw', () {
+    expect(Directory('lib/fake').existsSync(), isFalse);
+    final notifications = NotificationsRepo();
+    expect(
+      notifications.getNotifications('ar'),
+      throwsA(isA<ServerException>()),
+    );
+    expect(
+      notifications.setReadStatus('id', isRead: true),
+      throwsA(isA<ServerException>()),
+    );
+    expect(notifications.markAllAsRead(), throwsA(isA<ServerException>()));
+  });
+
   test('HTML tracks every operation and its HTTP contract', () {
     final html = File('agents/api-reference.html').readAsStringSync();
     final json = html

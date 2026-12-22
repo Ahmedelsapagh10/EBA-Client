@@ -4,7 +4,7 @@ import 'package:eba_client/config/themes/app_theme.dart';
 import 'package:eba_client/core/widgets/custom_button.dart';
 import 'package:eba_client/core/widgets/custom_text_field.dart';
 import 'package:eba_client/features/login/cubit/login_cubit.dart';
-import 'package:eba_client/fake/login.dart';
+import 'support/login.dart';
 import 'package:eba_client/features/login/presentation/screens/login_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;

@@ -15,8 +15,8 @@ import 'package:eba_client/features/project/cubit/report.dart';
 import 'package:eba_client/features/project/data/model/inspection.dart';
 import 'package:eba_client/features/project/presentation/widgets/report_export.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:eba_client/fake/local_portfolio.dart';
-import 'package:eba_client/fake/login.dart';
+import 'support/local_portfolio.dart';
+import 'support/login.dart';
 
 class DelayedPortfolio extends MainRepo {
   final calls = <Completer<Portfolio>>[];

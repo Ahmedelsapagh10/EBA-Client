@@ -40,8 +40,8 @@ Follow the root AGENTS.md and the user's scope. For analysis-only tasks, leave a
 
 ## Entry points and regression checks
 
-- Keep `dev/main.dart` debug-only. Never import `dev/` from `lib/` or bundle local project records in production assets. Use the existing repository overrides in initialization. An unavailable service must never grant a session or create a paid receipt.
-- Start with `test/client_journey_test.dart` for route interactions, `test/inspection_flow_test.dart` for cross-view selection and report scope, and `test/request_flow_test.dart` for quote boundaries, conditional validation and payment results.
+- Keep `dev/main.dart` debug-only. Never import `dev/` from `lib/` or place fake/demo fixtures inside `lib/` or production assets — test-only fixtures live strictly under `test/support/`. Use the existing repository overrides in initialization for tests. An unavailable service must never grant a session or create a paid receipt.
+- Start with `test/client_journey_test.dart` for route interactions, `test/notifications_flow_test.dart` for typed notifications, read/unread state and deep-link routing, `test/inspection_flow_test.dart` for cross-view selection and report scope, and `test/request_flow_test.dart` for quote boundaries, conditional validation and payment results.
 - In the internal target, exercise `EBA_PAYMENT_SCENARIO` values `failed`, `cancelled` and `pending`. Confirm that pending blocks repeat submission and that failed attempts add no project. Treat local prices, map geometry and report data as reference content only.
 
 ## Verify the change

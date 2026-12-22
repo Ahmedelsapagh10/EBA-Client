@@ -7,6 +7,8 @@ enum EndPoints {
   verifyCode,
   projects,
   notifications,
+  setNotificationRead,
+  markAllNotificationsRead,
   inspection,
   reportArchive,
   shareLink,
@@ -14,10 +16,11 @@ enum EndPoints {
   quote,
   submitOrder,
   paymentStatus,
-  forgotPassword(method: 'POST', path: 'auth/forgot-password'),
-  verifyRecoveryCode(method: 'POST', path: 'auth/verify-code'),
-  resetPassword(method: 'POST', path: 'auth/reset-password');
+  forgotPassword,
+  verifyRecoveryCode,
+  resetPassword;
 
+  // ignore: unused_element_parameter
   const EndPoints({this.method, this.path});
 
   final String? method;
@@ -33,7 +36,8 @@ enum EndPoints {
     return '$baseUrl$route';
   }
 
-  static const baseUrl = 'https://ebatest.dla.lat/api/mobile/';
+  // Set when the confirmed backend base URL is supplied (must be HTTPS ending with '/').
+  static const baseUrl = '';
 
   static String get forgotPasswordUrl => forgotPassword.url;
   static String get verifyRecoveryCodeUrl => verifyRecoveryCode.url;

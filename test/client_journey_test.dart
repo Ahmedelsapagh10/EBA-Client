@@ -17,9 +17,9 @@ import 'package:eba_client/injector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:eba_client/fake/local_notifications.dart';
-import 'package:eba_client/fake/login.dart';
-import 'package:eba_client/fake/local_portfolio.dart';
+import 'support/local_notifications.dart';
+import 'support/login.dart';
+import 'support/local_portfolio.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

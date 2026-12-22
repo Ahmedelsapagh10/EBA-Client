@@ -8,10 +8,10 @@ class NotificationsRepo {
   Future<void> setReadStatus(
     String notificationId, {
     required bool isRead,
-  }) async => throw EndPoints.notifications.unavailable;
+  }) async => throw EndPoints.setNotificationRead.unavailable;
 
   Future<void> markAllAsRead() async =>
-      throw EndPoints.notifications.unavailable;
+      throw EndPoints.markAllNotificationsRead.unavailable;
 
   void reset() {}
 }

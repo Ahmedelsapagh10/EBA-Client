@@ -6,9 +6,9 @@ import 'package:eba_client/features/login/data/login_repo.dart';
 import 'package:eba_client/features/main_screen/data/model/inspection_project.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:eba_client/fake/client_data.g.dart';
-import 'package:eba_client/fake/local_portfolio.dart';
-import 'package:eba_client/fake/login.dart';
+import 'support/client_data.g.dart';
+import 'support/local_portfolio.dart';
+import 'support/login.dart';
 
 void main() {
   test('the bundled internal copy matches the editable JSON', () {
