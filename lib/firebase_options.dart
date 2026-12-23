@@ -50,19 +50,18 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: '',
-    appId: '',
-    messagingSenderId: '',
-    projectId: '',
-    storageBucket: '',
+    apiKey: 'AIzaSyCWByaFFPGBj00lHDmFozddwbQWnUBziRM',
+    appId: '1:637700061176:android:4b5d94a582c2074c2f880d',
+    messagingSenderId: '637700061176',
+    projectId: 'rdapp-client',
+    storageBucket: 'rdapp-client.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: '',
-    appId: '',
-    messagingSenderId: '',
-    projectId: '',
-    storageBucket: '',
-    iosBundleId: '',
+    apiKey: 'AIzaSyBBMrXCEl2qnq1mjnLSzk3Pgqh_6oTyOA0',
+    appId: '1:637700061176:ios:cd3323adc7a76a5e2f880d',
+    messagingSenderId: '637700061176',
+    projectId: 'rdapp-client',
+    storageBucket: 'rdapp-client.firebasestorage.app',
+    iosBundleId: 'com.eba.client',
   );
 }
