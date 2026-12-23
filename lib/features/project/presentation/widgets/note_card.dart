@@ -212,7 +212,7 @@ void showNote(BuildContext context, Observation note) {
                 title: Text(
                   'inspection_report'.tr(args: [p.inspectionReport!.version]),
                 ),
-                subtitle: Text(fmt.format(p.inspectionReport!.date)),
+                subtitle: Text(p.inspectionReport!.formattedDate(fmt)),
               ),
             if (p.confirmationReport case final version?)
               ListTile(
@@ -221,7 +221,10 @@ void showNote(BuildContext context, Observation note) {
                   'inspection_confirmation_report'.tr(args: [version.version]),
                 ),
                 subtitle: Text(
-                  '${fmt.format(version.date)} · ${note.outcome.name.tr()}',
+                  [
+                    version.formattedDate(fmt),
+                    note.outcome.name.tr(),
+                  ].where((part) => part.isNotEmpty).join(' · '),
                 ),
               ),
             Wrap(

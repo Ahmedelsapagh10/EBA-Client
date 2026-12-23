@@ -84,7 +84,11 @@ class ProjectOverview extends StatelessWidget {
                 : type.label.tr(args: [version.version]),
             description: version == null
                 ? pending.tr()
-                : '${fmt.format(version.date)} · ${'pages_count'.tr(args: ['${version.pages}'])}',
+                : [
+                    version.formattedDate(fmt),
+                    if (version.pages != null)
+                      'pages_count'.tr(args: ['${version.pages}']),
+                  ].where((part) => part.isNotEmpty).join(' · '),
             action: version == null ? null : ProjectArchiveButton(type: type),
           ),
           if (type == ReportType.inspection) const SizedBox(height: 10),

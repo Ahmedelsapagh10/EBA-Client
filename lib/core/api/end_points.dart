@@ -6,7 +6,7 @@ enum EndPoints {
   resendCode(method: 'POST', path: 'resend/code'),
   verifyCode(method: 'POST', path: 'verify'),
   logout(method: 'POST', path: 'logout'),
-  projects,
+  projects(method: 'GET', path: 'projects/list'),
   unreadNotificationsCount(method: 'GET', path: 'notifications/un-read'),
   notifications(method: 'GET', path: 'notifications/list'),
   setNotificationRead(method: 'POST', path: 'notification/update-is-read'),
@@ -39,6 +39,7 @@ enum EndPoints {
 
   static const baseUrl = 'https://ebatest.dla.lat/api/end/user/mobile/';
 
+  static String get projectsUrl => projects.url;
   static String get forgotPasswordUrl => forgotPassword.url;
   static String get verifyRecoveryCodeUrl => verifyRecoveryCode.url;
   static String get resetPasswordUrl => resetPassword.url;

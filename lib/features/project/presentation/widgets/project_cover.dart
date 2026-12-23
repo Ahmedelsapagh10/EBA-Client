@@ -58,32 +58,33 @@ class ProjectOverviewCover extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Flexible(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: dark
-                              ? colors.fixedPrimary
-                              : AppColors.brandLight,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 3,
+                    if (project.package.trim().isNotEmpty)
+                      Flexible(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: dark
+                                ? colors.fixedPrimary
+                                : AppColors.brandLight,
+                            borderRadius: BorderRadius.circular(20),
                           ),
-                          child: Text(
-                            'requested_package_badge'.tr(
-                              args: [project.package],
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3,
                             ),
-                            style: TextStyle(
-                              color: title,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
+                            child: Text(
+                              'requested_package_badge'.tr(
+                                args: [project.package],
+                              ),
+                              style: TextStyle(
+                                color: title,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
                 Row(

@@ -1,10 +1,70 @@
+import '../../../core/api/base_api_consumer.dart';
 import '../../../core/api/end_points.dart';
+import '../../../core/error/exceptions.dart';
+import '../../../core/preferences/preferences.dart';
+import '../../login/data/login_repo.dart';
 import '../../project/data/model/inspection.dart';
 import 'model/inspection_project.dart';
 
 class MainRepo {
-  Future<Portfolio> getProjects(String language) async =>
-      throw EndPoints.projects.unavailable;
+  MainRepo({BaseApiConsumer? api, LoginRepo? login})
+    : _api = api,
+      _login = login;
+
+  final BaseApiConsumer? _api;
+  final LoginRepo? _login;
+
+  Future<Portfolio> getProjects(String language) async {
+    final api = _api;
+    if (api == null) throw EndPoints.projects.unavailable;
+
+    final response = await api.get(EndPoints.projectsUrl);
+    if (response is! Map || response['success'] == false) {
+      throw FetchDataException(
+        response is Map ? response['message']?.toString() : null,
+      );
+    }
+
+    final data = response['data'];
+    if (data is! Map) {
+      throw const FetchDataException();
+    }
+
+    final rawStats = data['stats'];
+    final stats = rawStats is Map
+        ? PortfolioStats.fromJson(
+            rawStats is Map<String, dynamic>
+                ? rawStats
+                : Map<String, dynamic>.from(rawStats),
+          )
+        : null;
+
+    final rawProjects = data['projects'];
+    if (rawProjects is! List) {
+      throw const FetchDataException();
+    }
+
+    final projects = rawProjects
+        .whereType<Map>()
+        .map(
+          (item) => InspectionProject.fromJson(
+            item is Map<String, dynamic>
+                ? item
+                : Map<String, dynamic>.from(item),
+            language: language,
+          ),
+        )
+        .toList();
+
+    final user = _login?.session ?? await Preferences.instance.getUserModel();
+    return Portfolio(
+      name: user.name?.trim() ?? '',
+      phone: user.mobile?.trim() ?? '',
+      projects: projects,
+      stats: stats,
+    );
+  }
+
   Future<Inspection> getInspection(String projectId, String language) async =>
       throw EndPoints.inspection.unavailable;
 

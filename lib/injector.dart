@@ -49,7 +49,9 @@ void registerRepositories({
         login ??
         LoginRepo(api: serviceLocator(), deviceTokenService: serviceLocator()),
   );
-  serviceLocator.registerLazySingleton<MainRepo>(() => projects ?? MainRepo());
+  serviceLocator.registerLazySingleton<MainRepo>(
+    () => projects ?? MainRepo(api: serviceLocator(), login: serviceLocator()),
+  );
   serviceLocator.registerLazySingleton<RequestRepo>(
     () => requests ?? RequestRepo(),
   );

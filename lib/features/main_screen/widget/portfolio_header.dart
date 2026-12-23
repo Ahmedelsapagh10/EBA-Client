@@ -51,9 +51,11 @@ class PortfolioHeader extends StatelessWidget {
                     Row(
                       spacing: 8,
                       children: [
-                        _Stat(account.projects.length, 'projects'.tr()),
+                        _Stat(account.projectCount, 'projects'.tr()),
                         _Stat(account.reportCount, 'portfolio_reports'.tr()),
                         _Stat(account.observationCount, 'portfolio_notes'.tr()),
+                        if (account.stats != null)
+                          _Stat(account.visitsCount, 'portfolio_visits'.tr()),
                       ],
                     )
                   else if (loading)

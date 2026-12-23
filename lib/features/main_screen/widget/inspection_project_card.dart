@@ -18,21 +18,56 @@ class InspectionProjectCard extends StatelessWidget {
     InspectionStatus.inspectionApproved => AppColors.primary,
     _ => Colors.blueGrey,
   };
+
+  String _statusText() {
+    final step = project.currentStep;
+    if (step != null) {
+      final joined = [
+        step.title,
+        step.statusLabel,
+      ].where((part) => part.trim().isNotEmpty).join(' · ');
+      if (joined.isNotEmpty) return joined;
+    }
+    return project.status.translationKey.tr();
+  }
+
+  String _reportLabel(
+    String key,
+    ReportVersion version,
+    DateFormat fmt, {
+    required bool includeDate,
+  }) {
+    final base = key.tr(args: [version.version]);
+    if (!includeDate) return base;
+    final date = version.formattedDate(fmt);
+    return date.isEmpty ? base : '$base · $date';
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    final fmt = DateFormat.yMMMd(context.locale.languageCode);
+    final subtitle = [
+      project.location,
+      project.propertyType,
+    ].where((part) => part.trim().isNotEmpty).join(' · ');
+    final statusText = _statusText();
     final labels = [
-      'inspection_package'.tr(args: [project.package]),
+      if (project.package.trim().isNotEmpty)
+        'inspection_package'.tr(args: [project.package]),
       if (project.inspectionDate case final date?)
-        'inspection_date'.tr(
-          args: [DateFormat.yMMMd(context.locale.languageCode).format(date)],
-        ),
+        'inspection_date'.tr(args: [fmt.format(date)]),
       if (project.observationCount > 0)
         'inspection_observations'.tr(args: ['${project.observationCount}']),
       if (project.inspectionReport case final r?)
-        'inspection_report'.tr(args: [r.version]),
+        _reportLabel('inspection_report', r, fmt, includeDate: false),
       if (project.confirmationReport case final r?)
-        'inspection_confirmation_report'.tr(args: [r.version]),
+        _reportLabel(
+          'inspection_confirmation_report',
+          r,
+          fmt,
+          includeDate: false,
+        ),
     ];
     void preview() => showModalBottomSheet<void>(
       context: context,
@@ -46,11 +81,53 @@ class InspectionProjectCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(project.name, style: t.textTheme.titleLarge),
-              Text('${project.id} · ${project.location}'),
-              Text(project.status.translationKey.tr()),
+              Text(
+                [
+                  project.id,
+                  project.location,
+                ].where((part) => part.trim().isNotEmpty).join(' · '),
+              ),
+              Text(statusText),
               const SizedBox(height: 12),
-              Text(project.propertyType),
-              for (final label in labels) Text(label),
+              if (project.propertyType.trim().isNotEmpty)
+                Text(project.propertyType),
+              if (project.package.trim().isNotEmpty)
+                Text('inspection_package'.tr(args: [project.package])),
+              if (project.inspectionDate case final date?)
+                Text('inspection_date'.tr(args: [fmt.format(date)])),
+              if (project.observationCount > 0)
+                Text(
+                  'inspection_observations'.tr(
+                    args: ['${project.observationCount}'],
+                  ),
+                ),
+              if (project.inspectionReport case final r?)
+                Text(
+                  _reportLabel('inspection_report', r, fmt, includeDate: true),
+                ),
+              if (project.confirmationReport case final r?)
+                Text(
+                  _reportLabel(
+                    'inspection_confirmation_report',
+                    r,
+                    fmt,
+                    includeDate: true,
+                  ),
+                ),
+              if (project.steps.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                for (final step in project.steps)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Text(
+                      [
+                        step.title,
+                        step.statusLabel,
+                      ].where((part) => part.trim().isNotEmpty).join(' · '),
+                      style: t.textTheme.bodySmall,
+                    ),
+                  ),
+              ],
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: () {
@@ -120,61 +197,96 @@ class InspectionProjectCard extends StatelessWidget {
                       const Icon(Icons.arrow_forward_ios, size: 16),
                     ],
                   ),
-                  Text(
-                    '${project.location} · ${project.propertyType}',
-                    style: t.textTheme.bodySmall,
-                  ),
+                  if (subtitle.isNotEmpty)
+                    Text(subtitle, style: t.textTheme.bodySmall),
                   const SizedBox(height: 10),
                   Row(
                     children: [
                       Icon(Icons.circle, size: 10, color: _statusColor),
                       const SizedBox(width: 6),
-                      Expanded(child: Text(project.status.translationKey.tr())),
+                      Expanded(child: Text(statusText)),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 6,
-                    children: [
-                      for (final label in labels)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 4,
-                            horizontal: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            color: t.colorScheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(label, style: t.textTheme.labelMedium),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      for (int i = 0; i < 6; i++)
-                        Expanded(
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 2),
-                            height: 5,
-                            decoration: BoxDecoration(
-                              color: i < project.status.progress
-                                  ? AppColors.secondPrimary
-                                  : t.colorScheme.outlineVariant,
-                              borderRadius: BorderRadius.circular(4),
+                  if (labels.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 6,
+                      children: [
+                        for (final label in labels)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 4,
+                              horizontal: 7,
                             ),
+                            decoration: BoxDecoration(
+                              color: t.colorScheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(label, style: t.textTheme.labelMedium),
                           ),
-                        ),
-                    ],
-                  ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  _ProgressBars(project: project),
                 ],
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ProgressBars extends StatelessWidget {
+  const _ProgressBars({required this.project});
+
+  final InspectionProject project;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final steps = project.steps;
+    if (steps.isNotEmpty) {
+      return Row(
+        children: [
+          for (final step in steps)
+            Expanded(
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                height: 5,
+                decoration: BoxDecoration(
+                  color: step.isCompleted
+                      ? AppColors.secondPrimary
+                      : step.isInProgress
+                      ? AppColors.primary
+                      : t.colorScheme.outlineVariant,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+
+    return Row(
+      children: [
+        for (int i = 0; i < 6; i++)
+          Expanded(
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 2),
+              height: 5,
+              decoration: BoxDecoration(
+                color: i < project.status.progress
+                    ? AppColors.secondPrimary
+                    : t.colorScheme.outlineVariant,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

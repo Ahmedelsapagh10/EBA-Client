@@ -22,11 +22,59 @@ class ProjectStages extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ThemeHelper.colorsOf(context);
+    final dynamicSteps = project.steps;
+    if (dynamicSteps.isNotEmpty) {
+      return _buildTrack(
+        context,
+        colors,
+        count: dynamicSteps.length,
+        builder: (index) {
+          final step = dynamicSteps[index];
+          return _StageItem(
+            order: step.order > 0 ? step.order : index + 1,
+            label: step.title,
+            completed: step.isCompleted,
+            active: step.isInProgress,
+            dimmed: false,
+            prevCompleted: index > 0 && dynamicSteps[index - 1].isCompleted,
+            nextCompleted: index < dynamicSteps.length - 1 && step.isCompleted,
+            showPrev: index > 0,
+            showNext: index < dynamicSteps.length - 1,
+          );
+        },
+      );
+    }
+
     final progress = project.status.progress;
     final hasConfirmation =
         project.confirmationReport != null ||
         project.status == InspectionStatus.confirmationScheduled ||
         project.status == InspectionStatus.confirmationApproved;
+
+    return _buildTrack(
+      context,
+      colors,
+      count: _labels.length,
+      builder: (index) => _StageItem(
+        order: index + 1,
+        label: _labels[index].tr(),
+        completed: index < progress,
+        active: index == progress,
+        dimmed: !hasConfirmation && (index == 3 || index == 4),
+        prevCompleted: index > 0 && index < progress,
+        nextCompleted: index < _labels.length - 1 && index + 1 < progress,
+        showPrev: index > 0,
+        showNext: index < _labels.length - 1,
+      ),
+    );
+  }
+
+  Widget _buildTrack(
+    BuildContext context,
+    dynamic colors, {
+    required int count,
+    required Widget Function(int index) builder,
+  }) {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -40,110 +88,127 @@ class ProjectStages extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final (index, label) in _labels.indexed)
-              SizedBox(
-                width: 70,
-                child: Semantics(
-                  selected: index == progress,
-                  child: Opacity(
-                    opacity: !hasConfirmation && (index == 3 || index == 4)
-                        ? .35
-                        : 1,
-                    child: Column(
-                      spacing: 6,
-                      children: [
-                        Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Container(
-                                    height: 2,
-                                    color: index > 0
-                                        ? (index < progress
-                                              ? colors.secondary
-                                              : colors.borderColor)
-                                        : null,
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Container(
-                                    height: 2,
-                                    color: index < _labels.length - 1
-                                        ? (index + 1 < progress
-                                              ? colors.secondary
-                                              : colors.borderColor)
-                                        : null,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Container(
-                              width: 28,
-                              height: 28,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: switch (index) {
-                                  _ when index < progress => colors.secondary,
-                                  _ when index == progress =>
-                                    Theme.of(context).brightness ==
-                                            Brightness.dark
-                                        ? colors.fixedPrimary
-                                        : AppColors.primary49,
-                                  _ => Color.alphaBlend(
-                                    colors.textSecondary.withValues(alpha: .12),
-                                    colors.surface,
-                                  ),
-                                },
-                                boxShadow: index == progress
-                                    ? const [
-                                        BoxShadow(
-                                          color: Color(0x2631538e),
-                                          spreadRadius: 5,
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              child: index < progress
-                                  ? const Icon(
-                                      Icons.check,
-                                      size: 14,
-                                      color: Colors.white,
-                                    )
-                                  : Text(
-                                      '${index + 1}',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: index == progress
-                                            ? Colors.white
-                                            : colors.textSecondary,
-                                      ),
-                                    ),
-                            ),
-                          ],
+            for (int index = 0; index < count; index++) builder(index),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StageItem extends StatelessWidget {
+  const _StageItem({
+    required this.order,
+    required this.label,
+    required this.completed,
+    required this.active,
+    required this.dimmed,
+    required this.prevCompleted,
+    required this.nextCompleted,
+    required this.showPrev,
+    required this.showNext,
+  });
+
+  final int order;
+  final String label;
+  final bool completed;
+  final bool active;
+  final bool dimmed;
+  final bool prevCompleted;
+  final bool nextCompleted;
+  final bool showPrev;
+  final bool showNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ThemeHelper.colorsOf(context);
+    return SizedBox(
+      width: 70,
+      child: Semantics(
+        selected: active,
+        child: Opacity(
+          opacity: dimmed ? .35 : 1,
+          child: Column(
+            spacing: 6,
+            children: [
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          height: 2,
+                          color: showPrev
+                              ? (prevCompleted
+                                    ? colors.secondary
+                                    : colors.borderColor)
+                              : null,
                         ),
-                        Text(
-                          label.tr(),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            color: index == progress
-                                ? colors.textPrimary
-                                : colors.textSecondary,
-                            fontWeight: index == progress
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                          ),
+                      ),
+                      Expanded(
+                        child: Container(
+                          height: 2,
+                          color: showNext
+                              ? (nextCompleted
+                                    ? colors.secondary
+                                    : colors.borderColor)
+                              : null,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
+                  Container(
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: completed
+                          ? colors.secondary
+                          : active
+                          ? (Theme.of(context).brightness == Brightness.dark
+                                ? colors.fixedPrimary
+                                : AppColors.primary49)
+                          : Color.alphaBlend(
+                              colors.textSecondary.withValues(alpha: .12),
+                              colors.surface,
+                            ),
+                      boxShadow: active
+                          ? const [
+                              BoxShadow(
+                                color: Color(0x2631538e),
+                                spreadRadius: 5,
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: completed
+                        ? const Icon(Icons.check, size: 14, color: Colors.white)
+                        : Text(
+                            '$order',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: active
+                                  ? Colors.white
+                                  : colors.textSecondary,
+                            ),
+                          ),
+                  ),
+                ],
+              ),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  color: active ? colors.textPrimary : colors.textSecondary,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.w400,
                 ),
               ),
-          ],
+            ],
+          ),
         ),
       ),
     );

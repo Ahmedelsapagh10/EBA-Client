@@ -22,9 +22,13 @@ abstract class MainState {
             .where(
               (project) =>
                   (status == null || status == project.status) &&
-                  '${project.name} ${project.location}'.toLowerCase().contains(
-                    term,
-                  ),
+                  [
+                    project.id,
+                    project.name,
+                    project.location,
+                    project.districtName,
+                    project.address,
+                  ].whereType<String>().join(' ').toLowerCase().contains(term),
             )
             .toList() ??
         [];

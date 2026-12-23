@@ -22,7 +22,7 @@ class ProjectCubit extends Cubit<ProjectState> {
     final id = ++_version;
     emit(const ProjectLoading());
     try {
-      final data = await _repo.getInspection(project.id, language);
+      final data = await _repo.getInspection(project.apiUuid, language);
       if (isClosed || id != _version) return;
       final targetTab = data.notes.isNotEmpty
           ? initialTab
@@ -53,7 +53,8 @@ class ProjectCubit extends Cubit<ProjectState> {
     if (_sharing) return null;
     _sharing = true;
     try {
-      final link = project.shareLink ?? await _repo.getShareLink(project.id);
+      final link =
+          project.shareLink ?? await _repo.getShareLink(project.apiUuid);
       if (isClosed ||
           link == null ||
           link.scheme != 'https' ||
@@ -86,7 +87,7 @@ class ProjectCubit extends Cubit<ProjectState> {
     _loadingArchive = true;
     try {
       final notes = await _repo.getReportArchive(
-        project.id,
+        project.apiUuid,
         version,
         language,
         confirmation: confirmation,
