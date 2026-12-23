@@ -2,25 +2,26 @@ import '../error/exceptions.dart';
 
 // Logical operations. Only confirmed HTTP contracts get a method and path.
 enum EndPoints {
-  requestCode,
-  resendCode,
-  verifyCode,
+  requestCode(method: 'POST', path: 'resend/code'),
+  resendCode(method: 'POST', path: 'resend/code'),
+  verifyCode(method: 'POST', path: 'verify'),
+  logout(method: 'POST', path: 'logout'),
   projects,
-  notifications,
-  setNotificationRead,
+  unreadNotificationsCount(method: 'GET', path: 'notifications/un-read'),
+  notifications(method: 'GET', path: 'notifications/list'),
+  setNotificationRead(method: 'POST', path: 'notification/update-is-read'),
   markAllNotificationsRead,
-  inspection,
+  inspection(method: 'POST', path: 'project/details'),
   reportArchive,
   shareLink,
   catalog,
   quote,
-  submitOrder,
+  submitOrder(method: 'POST', path: 'project/registration'),
   paymentStatus,
   forgotPassword,
   verifyRecoveryCode,
   resetPassword;
 
-  // ignore: unused_element_parameter
   const EndPoints({this.method, this.path});
 
   final String? method;
@@ -36,8 +37,7 @@ enum EndPoints {
     return '$baseUrl$route';
   }
 
-  // Set when the confirmed backend base URL is supplied (must be HTTPS ending with '/').
-  static const baseUrl = '';
+  static const baseUrl = 'https://ebatest.dla.lat/api/end/user/mobile/';
 
   static String get forgotPasswordUrl => forgotPassword.url;
   static String get verifyRecoveryCodeUrl => verifyRecoveryCode.url;

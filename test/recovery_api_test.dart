@@ -41,18 +41,23 @@ void main() {
         await repo.verifyCode(email, 'test'),
         await repo.resetPassword(email, 'test', 'example', 'example'),
       ];
+      final recoveryConfigured =
+          EndPoints.configured &&
+          EndPoints.forgotPassword.path != null &&
+          EndPoints.verifyRecoveryCode.path != null &&
+          EndPoints.resetPassword.path != null;
       for (final result in results) {
-        expect(result.isRight(), EndPoints.configured);
+        expect(result.isRight(), recoveryConfigured);
       }
       expect(client.paths, [
-        if (EndPoints.configured) ...[
+        if (recoveryConfigured) ...[
           '${EndPoints.baseUrl}auth/forgot-password',
           '${EndPoints.baseUrl}auth/verify-code',
           '${EndPoints.baseUrl}auth/reset-password',
         ],
       ]);
       expect(client.bodies, [
-        if (EndPoints.configured) ...[
+        if (recoveryConfigured) ...[
           {'email': email},
           {'email': email, 'code': 'test'},
           {
