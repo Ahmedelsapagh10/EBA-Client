@@ -4,7 +4,7 @@
   "login_phone_subtitle": "Enter the mobile number registered with CPV Arabia to view your projects and inspection reports.",
   "login_mobile_number": "Mobile number",
   "login_terms_notice": "By continuing, you agree to the terms and privacy policy",
-  "login_invalid_phone": "Enter a valid Saudi mobile number starting with 05.",
+  "login_invalid_phone": "Enter a valid 9-digit Saudi mobile number starting with 5.",
   "login_unknown_phone": "No projects are registered to this number.",
   "login_code_subtitle": "We sent a 4-digit code to your registered mobile number.",
   "login_edit_phone": "Change mobile number",

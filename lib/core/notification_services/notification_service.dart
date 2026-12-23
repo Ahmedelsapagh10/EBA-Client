@@ -8,6 +8,8 @@ import 'package:flutter/services.dart' show PlatformException;
 
 import '../preferences/preferences.dart';
 import '../initialization/app_initializer.dart';
+import 'device_push_token_service.dart';
+import 'huawei_push_token_service.dart';
 
 class NotificationService {
   static const _androidIcon = '@mipmap/launcher_icon';
@@ -16,6 +18,11 @@ class NotificationService {
   factory NotificationService() => _instance;
 
   NotificationService._internal();
+
+  final DevicePushTokenService _devicePushTokenService =
+      DevicePushTokenService();
+  final HuaweiPushTokenService _huaweiPushTokenService =
+      HuaweiPushTokenService();
 
   /// Firebase Messaging Instance
   FirebaseMessaging get _messaging => FirebaseMessaging.instance;
@@ -28,7 +35,9 @@ class NotificationService {
 
   /// **Initialize Notifications**
   Future<void> initialize() async {
-    if (isFirebaseInitialized) {
+    if (!kIsWeb && await _devicePushTokenService.isHuawei()) {
+      await _initializeHuaweiMessaging();
+    } else if (isFirebaseInitialized) {
       await _initializeFirebaseMessaging();
     } else {
       log(
@@ -40,6 +49,15 @@ class NotificationService {
     } on PlatformException catch (error) {
       debugPrint('Local notification initialization failed (${error.code})');
     }
+  }
+
+  Future<void> _initializeHuaweiMessaging() async {
+    await _devicePushTokenService.getDeviceToken();
+    _huaweiPushTokenService.listenForTokenRefresh((token) {
+      if (token.isNotEmpty) {
+        Preferences.instance.setDeviceToken(token);
+      }
+    });
   }
 
   /// **Firebase Messaging Initialization**
@@ -61,6 +79,11 @@ class NotificationService {
         payload: jsonEncode(message.data), // message.data.toString(),
       );
     });
+    _messaging.onTokenRefresh.listen((token) {
+      if (token.isNotEmpty) {
+        Preferences.instance.setDeviceToken(token);
+      }
+    });
     await _getToken();
   }
 
@@ -71,18 +94,11 @@ class NotificationService {
     log("Background Message Received: ${message.notification?.title}");
   }
 
-  /// **Fetches and Stores FCM Token**
-
+  /// **Fetches and Stores Push Token**
   Future<String?> _getToken() async {
     try {
-      Preferences.instance.init();
-      // Request permission (if needed)
-      await _messaging.requestPermission();
-      // Get the device token
-      String? deviceToken = await _messaging.getToken();
-      // Save the token to preferences
-      await Preferences.instance.setDeviceToken(deviceToken ?? '');
-      return deviceToken;
+      final token = await _devicePushTokenService.getDeviceToken();
+      return token.isEmpty ? null : token;
     } catch (e) {
       log("Error getting token: $e");
       return null;

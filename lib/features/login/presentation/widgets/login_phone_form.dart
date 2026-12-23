@@ -1,6 +1,5 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/utils/app_colors.dart';
@@ -33,10 +32,7 @@ class LoginPhoneForm extends StatelessWidget {
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.go,
           onSubmitted: (_) => requestCode(),
-          inputFormatters: [
-            ...loginDigitFormatters,
-            LengthLimitingTextInputFormatter(10),
-          ],
+          inputFormatters: loginPhoneInputFormatters,
           prefix: const _SaudiDialCode(),
         ),
       ),

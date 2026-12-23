@@ -8,6 +8,8 @@ import '../../../config/routes/app_routes.dart';
 import '../../../core/utils/app_colors.dart';
 import '../../../core/utils/app_strings.dart';
 import '../../../core/utils/assets_manager.dart';
+import '../../../features/login/data/login_repo.dart';
+import '../../../injector.dart';
 import '../widgets/splash_footer.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -38,12 +40,16 @@ class _SplashScreenState extends State<SplashScreen>
     final preferences = await SharedPreferences.getInstance();
     if (!mounted) return;
 
-    Navigator.pushReplacementNamed(
-      context,
-      preferences.getBool('onBoarding') == true
-          ? Routes.loginRoute
-          : Routes.onboardingPageScreenRoute,
-    );
+    final signedIn =
+        serviceLocator.isRegistered<LoginRepo>() &&
+        serviceLocator<LoginRepo>().signedIn;
+    final nextRoute = signedIn
+        ? Routes.mainRoute
+        : preferences.getBool('onBoarding') == true
+        ? Routes.loginRoute
+        : Routes.onboardingPageScreenRoute;
+
+    Navigator.pushReplacementNamed(context, nextRoute);
   }
 
   @override

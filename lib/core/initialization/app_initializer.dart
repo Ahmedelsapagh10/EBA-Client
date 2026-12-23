@@ -73,5 +73,6 @@ Future<void> initializeApp({
     requests: requests,
     notifications: notifications,
   );
+  await injector.serviceLocator<LoginRepo>().restoreSession();
   Bloc.observer = AppBlocObserver();
 }

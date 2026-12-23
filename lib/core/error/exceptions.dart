@@ -39,6 +39,16 @@ class ConflictException extends ServerException {
     : super(message ?? "Conflict Occurred");
 }
 
+class ValidationException extends ServerException {
+  const ValidationException([String? message, this.errors = const {}])
+    : super(message ?? "Validation Error");
+
+  final Map<String, String> errors;
+
+  @override
+  List<Object?> get props => [message, errors];
+}
+
 class InternalServerErrorException extends ServerException {
   const InternalServerErrorException([String? message])
     : super(message ?? "Internal Server Error");

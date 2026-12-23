@@ -7,17 +7,37 @@ import '../../../../core/utils/app_colors.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../cubit/login_cubit.dart';
 import '../../cubit/login_state.dart';
+import '../../data/model/login_challenge.dart';
+
+String normalizeAsciiDigits(String input) =>
+    input.replaceAllMapped(RegExp(r'[٠-٩۰-۹]'), (match) {
+      final digit = match[0]!.codeUnitAt(0);
+      return (digit >= 0x06F0 ? digit - 0x06F0 : digit - 0x0660).toString();
+    });
 
 final loginDigitFormatters = [
   TextInputFormatter.withFunction(
-    (_, value) => value.copyWith(
-      text: value.text.replaceAllMapped(RegExp(r'[٠-٩۰-۹]'), (match) {
-        final digit = match[0]!.codeUnitAt(0);
-        return (digit >= 0x06F0 ? digit - 0x06F0 : digit - 0x0660).toString();
-      }),
-    ),
+    (_, value) => value.copyWith(text: normalizeAsciiDigits(value.text)),
   ),
   FilteringTextInputFormatter.digitsOnly,
+];
+
+final loginPhoneInputFormatters = [
+  ...loginDigitFormatters,
+  TextInputFormatter.withFunction((_, value) {
+    final stripped = value.text.replaceFirst(RegExp(r'^0+'), '');
+    if (stripped == value.text) return value;
+    final removed = value.text.length - stripped.length;
+    final offset = (value.selection.baseOffset - removed).clamp(
+      0,
+      stripped.length,
+    );
+    return value.copyWith(
+      text: stripped,
+      selection: TextSelection.collapsed(offset: offset),
+    );
+  }),
+  LengthLimitingTextInputFormatter(LoginChallenge.phoneLength),
 ];
 
 const loginCaptionStyle = TextStyle(

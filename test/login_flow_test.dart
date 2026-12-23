@@ -95,9 +95,10 @@ void main() {
     expect(tester.getRect(button).width, phoneButton.width);
     await tester.tap(find.byKey(const Key('login_edit_phone')));
     await tester.pumpAndSettle();
+    expect(find.text('0'), findsNothing);
     expect(
       tester.widget<CustomTextField>(field).controller.text,
-      InternalLogin.phone,
+      InternalLogin.phone.substring(1),
     );
     expect(tester.takeException(), isNull);
   });
@@ -121,7 +122,7 @@ void main() {
     await tester.tap(send);
     await tester.pumpAndSettle();
     expect(
-      find.text('Enter a valid Saudi mobile number starting with 05.'),
+      find.text('Enter a valid 9-digit Saudi mobile number starting with 5.'),
       findsOneWidget,
     );
 

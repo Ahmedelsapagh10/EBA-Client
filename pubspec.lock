@@ -533,6 +533,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "9.2.1"
+  gms_check:
+    dependency: "direct main"
+    description:
+      name: gms_check
+      sha256: b3fc08fd41da233f9761f9981303346aa9778b4802e90ce9bd8122674fcca6f0
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.4"
   http:
     dependency: transitive
     description:
@@ -549,6 +557,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.0.2"
+  huawei_push:
+    dependency: "direct main"
+    description:
+      name: huawei_push
+      sha256: c28328f7625b15eb039027086f7f90c809a59a7ca9f5125cd47c240c9e0ad4e9
+      url: "https://pub.dev"
+    source: hosted
+    version: "6.15.0+301"
   image:
     dependency: transitive
     description:

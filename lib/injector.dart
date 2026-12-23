@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/api/app_interceptors.dart';
 import 'core/api/base_api_consumer.dart';
 import 'core/api/dio_consumer.dart';
+import 'core/notification_services/device_push_token_service.dart';
 import 'features/main_screen/data/main_repo.dart';
 
 final serviceLocator = GetIt.instance;
@@ -43,7 +44,11 @@ void registerRepositories({
   RequestRepo? requests,
   NotificationsRepo? notifications,
 }) {
-  serviceLocator.registerLazySingleton<LoginRepo>(() => login ?? LoginRepo());
+  serviceLocator.registerLazySingleton<LoginRepo>(
+    () =>
+        login ??
+        LoginRepo(api: serviceLocator(), deviceTokenService: serviceLocator()),
+  );
   serviceLocator.registerLazySingleton<MainRepo>(() => projects ?? MainRepo());
   serviceLocator.registerLazySingleton<RequestRepo>(
     () => requests ?? RequestRepo(),
@@ -61,19 +66,21 @@ Future<void> setupDependencies() async {
   final sharedPreferences = await SharedPreferences.getInstance();
   serviceLocator.registerLazySingleton(() => sharedPreferences);
 
+  serviceLocator.registerLazySingleton<DevicePushTokenService>(
+    DevicePushTokenService.new,
+  );
   serviceLocator.registerLazySingleton<BaseApiConsumer>(
     () => DioConsumer(client: serviceLocator()),
   );
-  serviceLocator.registerLazySingleton(() => AppInterceptors(serviceLocator()));
+  serviceLocator.registerLazySingleton(
+    () => AppInterceptors.lazy(() => serviceLocator<LoginRepo>()),
+  );
 
   serviceLocator.registerLazySingleton(
     () => Dio(
       BaseOptions(
-        contentType: "application/x-www-form-urlencoded",
-        headers: {
-          "Accept": "application/json",
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
+        contentType: 'application/json',
+        headers: {'Accept': 'application/json'},
       ),
     ),
   );

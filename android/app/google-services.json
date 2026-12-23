@@ -1,0 +1,181 @@
+{
+  "project_info": {
+    "project_number": "637700061176",
+    "project_id": "rdapp-client",
+    "storage_bucket": "rdapp-client.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:637700061176:android:eb749241bb4683ee2f880d",
+        "android_client_info": {
+          "package_name": "com.cwi.client"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWByaFFPGBj00lHDmFozddwbQWnUBziRM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:637700061176:android:3992cb78134ee6352f880d",
+        "android_client_info": {
+          "package_name": "com.cwi.tisclient"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWByaFFPGBj00lHDmFozddwbQWnUBziRM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:637700061176:android:4b5d94a582c2074c2f880d",
+        "android_client_info": {
+          "package_name": "com.eba.client"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWByaFFPGBj00lHDmFozddwbQWnUBziRM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:637700061176:android:818494237d092f9f2f880d",
+        "android_client_info": {
+          "package_name": "com.rdapp.EUA"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWByaFFPGBj00lHDmFozddwbQWnUBziRM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:637700061176:android:453d62dbeaa047b82f880d",
+        "android_client_info": {
+          "package_name": "com.rdapp.EUAcwi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWByaFFPGBj00lHDmFozddwbQWnUBziRM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:637700061176:android:e6ebc5b859a7e8ff2f880d",
+        "android_client_info": {
+          "package_name": "com.rdapp.cwi.malathtisclient"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWByaFFPGBj00lHDmFozddwbQWnUBziRM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:637700061176:android:fac76cc4fc1c3eb82f880d",
+        "android_client_info": {
+          "package_name": "com.rdapp.cwi.malathtisclienttest"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWByaFFPGBj00lHDmFozddwbQWnUBziRM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:637700061176:android:dc6074c2b6bceb022f880d",
+        "android_client_info": {
+          "package_name": "com.rdapp.cwi.nhctisclient"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWByaFFPGBj00lHDmFozddwbQWnUBziRM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:637700061176:android:4137e1934ddbb35e2f880d",
+        "android_client_info": {
+          "package_name": "com.rdapp.cwiclient"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWByaFFPGBj00lHDmFozddwbQWnUBziRM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -105,11 +105,14 @@ class DioConsumer implements BaseApiConsumer {
   Future<Options> _getOptions() async {
     final token = await _getToken();
     final lang = await Preferences.instance.getSavedLang();
+    final authHeader = (token == null || token.isEmpty)
+        ? null
+        : (token.startsWith('Bearer ') ? token : 'Bearer $token');
     return Options(
       headers: {
-        'Authorization': ?token,
+        'Authorization': ?authHeader,
         'Connection': 'keep-alive',
-        'Accept': '*/*',
+        'Accept': 'application/json',
         'Accept-Language': lang,
       },
     );
@@ -117,12 +120,8 @@ class DioConsumer implements BaseApiConsumer {
 
   Future<String?> _getToken() async {
     final userModel = await Preferences.instance.getUserModel();
-
-    if (userModel.data != null) {
-      return userModel.data?.accessToken;
-    } else {
-      return null;
-    }
+    final token = userModel.token?.trim();
+    return (token != null && token.isNotEmpty) ? token : null;
   }
 
   Future<dynamic> _makeRequest(Future<Response> Function() request) async {
@@ -161,6 +160,8 @@ class DioConsumer implements BaseApiConsumer {
             throw const NotFoundException();
           case StatusCode.conflict:
             throw const ConflictException();
+          case StatusCode.unprocessableEntity:
+            throw _parseValidationException(error.response?.data);
           case StatusCode.internalServerError:
             throw const InternalServerErrorException();
           default:
@@ -172,5 +173,37 @@ class DioConsumer implements BaseApiConsumer {
       default:
         throw const NoInternetConnectionException();
     }
+  }
+
+  ValidationException _parseValidationException(dynamic rawData) {
+    dynamic data = rawData;
+    if (data is String) {
+      try {
+        data = jsonDecode(data);
+      } on FormatException {
+        return const ValidationException();
+      }
+    }
+    if (data is! Map) {
+      return const ValidationException();
+    }
+    final message = data['message']?.toString();
+    final errors = <String, String>{};
+    final rawErrors = data['errors'];
+    if (rawErrors is Map) {
+      for (final entry in rawErrors.entries) {
+        final key = entry.key.toString();
+        final value = entry.value;
+        if (value is List) {
+          final first = value
+              .map((item) => item?.toString() ?? '')
+              .firstWhere((item) => item.isNotEmpty, orElse: () => '');
+          if (first.isNotEmpty) errors[key] = first;
+        } else if (value != null && value.toString().isNotEmpty) {
+          errors[key] = value.toString();
+        }
+      }
+    }
+    return ValidationException(message, errors);
   }
 }
