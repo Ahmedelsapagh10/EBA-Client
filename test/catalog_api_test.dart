@@ -512,6 +512,7 @@ void main() {
           api.requestedPaths,
           containsAll([
             EndPoints.packagesUrl,
+            EndPoints.packageCategoriesUrl,
             EndPoints.servicesUrl,
             EndPoints.purposeExaminationsUrl,
             EndPoints.regionsUrl,
@@ -604,9 +605,10 @@ void main() {
         expect(page2.hasMore, isFalse);
         expect(page2.items.single.id, 2);
 
-        // Switching category filters client-side with zero extra network calls.
+        // Switching category filters client-side with zero extra network calls
+        // when packages for that category are already loaded.
         final getsBefore = api.recordedGets.length;
-        cubit.selectCategory(2);
+        await cubit.selectCategory(2);
         expect(cubit.state.selectedCategoryId, 2);
         expect(cubit.state.visiblePackages.single.id, 4);
         expect(api.recordedGets.length, getsBefore);
@@ -640,6 +642,76 @@ void main() {
         // Countries lookup parses cleanly.
         final countries = await repo.getCountries();
         expect(countries.items.single.id, 2);
+      },
+    );
+
+    test(
+      'loads categories from package-category/list and fetches missing category packages on demand',
+      () async {
+        final api = _FakeApi(
+          {
+            EndPoints.packageCategoriesUrl: {
+              'data': [
+                {'id': 2, 'name_en': 'Apartment', 'name_ar': 'شقة'},
+                {'id': 1, 'name_en': 'Villa', 'name_ar': 'فيلا'},
+              ],
+              'success': true,
+              'code': 200,
+            },
+            EndPoints.servicesUrl: _servicesResponse(),
+          },
+          onGet: (path, query) {
+            if (path == EndPoints.packagesUrl) {
+              if (query?['package_category_id'] == 2) {
+                return {
+                  'data': [
+                    {
+                      'id': 4,
+                      'name_en': 'Apartment Basic',
+                      'name_ar': 'شقة أساسية',
+                      'price': 600,
+                      'extra_rate': 2,
+                      'services': [
+                        {'id': 1, 'key': 'visual', 'price': 500},
+                      ],
+                      'package_category': {
+                        'id': 2,
+                        'name_en': 'Apartment',
+                        'name_ar': 'شقة',
+                      },
+                    },
+                  ],
+                  'success': true,
+                  'code': 200,
+                };
+              }
+              return _packagesResponse(includeApartment: false);
+            }
+            return null;
+          },
+        );
+        final cubit = RequestCubit(
+          RequestRepo(api: api),
+          const Portfolio(name: 'Test', phone: '0550000000', projects: []),
+        );
+        addTearDown(cubit.close);
+
+        await cubit.load();
+        expect(cubit.state.catalog?.categories.map((c) => c.id), [1, 2]);
+        expect(cubit.state.selectedCategoryId, 1);
+        expect(cubit.state.visiblePackages, hasLength(3));
+
+        await cubit.selectCategory(2);
+        expect(cubit.state.selectedCategoryId, 2);
+        expect(cubit.state.visiblePackages.single.id, 4);
+        expect(
+          api.recordedGets.any(
+            (call) =>
+                call.$1 == EndPoints.packagesUrl &&
+                call.$2?['package_category_id'] == 2,
+          ),
+          isTrue,
+        );
       },
     );
   });

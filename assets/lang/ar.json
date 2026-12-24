@@ -125,6 +125,8 @@
   "requested_inspector_unassigned": "سيتم التعيين",
   "requested_buildings": "المباني",
   "requested_floors": "الأدوار",
+  "requested_client_name": "اسم العميل",
+  "requested_spaces": "المساحات",
   "requested_order_received": "تم استلام طلبك",
   "requested_latest_reports": "آخر نسخ التقارير",
   "requested_inspection_report_pending": "يصدر بعد اعتماد زيارة الفحص",

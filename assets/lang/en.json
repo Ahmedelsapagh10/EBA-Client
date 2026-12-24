@@ -125,6 +125,8 @@
   "requested_inspector_unassigned": "To be assigned",
   "requested_buildings": "Buildings",
   "requested_floors": "Floors",
+  "requested_client_name": "Client name",
+  "requested_spaces": "Spaces",
   "requested_order_received": "We received your request",
   "requested_latest_reports": "Latest reports",
   "requested_inspection_report_pending": "Available after the inspection visit is approved",

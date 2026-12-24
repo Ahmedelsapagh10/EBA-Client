@@ -2,8 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../config/themes/theme_helper.dart';
-import '../../../../core/utils/app_colors.dart';
 import '../../../main_screen/data/model/inspection_project.dart';
+import '../../../main_screen/widget/project_stage_filter.dart';
 
 class ProjectStages extends StatelessWidget {
   const ProjectStages({required this.project, super.key});
@@ -122,6 +122,8 @@ class _StageItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ThemeHelper.colorsOf(context);
+    final completedColor = projectStepStatusColor(ProjectStepStatus.completed);
+    final activeColor = projectStepStatusColor(ProjectStepStatus.inProgress);
     return SizedBox(
       width: 70,
       child: Semantics(
@@ -141,7 +143,7 @@ class _StageItem extends StatelessWidget {
                           height: 2,
                           color: showPrev
                               ? (prevCompleted
-                                    ? colors.secondary
+                                    ? completedColor
                                     : colors.borderColor)
                               : null,
                         ),
@@ -151,7 +153,7 @@ class _StageItem extends StatelessWidget {
                           height: 2,
                           color: showNext
                               ? (nextCompleted
-                                    ? colors.secondary
+                                    ? completedColor
                                     : colors.borderColor)
                               : null,
                         ),
@@ -165,20 +167,18 @@ class _StageItem extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: completed
-                          ? colors.secondary
+                          ? completedColor
                           : active
-                          ? (Theme.of(context).brightness == Brightness.dark
-                                ? colors.fixedPrimary
-                                : AppColors.primary49)
+                          ? activeColor
                           : Color.alphaBlend(
                               colors.textSecondary.withValues(alpha: .12),
                               colors.surface,
                             ),
                       boxShadow: active
-                          ? const [
+                          ? [
                               BoxShadow(
-                                color: Color(0x2631538e),
-                                spreadRadius: 5,
+                                color: activeColor.withValues(alpha: .28),
+                                spreadRadius: 4,
                               ),
                             ]
                           : null,

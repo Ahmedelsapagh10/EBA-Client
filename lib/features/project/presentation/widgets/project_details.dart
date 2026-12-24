@@ -15,29 +15,36 @@ class ProjectDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = ThemeHelper.colorsOf(context);
     final date = project.inspectionDate;
+    final visitDate = date != null
+        ? DateFormat.yMMMd(context.locale.languageCode).format(date)
+        : project.inspectionDateLabel;
+    final buildingsText = project.buildings?.isNotEmpty == true
+        ? project.buildings!
+        : data.rooms.map((room) => room.building).toSet().join('، ');
+    final floorsText = project.totalFloors != null
+        ? '${project.totalFloors}'
+        : data.floors.isNotEmpty
+        ? '${data.floors.length}'
+        : null;
     final fields = [
       ('requested_project_id', project.id),
+      if (project.clientName != null)
+        ('requested_client_name', project.clientName),
       ('requested_property_type', project.propertyType),
       ('area', project.area),
-      ('land', project.land),
+      if (project.land != null) ('land', project.land),
       ('age', project.age),
-      ('deed', project.deed),
-      (
-        'requested_inspection_date',
-        date == null
-            ? null
-            : DateFormat.yMMMd(context.locale.languageCode).format(date),
-      ),
+      if (project.deed != null) ('deed', project.deed),
+      ('requested_inspection_date', visitDate),
       (
         'requested_inspector',
         project.inspector ?? 'requested_inspector_unassigned'.tr(),
       ),
       ('confirmation_inspector', project.confirmationInspector),
-      (
-        'requested_buildings',
-        data.rooms.map((room) => room.building).toSet().join('، '),
-      ),
-      ('requested_floors', '${data.floors.length}'),
+      ('requested_buildings', buildingsText),
+      ('requested_floors', floorsText),
+      if (project.totalSpaces != null)
+        ('requested_spaces', '${project.totalSpaces}'),
     ];
 
     return Container(

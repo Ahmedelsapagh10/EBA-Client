@@ -16,6 +16,7 @@ class RequestRepo {
     if (api == null) throw EndPoints.catalog.unavailable;
 
     final packagesFuture = _tryFetchList(api, EndPoints.packagesUrl);
+    final categoriesFuture = _tryFetchList(api, EndPoints.packageCategoriesUrl);
     final servicesFuture = _tryFetchList(api, EndPoints.servicesUrl);
     final purposesFuture = _tryFetchLookups(
       api,
@@ -30,6 +31,7 @@ class RequestRepo {
     );
 
     final packagesRaw = await packagesFuture;
+    final categoriesRaw = await categoriesFuture;
     final servicesRaw = await servicesFuture;
     final purposesPage = await purposesFuture;
     final regionsPage = await regionsFuture;
@@ -41,6 +43,11 @@ class RequestRepo {
     final packages = <InspectionPackage>[];
     final servicesByKey = <String, Service>{};
     final categoriesById = <int, LookupItem>{};
+
+    for (final item in categoriesRaw ?? const <Map<String, dynamic>>[]) {
+      final category = LookupItem.fromJson(item);
+      if (category.id > 0) categoriesById[category.id] = category;
+    }
 
     for (final item in servicesRaw ?? const <Map<String, dynamic>>[]) {
       final service = Service.fromJson(item);

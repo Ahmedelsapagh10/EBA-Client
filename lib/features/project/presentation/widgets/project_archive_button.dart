@@ -1,15 +1,17 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/widgets/loading_shimmer.dart';
 import '../../cubit/project_cubit.dart';
 import '../screens/report_screen.dart';
 
 class ProjectArchiveButton extends StatefulWidget {
-  const ProjectArchiveButton({required this.type, super.key});
+  const ProjectArchiveButton({required this.type, this.reportUrl, super.key});
 
   final ReportType type;
+  final String? reportUrl;
 
   @override
   State<ProjectArchiveButton> createState() => _ProjectArchiveButtonState();
@@ -24,6 +26,15 @@ class _ProjectArchiveButtonState extends State<ProjectArchiveButton> {
     }
     final cubit = context.read<ProjectCubit>();
     if (cubit.loadingArchive || cubit.state.tab != ProjectTab.overview) return;
+
+    final directUrl = widget.reportUrl;
+    if (directUrl != null && directUrl.isNotEmpty) {
+      final uri = Uri.tryParse(directUrl);
+      if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+        return;
+      }
+    }
 
     setState(() => _loading = true);
     try {

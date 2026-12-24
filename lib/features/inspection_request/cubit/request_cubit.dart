@@ -20,6 +20,8 @@ class RequestCubit extends Cubit<RequestState> {
       );
 
   final RequestRepo _repo;
+  int _categoryGeneration = 0;
+  final Set<int> _fetchedCategoryIds = {};
 
   static final _saudiPhonePattern = RegExp(
     r'^(?:0?5\d{8}|0(?:11|12|13|14|16|17)\d{7}|9200\d{5,6}|800\d{7})$',
@@ -69,13 +71,14 @@ class RequestCubit extends Cubit<RequestState> {
     }
   }
 
-  void selectCategory(int? categoryId) {
+  Future<void> selectCategory(int? categoryId) async {
     final currentCatalog = state.catalog;
     if (state.locked ||
         currentCatalog == null ||
         state.selectedCategoryId == categoryId) {
       return;
     }
+    final generation = ++_categoryGeneration;
     final values = {...state.values};
     final visible = categoryId == null
         ? currentCatalog.packages
@@ -90,9 +93,36 @@ class RequestCubit extends Cubit<RequestState> {
     emit(
       RequestLoaded.from(state, values: values, selectedCategoryId: categoryId),
     );
-    emit(
-      RequestLoaded.from(state, values: values, selectedCategoryId: categoryId),
-    );
+    if (categoryId == null ||
+        visible.isNotEmpty ||
+        _fetchedCategoryIds.contains(categoryId)) {
+      return;
+    }
+    _fetchedCategoryIds.add(categoryId);
+    try {
+      final fetched = await _repo.getPackages(categoryId: categoryId);
+      if (isClosed ||
+          generation != _categoryGeneration ||
+          state.catalog == null ||
+          fetched.isEmpty) {
+        return;
+      }
+      final existing = state.catalog!.packages;
+      final mergedByKey = <String, InspectionPackage>{
+        for (final pkg in existing) pkg.key: pkg,
+        for (final pkg in fetched) pkg.key: pkg,
+      };
+      final merged = mergedByKey.values.toList()
+        ..sort((a, b) => (a.id ?? 1 << 30).compareTo(b.id ?? 1 << 30));
+      emit(
+        RequestLoaded.from(
+          state,
+          catalog: state.catalog!.copyWith(packages: merged),
+        ),
+      );
+    } on ServerException {
+      _fetchedCategoryIds.remove(categoryId);
+    }
   }
 
   void selectPurpose(LookupItem item, String language) {

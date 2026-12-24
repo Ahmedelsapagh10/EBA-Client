@@ -24,9 +24,11 @@ class NotificationCard extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final unread = !notification.isRead;
     final (icon, accent) = _appearance(notification.type);
-    final date = DateFormat.yMMMd(
-      context.locale.languageCode,
-    ).format(notification.createdAt);
+    final date =
+        notification.createdAtLabel ??
+        DateFormat.yMMMd(
+          context.locale.languageCode,
+        ).format(notification.createdAt);
     final actionKey = _actionKey(notification);
 
     final background = unread

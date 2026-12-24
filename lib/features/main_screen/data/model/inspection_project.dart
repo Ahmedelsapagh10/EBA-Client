@@ -117,12 +117,19 @@ class ProjectStep {
 }
 
 class ReportVersion {
-  const ReportVersion(this.version, this.date, this.pages, {this.dateLabel});
+  const ReportVersion(
+    this.version,
+    this.date,
+    this.pages, {
+    this.dateLabel,
+    this.reportUrl,
+  });
 
   final String version;
   final DateTime? date;
   final int? pages;
   final String? dateLabel;
+  final String? reportUrl;
 
   String formattedDate(DateFormat formatter) {
     final parsed = date;
@@ -134,13 +141,15 @@ class ReportVersion {
     if (json == null) return null;
     final revision = _cleanText(json['revision']);
     final rawDate = _cleanText(json['technical_manager_approved_date']);
-    if (revision == null || rawDate == null) return null;
-    final parsedDate = DateTime.tryParse(rawDate);
+    final reportUrl = _parseHttpUrl(json['eba_report_url']);
+    if (revision == null || (rawDate == null && reportUrl == null)) return null;
+    final parsedDate = rawDate == null ? null : DateTime.tryParse(rawDate);
     return ReportVersion(
       revision,
       parsedDate,
       null,
       dateLabel: parsedDate == null ? rawDate : null,
+      reportUrl: reportUrl,
     );
   }
 }
@@ -172,6 +181,11 @@ class InspectionProject {
     this.address,
     this.coordinates,
     this.shareLink,
+    this.clientName,
+    this.inspectionDateLabel,
+    this.buildings,
+    this.totalFloors,
+    this.totalSpaces,
   });
 
   final String id, name, location, propertyType, package;
@@ -185,8 +199,11 @@ class InspectionProject {
       age,
       deed,
       address,
-      coordinates;
-  final int? number;
+      coordinates,
+      clientName,
+      inspectionDateLabel,
+      buildings;
+  final int? number, totalFloors, totalSpaces;
   final ProjectStep? currentStep;
   final List<ProjectStep> steps;
   final Uri? shareLink;
@@ -266,12 +283,94 @@ class InspectionProject {
       address: address,
       propertyType: '',
       package: _cleanText(json['package_name']) ?? '',
-      image: _cleanText(json['building_image']),
+      image: _parseHttpUrl(json['building_image']),
       observationCount: _parseInt(json['tickets_count']) ?? 0,
       inspectionReport: inspectionReport,
       confirmationReport: confirmationReport,
       currentStep: currentStep,
       steps: steps,
+      status: _resolveStatus(
+        currentStep: currentStep,
+        steps: steps,
+        inspectionReport: inspectionReport,
+        confirmationReport: confirmationReport,
+      ),
+    );
+  }
+
+  factory InspectionProject.fromOverviewDetailsJson(
+    Map<String, dynamic> json, {
+    String language = 'ar',
+    int? observationCount,
+  }) {
+    final number = _parseInt(json['id']);
+    final uuid = _cleanText(json['uuid']);
+    final displayId = number != null ? '#$number' : (uuid ?? '');
+    final rawName = _cleanText(json['project_name']);
+    final fallbackName = number != null
+        ? (language == 'ar' ? 'مشروع #$number' : 'Project #$number')
+        : '—';
+    final locationMap = _asMap(json['location']);
+    final address =
+        _cleanText(locationMap?['address']) ?? _cleanText(json['address']);
+    final coordinates = _parseCoordinates(locationMap?['coordinates']);
+    final districtName = _cleanText(json['district_name']);
+    final inspectionReport = ReportVersion.fromRevisionJson(
+      _asMap(json['report_project_revision']),
+    );
+    final confirmationReport = ReportVersion.fromRevisionJson(
+      _asMap(json['confirmation_project_revision']),
+    );
+    final currentStepMap = _asMap(json['current_project_step']);
+    final currentStep = currentStepMap == null
+        ? null
+        : ProjectStep.fromJson(currentStepMap);
+    final rawSteps = json['project_steps'];
+    final steps = rawSteps is List
+        ? rawSteps
+              .map(_asMap)
+              .whereType<Map<String, dynamic>>()
+              .map(ProjectStep.fromJson)
+              .toList()
+        : <ProjectStep>[];
+    steps.sort((a, b) => a.order.compareTo(b.order));
+
+    final rawVisitDate = _cleanText(json['inspection_visit_date']);
+    final parsedVisitDate = rawVisitDate == null
+        ? null
+        : DateTime.tryParse(rawVisitDate);
+
+    return InspectionProject(
+      id: displayId,
+      uuid: uuid,
+      number: number,
+      name: rawName ?? fallbackName,
+      location: address ?? districtName ?? '',
+      districtName: districtName,
+      address: address ?? districtName,
+      coordinates: coordinates,
+      propertyType:
+          _cleanText(json['building_type_with_floors_and_annexes']) ?? '',
+      package: _cleanText(json['package_name']) ?? '',
+      image: _parseHttpUrl(json['building_image']),
+      observationCount:
+          observationCount ?? _parseInt(json['tickets_count']) ?? 0,
+      inspectionReport: inspectionReport,
+      confirmationReport: confirmationReport,
+      currentStep: currentStep,
+      steps: steps,
+      clientName: _cleanText(json['client_name']),
+      area: _formatArea(json['built_up_area']),
+      age: _cleanText(json['occupancy_year']),
+      inspectionDate: parsedVisitDate,
+      inspectionDateLabel: parsedVisitDate == null ? rawVisitDate : null,
+      inspector: _cleanText(json['inspector_name_for_inspection_visit']),
+      confirmationInspector: _cleanText(
+        json['inspector_name_for_confirmation_visit'],
+      ),
+      buildings: _cleanText(json['buildings']),
+      totalFloors: _parseInt(json['total_floors']),
+      totalSpaces: _parseInt(json['total_spaces']),
       status: _resolveStatus(
         currentStep: currentStep,
         steps: steps,
@@ -351,4 +450,37 @@ int? _parseInt(dynamic value) {
   if (value is num) return value.toInt();
   if (value is String) return int.tryParse(value.trim());
   return null;
+}
+
+String? _parseHttpUrl(dynamic value) {
+  final text = _cleanText(value);
+  if (text == null) return null;
+  final uri = Uri.tryParse(text);
+  if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) {
+    return null;
+  }
+  return uri.host.isEmpty ? null : text;
+}
+
+String? _formatArea(dynamic value) {
+  final raw = _cleanText(value);
+  if (raw == null) return null;
+  final parsed = double.tryParse(raw);
+  if (parsed == null) return raw;
+  if (parsed <= 0) return null;
+  final formatted = parsed == parsed.roundToDouble()
+      ? parsed.round().toString()
+      : parsed.toStringAsFixed(2);
+  return '$formatted m²';
+}
+
+String? _parseCoordinates(dynamic value) {
+  final direct = _cleanText(value);
+  if (direct != null && value is! Map) return direct;
+  final map = _asMap(value);
+  if (map == null) return null;
+  final lat = _cleanText(map['lat'] ?? map['latitude']);
+  final lng = _cleanText(map['lng'] ?? map['lon'] ?? map['longitude']);
+  if (lat == null || lng == null) return null;
+  return '$lat, $lng';
 }

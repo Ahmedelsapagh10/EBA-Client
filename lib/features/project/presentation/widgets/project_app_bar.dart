@@ -73,7 +73,9 @@ class _ProjectAppBarState extends State<ProjectAppBar> {
                   ),
                 ),
                 Text(
-                  '${project.id} · ${project.status.translationKey.tr()}',
+                  '${project.id} · ${[project.currentStep?.title, project.currentStep?.statusLabel].whereType<String>().where((s) => s.isNotEmpty).join(' · ').isNotEmpty ? [project.currentStep?.title, project.currentStep?.statusLabel].whereType<String>().where((s) => s.isNotEmpty).join(' · ') : project.status.translationKey.tr()}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: colors.textSecondary,
                     fontSize: 11,

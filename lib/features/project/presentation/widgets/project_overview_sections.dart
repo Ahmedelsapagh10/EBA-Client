@@ -134,23 +134,31 @@ class ObservationSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ThemeHelper.colorsOf(context);
+    final summary = data.summary;
+    final highColor = summary?.high.color ?? AppColors.red;
+    final midColor = summary?.medium.color ?? AppColors.warning09;
+    final lowColor = summary?.low.color ?? AppColors.success59;
     return IntrinsicHeight(
       child: Row(
         spacing: 8,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final (value, label, color) in [
-            ('${data.notes.length}', 'project_notes_total', colors.textPrimary),
             (
-              '${data.bySeverity[Severity.high]}',
-              'project_notes_high',
-              AppColors.red,
+              '${data.totalNotesCount}',
+              'project_notes_total',
+              colors.textPrimary,
             ),
-            ('${data.bySeverity[Severity.mid]}', 'mid', AppColors.warning09),
+            (
+              '${data.severityCount(Severity.high)}',
+              'project_notes_high',
+              highColor,
+            ),
+            ('${data.severityCount(Severity.mid)}', 'mid', midColor),
             if (confirmed)
               ('${data.repairRate}%', 'repair_rate', colors.secondary)
             else
-              ('${data.bySeverity[Severity.low]}', 'low', AppColors.success59),
+              ('${data.severityCount(Severity.low)}', 'low', lowColor),
           ])
             Expanded(
               child: Material(
@@ -161,8 +169,10 @@ class ObservationSummary extends StatelessWidget {
                 ),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(14),
-                  onTap: () =>
-                      context.read<ProjectCubit>().tab(ProjectTab.notes),
+                  onTap: data.notes.isEmpty
+                      ? null
+                      : () =>
+                            context.read<ProjectCubit>().tab(ProjectTab.notes),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 4,

@@ -26,9 +26,10 @@ class ProjectScreen extends StatelessWidget {
       listener: (context, state) {},
       builder: (context, state) {
         final data = state.inspection;
+        final activeProject = data?.project ?? project;
         return Scaffold(
           backgroundColor: colors.background,
-          appBar: ProjectAppBar(project: project),
+          appBar: ProjectAppBar(project: activeProject),
           body: SafeArea(
             bottom: false,
             child: state is ProjectError
@@ -46,7 +47,7 @@ class ProjectScreen extends StatelessWidget {
                 ? const InspectionLoading()
                 : switch (state.tab) {
                     ProjectTab.overview => ProjectOverview(
-                      project: project,
+                      project: activeProject,
                       data: data,
                     ),
                     ProjectTab.notes => NotesViewPanel(data: data),

@@ -56,7 +56,7 @@ void registerRepositories({
     () => requests ?? RequestRepo(api: serviceLocator()),
   );
   serviceLocator.registerLazySingleton<NotificationsRepo>(
-    () => notifications ?? NotificationsRepo(),
+    () => notifications ?? NotificationsRepo(api: serviceLocator()),
   );
   serviceLocator.registerLazySingleton(
     () => ForgetPasswordRepo(serviceLocator()),

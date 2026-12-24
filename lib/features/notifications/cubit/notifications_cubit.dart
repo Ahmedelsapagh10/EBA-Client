@@ -121,10 +121,17 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     if (_markingAll || state.unreadCount == 0) return;
     _markingAll = true;
     final previous = state.items;
+    final unreadItems = previous.where((item) => !item.isRead).toList();
     final allRead = [for (final item in previous) item.copyWith(isRead: true)];
     emit(NotificationsLoaded(items: allRead, filter: state.filter));
     try {
-      await _repo.markAllAsRead();
+      if (_repo.hasApi) {
+        for (final item in unreadItems) {
+          await _repo.setReadStatus(item.id, isRead: true);
+        }
+      } else {
+        await _repo.markAllAsRead();
+      }
     } on ServerException {
       if (isClosed) return;
       emit(NotificationsError(items: previous, filter: state.filter));

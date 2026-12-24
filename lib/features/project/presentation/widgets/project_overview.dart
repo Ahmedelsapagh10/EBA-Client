@@ -24,10 +24,14 @@ class ProjectOverview extends StatelessWidget {
     final cubit = context.read<ProjectCubit>();
     final requested = project.status == InspectionStatus.requested;
     final fmt = DateFormat.yMMMd(context.locale.languageCode);
-    final visit = [
-      if (project.inspectionDate case final date?) fmt.format(date),
-      ?project.inspector,
-    ].join(' · ');
+    final visitDate = project.inspectionDate != null
+        ? fmt.format(project.inspectionDate!)
+        : project.inspectionDateLabel;
+    final visit = [?visitDate, ?project.inspector].join(' · ');
+    final dynamicStepStatus = [
+      project.currentStep?.title,
+      project.currentStep?.statusLabel,
+    ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
 
     return ListView(
       key: const PageStorageKey('overview'),
@@ -36,15 +40,16 @@ class ProjectOverview extends StatelessWidget {
         ProjectOverviewCover(project: project),
         const ProjectSectionTitle('stages', Icons.layers_outlined),
         ProjectStages(project: project),
-        if (data.notes.isEmpty) ...[
+        if (data.totalNotesCount == 0) ...[
           const SizedBox(height: 18),
           ProjectStatusCard(
             icon: Icons.calendar_today_outlined,
-            title:
-                (requested
-                        ? 'requested_order_received'
-                        : project.status.translationKey)
-                    .tr(),
+            title: dynamicStepStatus.isNotEmpty
+                ? dynamicStepStatus
+                : (requested
+                          ? 'requested_order_received'
+                          : project.status.translationKey)
+                      .tr(),
             description: requested
                 ? 'requested_coordinator_follow_up'.tr()
                 : visit.isEmpty
@@ -89,7 +94,12 @@ class ProjectOverview extends StatelessWidget {
                     if (version.pages != null)
                       'pages_count'.tr(args: ['${version.pages}']),
                   ].where((part) => part.isNotEmpty).join(' · '),
-            action: version == null ? null : ProjectArchiveButton(type: type),
+            action: version == null
+                ? null
+                : ProjectArchiveButton(
+                    type: type,
+                    reportUrl: version.reportUrl,
+                  ),
           ),
           if (type == ReportType.inspection) const SizedBox(height: 10),
         ],

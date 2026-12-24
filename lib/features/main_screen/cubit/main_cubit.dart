@@ -115,8 +115,7 @@ class MainCubit extends Cubit<MainState> {
     final repo = _notifications;
     if (repo == null) return 0;
     try {
-      final items = await repo.getNotifications(language);
-      return items.where((item) => !item.isRead).length;
+      return await repo.getUnreadCount(language);
     } on ServerException {
       return 0;
     }

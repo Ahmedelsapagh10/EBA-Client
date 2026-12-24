@@ -32,7 +32,13 @@ class NotificationsScreen extends StatelessWidget {
     if (projectId == null) return;
 
     final project = portfolio.projects
-        .where((item) => item.id == projectId)
+        .where(
+          (item) =>
+              item.id == projectId ||
+              item.uuid == projectId ||
+              item.apiUuid == projectId ||
+              item.number?.toString() == projectId,
+        )
         .firstOrNull;
     if (project == null) {
       ScaffoldMessenger.of(context).showSnackBar(

@@ -71,8 +71,64 @@ class MainRepo {
     );
   }
 
-  Future<Inspection> getInspection(String projectId, String language) async =>
-      throw EndPoints.inspection.unavailable;
+  Future<Inspection> getInspection(String projectId, String language) async {
+    final api = _api;
+    if (api == null) throw EndPoints.inspection.unavailable;
+
+    final response = await api.post(
+      EndPoints.inspection.url,
+      body: {'project_uuid': projectId},
+    );
+    if (response is! Map || response['success'] == false) {
+      throw FetchDataException(
+        response is Map ? response['message']?.toString() : null,
+      );
+    }
+
+    final payload = response['data'] is Map
+        ? response['data'] as Map
+        : response;
+    final rawOverview = payload['project_overview_details'];
+    if (rawOverview is! Map) {
+      throw const FetchDataException();
+    }
+
+    final overviewMap = rawOverview is Map<String, dynamic>
+        ? rawOverview
+        : Map<String, dynamic>.from(rawOverview);
+
+    final rawSummary = payload['summary_of_technical_notes'];
+    final summary = rawSummary is Map
+        ? TechnicalNotesSummary.fromJson(
+            rawSummary is Map<String, dynamic>
+                ? rawSummary
+                : Map<String, dynamic>.from(rawSummary),
+          )
+        : null;
+
+    final rawDetails = payload['technical_notes_details'];
+    final details = rawDetails is Map
+        ? TechnicalNotesDetails.fromJson(
+            rawDetails is Map<String, dynamic>
+                ? rawDetails
+                : Map<String, dynamic>.from(rawDetails),
+          )
+        : null;
+
+    final project = InspectionProject.fromOverviewDetailsJson(
+      overviewMap,
+      language: language,
+      observationCount: summary?.totalObservations,
+    );
+
+    return Inspection(
+      rooms: const [],
+      notes: const [],
+      project: project,
+      summary: summary,
+      technicalDetails: details,
+    );
+  }
 
   Future<List<String>> getNotifications(String language) async =>
       throw EndPoints.notifications.unavailable;
