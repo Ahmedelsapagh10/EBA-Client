@@ -11,7 +11,10 @@ import 'package:eba_client/features/main_screen/data/main_repo.dart';
 import 'package:eba_client/features/main_screen/data/model/inspection_project.dart';
 import 'package:eba_client/features/main_screen/widget/inspection_project_card.dart';
 import 'package:eba_client/features/main_screen/widget/portfolio_header.dart';
+import 'package:eba_client/features/main_screen/widget/project_stage_filter.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -521,9 +524,111 @@ void main() {
     },
   );
 
+  test(
+    'MainCubit filters by ProjectStageKey and ProjectStepStatus independently and combined',
+    () async {
+      final repo = MainRepo(
+        api: _FakeApi(_sampleResponse()),
+        login: _FakeSessionLogin(
+          const LoginModel(token: 'secret', name: 'eba EndUser'),
+        ),
+      );
+      final cubit = MainCubit(repo, LoginRepo());
+      addTearDown(cubit.close);
+
+      await cubit.load('ar');
+      expect(cubit.state.visible, hasLength(4));
+
+      // 3 projects are in inspection_visit (pending), 1 in confirmation_visit (in_progress).
+      cubit.selectStage(ProjectStageKey.inspectionVisit);
+      expect(cubit.state.visible.map((p) => p.id), ['#2', '#9', '#14']);
+
+      cubit.selectStepStatus(ProjectStepStatus.inProgress);
+      expect(cubit.state.visible, isEmpty);
+
+      cubit.selectStage(ProjectStageKey.confirmationVisit);
+      expect(cubit.state.visible.map((p) => p.id), ['#19']);
+
+      // Clearing stage keeps stepStatus filter active.
+      cubit.selectStage(null);
+      expect(cubit.state.visible.map((p) => p.id), ['#19']);
+
+      cubit.selectStepStatus(ProjectStepStatus.pending);
+      expect(cubit.state.visible.map((p) => p.id), ['#2', '#9', '#14']);
+
+      // Reset load clears both filters.
+      await cubit.load('ar', reset: true);
+      expect(cubit.state.stageKey, isNull);
+      expect(cubit.state.stepStatus, isNull);
+      expect(cubit.state.visible, hasLength(4));
+    },
+  );
+
+  testWidgets(
+    'ProjectStageFilter displays 6 stages and 3 colored status pills',
+    (tester) async {
+      final repo = MainRepo(
+        api: _FakeApi(_sampleResponse()),
+        login: _FakeSessionLogin(
+          const LoginModel(token: 'secret', name: 'eba EndUser'),
+        ),
+      );
+      final cubit = MainCubit(repo, LoginRepo());
+      addTearDown(cubit.close);
+      await cubit.load('ar');
+
+      await tester.pumpWidget(
+        EasyLocalization(
+          key: const ValueKey('stage-filter-test'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          path: 'assets/lang',
+          startLocale: const Locale('ar'),
+          saveLocale: false,
+          child: Builder(
+            builder: (context) => MaterialApp(
+              theme: AppTheme.lightTheme,
+              locale: context.locale,
+              supportedLocales: context.supportedLocales,
+              localizationsDelegates: context.localizationDelegates,
+              home: BlocProvider.value(
+                value: cubit,
+                child: Scaffold(
+                  body: BlocBuilder<MainCubit, MainState>(
+                    builder: (_, state) => ProjectStageFilter(state: state),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('الكل'), findsOneWidget);
+      expect(find.text('طلب الفحص'), findsOneWidget);
+      expect(find.text('زيارة الفحص'), findsOneWidget);
+      expect(find.text('تقرير الفحص'), findsOneWidget);
+      expect(find.text('مكتمل'), findsOneWidget);
+      expect(find.text('قيد التنفيذ'), findsOneWidget);
+      expect(find.text('قيد الانتظار'), findsOneWidget);
+
+      await tester.tap(find.text('قيد التنفيذ'));
+      await tester.pumpAndSettle();
+      expect(cubit.state.stepStatus, ProjectStepStatus.inProgress);
+      expect(cubit.state.visible.map((p) => p.id), ['#19']);
+
+      // Tapping the same status pill toggles it off.
+      await tester.tap(find.text('قيد التنفيذ'));
+      await tester.pumpAndSettle();
+      expect(cubit.state.stepStatus, isNull);
+      expect(cubit.state.visible, hasLength(4));
+    },
+  );
+
   testWidgets('PortfolioHeader renders 4 stats and cards hide empty fields', (
     tester,
   ) async {
+    rootBundle.evict('assets/lang/ar.json');
     final repo = MainRepo(
       api: _FakeApi(_sampleResponse()),
       login: _FakeSessionLogin(
@@ -534,6 +639,7 @@ void main() {
 
     await tester.pumpWidget(
       EasyLocalization(
+        key: const ValueKey('portfolio-header-test'),
         supportedLocales: const [Locale('ar'), Locale('en')],
         path: 'assets/lang',
         startLocale: const Locale('ar'),

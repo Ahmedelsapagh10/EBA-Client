@@ -1,11 +1,9 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/utils/app_colors.dart';
 import '../../../core/widgets/loading_shimmer.dart';
 import '../data/model/inspection_project.dart';
-import '../cubit/main_cubit.dart';
 
 class PortfolioHeader extends StatelessWidget {
   const PortfolioHeader({
@@ -209,41 +207,4 @@ class _HeaderGrid extends CustomPainter {
 
   @override
   bool shouldRepaint(_HeaderGrid oldDelegate) => false;
-}
-
-class ProjectStatusFilter extends StatelessWidget {
-  const ProjectStatusFilter({required this.state, super.key});
-  final MainState state;
-  @override
-  Widget build(BuildContext context) {
-    final portfolio = state.portfolio!;
-    final cubit = context.read<MainCubit>();
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final status in [
-            null,
-            ...InspectionStatus.values.where(
-              (s) =>
-                  s != InspectionStatus.unknown ||
-                  portfolio.projects.any((p) => p.status == s),
-            ),
-          ])
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                end: 6,
-                top: 6,
-                bottom: 6,
-              ),
-              child: ChoiceChip(
-                label: Text((status?.translationKey ?? 'all').tr()),
-                selected: state.status == status,
-                onSelected: (b) => cubit.filter(state.query, b ? status : null),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 }

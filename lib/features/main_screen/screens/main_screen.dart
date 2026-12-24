@@ -13,6 +13,7 @@ import '../widget/add_project_card.dart';
 import '../widget/inspection_project_card.dart';
 import '../widget/portfolio_header.dart';
 import '../widget/portfolio_loading.dart';
+import '../widget/project_stage_filter.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -206,7 +207,7 @@ class _MainScreenState extends State<MainScreen> {
                                     onChanged: (s) =>
                                         _cubit.search(_language!, s),
                                   ),
-                                  ProjectStatusFilter(state: state),
+                                  ProjectStageFilter(state: state),
                                   const SizedBox(height: 6),
                                   AddProjectCard(
                                     projectCount: projects.length,
@@ -217,7 +218,7 @@ class _MainScreenState extends State<MainScreen> {
                                       padding: const EdgeInsets.all(24),
                                       child: Text(
                                         (portfolio.projects.isEmpty &&
-                                                    state.query.trim().isEmpty
+                                                    !state.hasActiveFilters
                                                 ? 'no_projects'
                                                 : 'inspection_no_projects')
                                             .tr(),

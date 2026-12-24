@@ -1,5 +1,50 @@
 import 'package:easy_localization/easy_localization.dart';
 
+enum ProjectStageKey {
+  inspectionRequest('inspection_request'),
+  inspectionVisit('inspection_visit'),
+  inspectionReport('inspection_report'),
+  confirmationVisit('confirmation_visit'),
+  confirmationReport('confirmation_report'),
+  closed('closed');
+
+  const ProjectStageKey(this.apiKey);
+
+  final String apiKey;
+
+  String get translationKey => 'project_stage_$apiKey';
+
+  static ProjectStageKey? tryParse(String? raw) {
+    final normalized = raw?.trim();
+    if (normalized == null || normalized.isEmpty) return null;
+    for (final value in values) {
+      if (value.apiKey == normalized) return value;
+    }
+    return null;
+  }
+}
+
+enum ProjectStepStatus {
+  completed('completed'),
+  inProgress('in_progress'),
+  pending('pending');
+
+  const ProjectStepStatus(this.apiKey);
+
+  final String apiKey;
+
+  String get translationKey => 'project_step_status_$apiKey';
+
+  static ProjectStepStatus? tryParse(String? raw) {
+    final normalized = raw?.trim();
+    if (normalized == null || normalized.isEmpty) return null;
+    for (final value in values) {
+      if (value.apiKey == normalized) return value;
+    }
+    return null;
+  }
+}
+
 enum InspectionStatus {
   requested,
   scheduled,
@@ -57,6 +102,10 @@ class ProjectStep {
 
   bool get isCompleted => status == 'completed';
   bool get isInProgress => status == 'in_progress';
+  bool get isPending => status == 'pending';
+
+  ProjectStageKey? get stageKey => ProjectStageKey.tryParse(key);
+  ProjectStepStatus? get stepStatus => ProjectStepStatus.tryParse(status);
 
   factory ProjectStep.fromJson(Map<String, dynamic> json) => ProjectStep(
     key: _cleanText(json['key']) ?? '',
@@ -149,6 +198,30 @@ class InspectionProject {
   String get apiUuid => (uuid != null && uuid!.isNotEmpty) ? uuid! : id;
 
   int get reportCount => [inspectionReport, confirmationReport].nonNulls.length;
+
+  ProjectStageKey? get currentStageKey =>
+      currentStep?.stageKey ??
+      switch (status) {
+        InspectionStatus.requested => ProjectStageKey.inspectionRequest,
+        InspectionStatus.scheduled => ProjectStageKey.inspectionVisit,
+        InspectionStatus.inspectionApproved => ProjectStageKey.inspectionReport,
+        InspectionStatus.confirmationScheduled =>
+          ProjectStageKey.confirmationVisit,
+        InspectionStatus.confirmationApproved =>
+          ProjectStageKey.confirmationReport,
+        InspectionStatus.unknown => null,
+      };
+
+  ProjectStepStatus? get currentStepStatus =>
+      currentStep?.stepStatus ??
+      switch (status) {
+        InspectionStatus.requested => ProjectStepStatus.pending,
+        InspectionStatus.scheduled => ProjectStepStatus.inProgress,
+        InspectionStatus.inspectionApproved => ProjectStepStatus.completed,
+        InspectionStatus.confirmationScheduled => ProjectStepStatus.inProgress,
+        InspectionStatus.confirmationApproved => ProjectStepStatus.completed,
+        InspectionStatus.unknown => null,
+      };
 
   factory InspectionProject.fromJson(
     Map<String, dynamic> json, {

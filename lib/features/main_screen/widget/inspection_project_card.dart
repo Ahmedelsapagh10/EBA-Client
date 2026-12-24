@@ -1,8 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import '../../../core/utils/app_colors.dart';
 import '../../../core/widgets/loading_shimmer.dart';
 import '../data/model/inspection_project.dart';
+import 'project_stage_filter.dart';
 
 class InspectionProjectCard extends StatelessWidget {
   const InspectionProjectCard({
@@ -12,12 +12,7 @@ class InspectionProjectCard extends StatelessWidget {
   });
   final InspectionProject project;
   final VoidCallback onOpen;
-  Color get _statusColor => switch (project.status) {
-    InspectionStatus.confirmationApproved => AppColors.secondPrimary,
-    InspectionStatus.confirmationScheduled => AppColors.warning09,
-    InspectionStatus.inspectionApproved => AppColors.primary,
-    _ => Colors.blueGrey,
-  };
+  Color get _statusColor => projectStepStatusColor(project.currentStepStatus);
 
   String _statusText() {
     final step = project.currentStep;
@@ -118,13 +113,24 @@ class InspectionProjectCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 for (final step in project.steps)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Text(
-                      [
-                        step.title,
-                        step.statusLabel,
-                      ].where((part) => part.trim().isNotEmpty).join(' · '),
-                      style: t.textTheme.bodySmall,
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      spacing: 8,
+                      children: [
+                        Icon(
+                          Icons.circle,
+                          size: 8,
+                          color: projectStepStatusColor(step.stepStatus),
+                        ),
+                        Expanded(
+                          child: Text(
+                            [step.title, step.statusLabel]
+                                .where((part) => part.trim().isNotEmpty)
+                                .join(' · '),
+                            style: t.textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
               ],
@@ -200,12 +206,34 @@ class InspectionProjectCard extends StatelessWidget {
                   if (subtitle.isNotEmpty)
                     Text(subtitle, style: t.textTheme.bodySmall),
                   const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Icon(Icons.circle, size: 10, color: _statusColor),
-                      const SizedBox(width: 6),
-                      Expanded(child: Text(statusText)),
-                    ],
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _statusColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: _statusColor.withValues(alpha: 0.28),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 6,
+                      children: [
+                        Icon(Icons.circle, size: 8, color: _statusColor),
+                        Flexible(
+                          child: Text(
+                            statusText,
+                            style: t.textTheme.labelMedium?.copyWith(
+                              color: _statusColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   if (labels.isNotEmpty) ...[
                     const SizedBox(height: 8),
@@ -258,11 +286,9 @@ class _ProgressBars extends StatelessWidget {
                 margin: const EdgeInsets.symmetric(horizontal: 2),
                 height: 5,
                 decoration: BoxDecoration(
-                  color: step.isCompleted
-                      ? AppColors.secondPrimary
-                      : step.isInProgress
-                      ? AppColors.primary
-                      : t.colorScheme.outlineVariant,
+                  color: step.isPending
+                      ? t.colorScheme.outlineVariant
+                      : projectStepStatusColor(step.stepStatus),
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -280,7 +306,7 @@ class _ProgressBars extends StatelessWidget {
               height: 5,
               decoration: BoxDecoration(
                 color: i < project.status.progress
-                    ? AppColors.secondPrimary
+                    ? projectStepStatusColor(ProjectStepStatus.completed)
                     : t.colorScheme.outlineVariant,
                 borderRadius: BorderRadius.circular(4),
               ),

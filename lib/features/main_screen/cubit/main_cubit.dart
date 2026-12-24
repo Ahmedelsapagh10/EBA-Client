@@ -38,12 +38,16 @@ class MainCubit extends Cubit<MainState> {
     final previous = state.portfolio;
     final nextQuery = reset ? '' : (search ?? state.query);
     final nextStatus = reset ? null : state.status;
+    final nextStageKey = reset ? null : state.stageKey;
+    final nextStepStatus = reset ? null : state.stepStatus;
     final trimmedSearch = nextQuery.trim();
     emit(
       MainLoading(
         portfolio: previous,
         query: nextQuery,
         status: nextStatus,
+        stageKey: nextStageKey,
+        stepStatus: nextStepStatus,
         unreadCount: state.unreadCount,
         serverFiltered: state.serverFiltered,
       ),
@@ -60,6 +64,8 @@ class MainCubit extends Cubit<MainState> {
           portfolio: result,
           query: state.query,
           status: state.status,
+          stageKey: state.stageKey,
+          stepStatus: state.stepStatus,
           unreadCount: unread,
           serverFiltered: _repository.supportsServerSearch,
         ),
@@ -71,6 +77,8 @@ class MainCubit extends Cubit<MainState> {
           portfolio: previous,
           query: state.query,
           status: state.status,
+          stageKey: state.stageKey,
+          stepStatus: state.stepStatus,
           unreadCount: state.unreadCount,
           serverFiltered: state.serverFiltered,
         ),
@@ -83,7 +91,7 @@ class MainCubit extends Cubit<MainState> {
       filter(query, state.status);
       return;
     }
-    _emitUpdatedQuery(query);
+    _emitWithFilters(query: query);
     if (immediate) {
       EasyDebounce.cancel(_searchDebounceTag);
       load(language, search: query);
@@ -95,49 +103,12 @@ class MainCubit extends Cubit<MainState> {
     });
   }
 
-  void _emitUpdatedQuery(String query) {
-    final current = state;
-    if (current is MainLoading) {
-      emit(
-        MainLoading(
-          portfolio: current.portfolio,
-          query: query,
-          status: current.status,
-          unreadCount: current.unreadCount,
-          serverFiltered: current.serverFiltered,
-        ),
-      );
-    } else if (current is MainError) {
-      emit(
-        MainError(
-          message: current.message,
-          portfolio: current.portfolio,
-          query: query,
-          status: current.status,
-          unreadCount: current.unreadCount,
-          serverFiltered: current.serverFiltered,
-        ),
-      );
-    } else if (current is MainLoaded) {
-      emit(
-        MainLoaded(
-          portfolio: current.portfolio!,
-          query: query,
-          status: current.status,
-          unreadCount: current.unreadCount,
-          serverFiltered: current.serverFiltered,
-        ),
-      );
-    } else {
-      emit(
-        MainInitial(
-          query: query,
-          status: current.status,
-          unreadCount: current.unreadCount,
-          serverFiltered: current.serverFiltered,
-        ),
-      );
-    }
+  void selectStage(ProjectStageKey? stageKey) {
+    _emitWithFilters(stageKey: stageKey, updateStageKey: true);
+  }
+
+  void selectStepStatus(ProjectStepStatus? stepStatus) {
+    _emitWithFilters(stepStatus: stepStatus, updateStepStatus: true);
   }
 
   Future<int> _fetchUnreadCount(String language) async {
@@ -162,6 +133,8 @@ class MainCubit extends Cubit<MainState> {
         portfolio: state.portfolio!,
         query: state.query,
         status: state.status,
+        stageKey: state.stageKey,
+        stepStatus: state.stepStatus,
         unreadCount: unread,
         serverFiltered: state.serverFiltered,
       ),
@@ -169,16 +142,41 @@ class MainCubit extends Cubit<MainState> {
   }
 
   void filter(String query, InspectionStatus? status) {
+    final keepServerFiltered = state.serverFiltered && query == state.query;
+    _emitWithFilters(
+      query: query,
+      status: status,
+      updateStatus: true,
+      serverFiltered: keepServerFiltered,
+    );
+  }
+
+  void _emitWithFilters({
+    String? query,
+    InspectionStatus? status,
+    bool updateStatus = false,
+    ProjectStageKey? stageKey,
+    bool updateStageKey = false,
+    ProjectStepStatus? stepStatus,
+    bool updateStepStatus = false,
+    bool? serverFiltered,
+  }) {
     final current = state;
-    final keepServerFiltered = current.serverFiltered && query == current.query;
+    final nextQuery = query ?? current.query;
+    final nextStatus = updateStatus ? status : current.status;
+    final nextStageKey = updateStageKey ? stageKey : current.stageKey;
+    final nextStepStatus = updateStepStatus ? stepStatus : current.stepStatus;
+    final nextServerFiltered = serverFiltered ?? current.serverFiltered;
     if (current is MainLoading) {
       emit(
         MainLoading(
           portfolio: current.portfolio,
-          query: query,
-          status: status,
+          query: nextQuery,
+          status: nextStatus,
+          stageKey: nextStageKey,
+          stepStatus: nextStepStatus,
           unreadCount: current.unreadCount,
-          serverFiltered: keepServerFiltered,
+          serverFiltered: nextServerFiltered,
         ),
       );
     } else if (current is MainError) {
@@ -186,29 +184,35 @@ class MainCubit extends Cubit<MainState> {
         MainError(
           message: current.message,
           portfolio: current.portfolio,
-          query: query,
-          status: status,
+          query: nextQuery,
+          status: nextStatus,
+          stageKey: nextStageKey,
+          stepStatus: nextStepStatus,
           unreadCount: current.unreadCount,
-          serverFiltered: keepServerFiltered,
+          serverFiltered: nextServerFiltered,
         ),
       );
     } else if (current is MainLoaded) {
       emit(
         MainLoaded(
           portfolio: current.portfolio!,
-          query: query,
-          status: status,
+          query: nextQuery,
+          status: nextStatus,
+          stageKey: nextStageKey,
+          stepStatus: nextStepStatus,
           unreadCount: current.unreadCount,
-          serverFiltered: keepServerFiltered,
+          serverFiltered: nextServerFiltered,
         ),
       );
     } else {
       emit(
         MainInitial(
-          query: query,
-          status: status,
+          query: nextQuery,
+          status: nextStatus,
+          stageKey: nextStageKey,
+          stepStatus: nextStepStatus,
           unreadCount: current.unreadCount,
-          serverFiltered: keepServerFiltered,
+          serverFiltered: nextServerFiltered,
         ),
       );
     }
