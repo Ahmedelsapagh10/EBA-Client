@@ -2,7 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:eba_client/config/routes/app_routes.dart';
 import 'package:eba_client/core/api/app_interceptors.dart';
 import 'package:eba_client/core/api/base_api_consumer.dart';
+import 'package:eba_client/core/api/dio_consumer.dart';
 import 'package:eba_client/core/api/end_points.dart';
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:eba_client/core/error/exceptions.dart';
 import 'package:eba_client/core/notification_services/device_push_token_service.dart';
 import 'package:eba_client/core/utils/app_strings.dart';
@@ -418,15 +420,30 @@ void main() {
     },
   );
 
-  test('DI resolves LoginRepo and BaseApiConsumer without circular error', () async {
-    addTearDown(() async => injector.serviceLocator.reset());
-    await injector.setupDependencies();
-    injector.registerRepositories();
+  test(
+    'DioConsumer attaches PrettyDioLogger in debug mode without logging auth headers or secrets',
+    () async {
+      addTearDown(() async => injector.serviceLocator.reset());
+      await injector.setupDependencies();
+      injector.registerRepositories();
 
-    final loginRepo = injector.serviceLocator<LoginRepo>();
-    final apiConsumer = injector.serviceLocator<BaseApiConsumer>();
+      final consumer =
+          injector.serviceLocator<BaseApiConsumer>() as DioConsumer;
+      final loggers = consumer.client.interceptors
+          .whereType<PrettyDioLogger>()
+          .toList();
 
-    expect(loginRepo, isA<LoginRepo>());
-    expect(apiConsumer, isA<BaseApiConsumer>());
-  });
+      expect(loggers, hasLength(1));
+      expect(loggers.single.requestHeader, isFalse);
+      expect(loggers.single.requestBody, isTrue);
+      expect(loggers.single.responseBody, isTrue);
+
+      final redacted = DioConsumer.sanitizeLogLine(
+        '{"Authorization": "Bearer 99|secret-jwt", "token": "abc123", "mobile": "0550000000"}',
+      );
+      expect(redacted, isNot(contains('secret-jwt')));
+      expect(redacted, isNot(contains('abc123')));
+      expect(redacted, contains('0550000000'));
+    },
+  );
 }

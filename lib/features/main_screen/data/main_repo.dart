@@ -14,11 +14,17 @@ class MainRepo {
   final BaseApiConsumer? _api;
   final LoginRepo? _login;
 
-  Future<Portfolio> getProjects(String language) async {
+  bool get supportsServerSearch => _api != null;
+
+  Future<Portfolio> getProjects(String language, {String? search}) async {
     final api = _api;
     if (api == null) throw EndPoints.projects.unavailable;
 
-    final response = await api.get(EndPoints.projectsUrl);
+    final term = search?.trim() ?? '';
+    final response = await api.get(
+      EndPoints.projectsUrl,
+      queryParameters: term.isEmpty ? null : {'search': term},
+    );
     if (response is! Map || response['success'] == false) {
       throw FetchDataException(
         response is Map ? response['message']?.toString() : null,

@@ -21,7 +21,7 @@ import 'support/login.dart';
 class DelayedPortfolio extends MainRepo {
   final calls = <Completer<Portfolio>>[];
   @override
-  Future<Portfolio> getProjects(String language) {
+  Future<Portfolio> getProjects(String language, {String? search}) {
     final pending = Completer<Portfolio>();
     calls.add(pending);
     return pending.future;

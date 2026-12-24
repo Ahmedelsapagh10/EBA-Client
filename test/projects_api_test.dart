@@ -19,6 +19,8 @@ class _FakeApi implements BaseApiConsumer {
   _FakeApi(this.response);
   dynamic response;
   String? lastGetPath;
+  Map<String, dynamic>? lastQueryParameters;
+  final List<(String, Map<String, dynamic>?)> recordedGets = [];
 
   @override
   Future<dynamic> get(
@@ -27,6 +29,8 @@ class _FakeApi implements BaseApiConsumer {
     Options? options,
   }) async {
     lastGetPath = path;
+    lastQueryParameters = queryParameters;
+    recordedGets.add((path, queryParameters));
     return response;
   }
 
@@ -397,7 +401,23 @@ void main() {
       expect(portfolio.reportCount, 0);
       expect(portfolio.observationCount, 0);
       expect(portfolio.visitsCount, 0);
+      expect(api.lastQueryParameters, isNull);
     });
+
+    test(
+      'forwards non-empty search query param and omits blank search',
+      () async {
+        final api = _FakeApi(_sampleResponse());
+        final repo = MainRepo(api: api);
+
+        await repo.getProjects('ar', search: '  الروضة  ');
+        expect(api.lastGetPath, EndPoints.projectsUrl);
+        expect(api.lastQueryParameters, {'search': 'الروضة'});
+
+        await repo.getProjects('ar', search: '   ');
+        expect(api.lastQueryParameters, isNull);
+      },
+    );
 
     test(
       'throws on success:false, malformed payload, or missing API',
@@ -445,6 +465,59 @@ void main() {
 
       cubit.filter('Mustafa', null);
       expect(cubit.state.visible.map((p) => p.id), ['#19']);
+    },
+  );
+
+  test(
+    'MainCubit.search debounces requests, keeps server-matched items, and cancels on close',
+    () async {
+      final api = _FakeApi(_sampleResponse());
+      final repo = MainRepo(
+        api: api,
+        login: _FakeSessionLogin(
+          const LoginModel(token: 'secret', name: 'eba EndUser'),
+        ),
+      );
+      final cubit = MainCubit(
+        repo,
+        LoginRepo(),
+        null,
+        const Duration(milliseconds: 60),
+      );
+      addTearDown(cubit.close);
+
+      await cubit.load('ar');
+      expect(api.recordedGets, hasLength(1));
+
+      // Rapid typing should debounce into a single API call with the final term.
+      cubit.search('ar', '055');
+      cubit.search('ar', '055123');
+      cubit.search('ar', '0551234567');
+      expect(cubit.state.query, '0551234567');
+      expect(api.recordedGets, hasLength(1));
+
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(api.recordedGets, hasLength(2));
+      expect(api.recordedGets.last.$2, {'search': '0551234567'});
+      // Server-filtered items remain visible even if the term isn't in local card fields.
+      expect(cubit.state.serverFiltered, isTrue);
+      expect(cubit.state.visible, hasLength(4));
+
+      // Status filter still narrows server-returned results.
+      cubit.filter(cubit.state.query, InspectionStatus.confirmationScheduled);
+      expect(cubit.state.visible.map((p) => p.id), ['#19']);
+
+      // Immediate clear cancels debounce and fetches unfiltered list right away.
+      cubit.search('ar', '', immediate: true);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(api.recordedGets, hasLength(3));
+      expect(api.recordedGets.last.$2, isNull);
+
+      // Pending debounce timer is cancelled when cubit closes.
+      cubit.search('ar', 'after-close');
+      await cubit.close();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(api.recordedGets, hasLength(3));
     },
   );
 

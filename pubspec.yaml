@@ -72,6 +72,7 @@ dependencies:
   gms_check: ^1.0.4
   huawei_push: ^6.14.0+300
   webview_flutter: ^4.10.0
+  easy_debounce: ^2.0.3
 
 
 

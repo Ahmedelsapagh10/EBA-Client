@@ -195,12 +195,16 @@ class _MainScreenState extends State<MainScreen> {
                                               icon: const Icon(Icons.clear),
                                               onPressed: () {
                                                 _search.clear();
-                                                _cubit.filter('', state.status);
+                                                _cubit.search(
+                                                  _language!,
+                                                  '',
+                                                  immediate: true,
+                                                );
                                               },
                                             ),
                                     ),
                                     onChanged: (s) =>
-                                        _cubit.filter(s, state.status),
+                                        _cubit.search(_language!, s),
                                   ),
                                   ProjectStatusFilter(state: state),
                                   const SizedBox(height: 6),
@@ -212,7 +216,8 @@ class _MainScreenState extends State<MainScreen> {
                                     Padding(
                                       padding: const EdgeInsets.all(24),
                                       child: Text(
-                                        (portfolio.projects.isEmpty
+                                        (portfolio.projects.isEmpty &&
+                                                    state.query.trim().isEmpty
                                                 ? 'no_projects'
                                                 : 'inspection_no_projects')
                                             .tr(),

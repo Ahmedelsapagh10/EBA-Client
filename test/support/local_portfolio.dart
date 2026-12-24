@@ -17,11 +17,12 @@ class LocalPortfolio extends MainRepo {
 
   final orders = <InspectionProject>[];
   @override
-  Future<Portfolio> getProjects(String language) async => Portfolio(
-    name: clientName(language),
-    phone: clientPhone,
-    projects: [...orders, ...properties(language)],
-  );
+  Future<Portfolio> getProjects(String language, {String? search}) async =>
+      Portfolio(
+        name: clientName(language),
+        phone: clientPhone,
+        projects: [...orders, ...properties(language)],
+      );
   @override
   Future<Inspection> getInspection(String projectId, String language) async {
     if (orders.any((item) => item.id == projectId)) {

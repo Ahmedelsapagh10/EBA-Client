@@ -8,6 +8,8 @@ import 'package:eba_client/core/api/app_interceptors.dart';
 import 'package:eba_client/core/api/base_api_consumer.dart';
 import 'package:eba_client/core/api/end_points.dart';
 import 'package:eba_client/injector.dart' as injector;
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
 class DioConsumer implements BaseApiConsumer {
   final Dio client;
@@ -29,8 +31,45 @@ class DioConsumer implements BaseApiConsumer {
           status != null && status >= 200 && status < 300;
   }
 
+  static final _bearerPattern = RegExp(
+    r'Bearer\s+[^\s",}\]]+',
+    caseSensitive: false,
+  );
+  static final _sensitiveFieldPattern = RegExp(
+    r'("?(?:token|access_token|refresh_token|password|password_confirmation|authorization)"?\s*:\s*)("[^"]*"|[^,\}\]\n]+)',
+    caseSensitive: false,
+  );
+
+  static String sanitizeLogLine(Object object) {
+    final text = object.toString();
+    return text
+        .replaceAll(_bearerPattern, 'Bearer [REDACTED]')
+        .replaceAllMapped(_sensitiveFieldPattern, (m) {
+          final rawValue = m.group(2) ?? '';
+          final redacted = rawValue.startsWith('"')
+              ? '"[REDACTED]"'
+              : '[REDACTED]';
+          return '${m.group(1)}$redacted';
+        });
+  }
+
   void _addInterceptors() {
     client.interceptors.add(injector.serviceLocator<AppInterceptors>());
+    if (kDebugMode) {
+      client.interceptors.add(
+        PrettyDioLogger(
+          requestHeader: false,
+          requestBody: true,
+          responseBody: true,
+          responseHeader: false,
+          error: true,
+          compact: true,
+          maxWidth: 90,
+          enabled: kDebugMode,
+          logPrint: (object) => debugPrint(sanitizeLogLine(object)),
+        ),
+      );
+    }
   }
 
   @override
