@@ -104,46 +104,62 @@ class CustomPackage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (final extra in [false, true]) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Text(
-                      (extra ? 'extras' : 'inspection_services').tr(),
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: colors.textSecondary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  for (final service in state.catalog!.services.where(
-                    (s) => s.extra == extra,
-                  )) ...[
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      activeColor: colors.secondary,
-                      checkboxShape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      side: const BorderSide(
-                        color: Color(0xffc3cedd),
-                        width: 2,
-                      ),
-                      value: state.custom.contains(service.key),
-                      title: Text(
-                        service.key.tr(),
-                        style: const TextStyle(fontSize: 13.5),
-                      ),
-                      secondary: Text(
-                        '${service.riyals} ${'riyal'.tr()}',
-                        style: const TextStyle(
+                  if (state.catalog!.services
+                      .where((s) => s.extra == extra)
+                      .isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text(
+                        (extra ? 'extras' : 'inspection_services').tr(),
+                        style: TextStyle(
                           fontSize: 12.5,
+                          color: colors.textSecondary,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      onChanged: (_) => cubit.toggle(service.key),
                     ),
-                    Divider(height: 1, color: colors.borderColor),
+                    for (final service in state.catalog!.services.where(
+                      (s) => s.extra == extra,
+                    )) ...[
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        activeColor: colors.secondary,
+                        checkboxShape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        side: const BorderSide(
+                          color: Color(0xffc3cedd),
+                          width: 2,
+                        ),
+                        value: state.custom.contains(service.key),
+                        title: Text(
+                          service.localizedName(context.locale.languageCode) ??
+                              service.key.tr(),
+                          style: const TextStyle(fontSize: 13.5),
+                        ),
+                        subtitle: service.isVisual && state.visualLocked
+                            ? Text(
+                                'visual_required_note'.tr(),
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: colors.secondary,
+                                ),
+                              )
+                            : null,
+                        secondary: Text(
+                          '${service.riyals} ${'riyal'.tr()}',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        onChanged: service.isVisual && state.visualLocked
+                            ? null
+                            : (_) => cubit.toggle(service.key),
+                      ),
+                      Divider(height: 1, color: colors.borderColor),
+                    ],
                   ],
                 ],
                 const SizedBox(height: 10),

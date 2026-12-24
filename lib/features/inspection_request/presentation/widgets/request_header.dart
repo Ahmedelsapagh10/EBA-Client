@@ -10,12 +10,14 @@ class RequestHeader extends StatelessWidget {
     required this.step,
     required this.onBack,
     required this.showSteps,
+    this.steps = RequestStep.values,
     super.key,
   });
 
   final RequestStep step;
   final VoidCallback? onBack;
   final bool showSteps;
+  final List<RequestStep> steps;
 
   @override
   Widget build(BuildContext context) {
@@ -78,8 +80,16 @@ class RequestHeader extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final item in RequestStep.values)
-                  Expanded(child: _StepIndicator(item, step)),
+                for (final (index, item) in steps.indexed)
+                  Expanded(
+                    child: _StepIndicator(
+                      item,
+                      step,
+                      displayIndex: index,
+                      total: steps.length,
+                      currentIndex: steps.indexOf(step),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -89,16 +99,23 @@ class RequestHeader extends StatelessWidget {
 }
 
 class _StepIndicator extends StatelessWidget {
-  const _StepIndicator(this.step, this.current);
+  const _StepIndicator(
+    this.step,
+    this.current, {
+    required this.displayIndex,
+    required this.total,
+    required this.currentIndex,
+  });
 
   final RequestStep step, current;
+  final int displayIndex, total, currentIndex;
 
   @override
   Widget build(BuildContext context) {
     final colors = ThemeHelper.colorsOf(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final active = step == current;
-    final done = step.index < current.index;
+    final done = currentIndex > displayIndex;
     final inactive = dark ? colors.background : const Color(0xffeef1f6);
     final fill = done
         ? colors.secondary
@@ -127,8 +144,8 @@ class _StepIndicator extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  connector(step != RequestStep.package, done || active),
-                  connector(step != RequestStep.receipt, done),
+                  connector(displayIndex > 0, done || active),
+                  connector(displayIndex < total - 1, done),
                 ],
               ),
               Container(
@@ -147,7 +164,7 @@ class _StepIndicator extends StatelessWidget {
                 child: done
                     ? const Icon(Icons.check, size: 15, color: Colors.white)
                     : Text(
-                        '${step.index + 1}',
+                        '${displayIndex + 1}',
                         style: TextStyle(
                           color: active ? Colors.white : colors.textSecondary,
                           fontSize: 12,

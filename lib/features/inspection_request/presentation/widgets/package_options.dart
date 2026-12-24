@@ -37,8 +37,29 @@ class PackageOptions extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text('package_hint'.tr(), style: muted.copyWith(fontSize: 13.5)),
+          if (catalog.categories.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                spacing: 8,
+                children: [
+                  for (final category in catalog.categories)
+                    ChoiceChip(
+                      label: Text(
+                        category.localizedName(context.locale.languageCode),
+                      ),
+                      selected: state.selectedCategoryId == category.id,
+                      onSelected: (_) => context
+                          .read<RequestCubit>()
+                          .selectCategory(category.id),
+                    ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
-          for (final package in catalog.packages) ...[
+          for (final package in state.visiblePackages) ...[
             _PackageCard(
               package: package,
               selected: state.package == package.key,
@@ -70,6 +91,7 @@ class _PackageCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ThemeHelper.colorsOf(context);
+    final lang = context.locale.languageCode;
     final radius = BorderRadius.circular(16);
     final muted = TextStyle(
       color: colors.textSecondary,
@@ -77,6 +99,10 @@ class _PackageCard extends StatelessWidget {
       fontWeight: FontWeight.w400,
     );
     final accent = colors.secondary;
+    final title = package.localizedName(lang) ?? package.key.tr();
+    final description =
+        package.localizedDescription(lang) ?? '${package.key}_description'.tr();
+    final category = package.localizedCategory(lang);
     return Semantics(
       checked: selected,
       inMutuallyExclusiveGroup: true,
@@ -107,14 +133,41 @@ class _PackageCard extends StatelessWidget {
               children: [
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
                   children: [
                     Expanded(
-                      child: Text(
-                        package.key.tr(),
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (category != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.brandLight,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                category,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.primary49,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                     Container(
@@ -131,7 +184,7 @@ class _PackageCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text('${package.key}_description'.tr(), style: muted),
+                Text(description, style: muted),
                 const SizedBox(height: 6),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -186,6 +239,7 @@ class _ServiceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ThemeHelper.colorsOf(context);
+    final lang = context.locale.languageCode;
     return Row(
       spacing: 6,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,7 +251,7 @@ class _ServiceRow extends StatelessWidget {
         ),
         Expanded(
           child: Text(
-            service.key.tr(),
+            service.localizedName(lang) ?? service.key.tr(),
             style: TextStyle(
               fontSize: 12,
               color: included ? colors.textPrimary : const Color(0xffaab3c2),

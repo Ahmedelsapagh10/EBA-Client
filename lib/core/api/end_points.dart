@@ -14,7 +14,14 @@ enum EndPoints {
   inspection(method: 'POST', path: 'project/details'),
   reportArchive,
   shareLink,
-  catalog,
+  catalog(method: 'GET', path: 'packages'),
+  packageCategories(method: 'GET', path: 'package-category/list'),
+  services(method: 'GET', path: 'services'),
+  purposeExaminations(method: 'GET', path: 'purpose-examinations'),
+  countries(method: 'GET', path: 'countries'),
+  regions(method: 'GET', path: 'regions'),
+  cities(method: 'GET', path: 'cities'),
+  districts(method: 'GET', path: 'districts'),
   quote,
   submitOrder(method: 'POST', path: 'project/registration'),
   paymentStatus,
@@ -40,6 +47,14 @@ enum EndPoints {
   static const baseUrl = 'https://ebatest.dla.lat/api/end/user/mobile/';
 
   static String get projectsUrl => projects.url;
+  static String get packagesUrl => catalog.url;
+  static String get packageCategoriesUrl => packageCategories.url;
+  static String get servicesUrl => services.url;
+  static String get purposeExaminationsUrl => purposeExaminations.url;
+  static String get countriesUrl => countries.url;
+  static String get regionsUrl => regions.url;
+  static String get citiesUrl => cities.url;
+  static String get districtsUrl => districts.url;
   static String get forgotPasswordUrl => forgotPassword.url;
   static String get verifyRecoveryCodeUrl => verifyRecoveryCode.url;
   static String get resetPasswordUrl => resetPassword.url;

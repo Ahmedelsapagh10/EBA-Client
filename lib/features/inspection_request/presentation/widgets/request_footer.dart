@@ -7,7 +7,8 @@ import '../../../../core/utils/app_colors.dart';
 import '../../../../core/widgets/loading_shimmer.dart';
 import '../../cubit/request_cubit.dart';
 import '../../cubit/request_state.dart';
-import 'order_summary.dart' show formatOrderAmount;
+import '../screens/payment_webview_screen.dart';
+import 'order_summary.dart' show formatOrderAmount, orderPackageName;
 import 'order_form_style.dart' show requestTitleColor;
 
 class RequestFooter extends StatelessWidget {
@@ -17,35 +18,58 @@ class RequestFooter extends StatelessWidget {
 
   void _next(BuildContext context) {
     FocusScope.of(context).unfocus();
+    final lang = context.locale.languageCode;
     final purpose = state.value('purpose');
-    final package = state.package == 'custom'
-        ? 'custom_package'
-        : state.package;
+    final purposeLabel = state.isOtherPurpose
+        ? state.value('reason')
+        : state.value('purpose_label').isNotEmpty
+        ? state.value('purpose_label')
+        : purpose.isEmpty
+        ? ''
+        : purpose.tr();
     context.read<RequestCubit>().next(
-      context.locale.languageCode,
-      packageLabel: package.isEmpty ? '' : package.tr(),
-      purposeLabel: purpose == 'other'
-          ? state.value('reason')
-          : purpose.isEmpty
-          ? ''
-          : purpose.tr(),
+      lang,
+      packageLabel: orderPackageName(state, lang),
+      purposeLabel: purposeLabel,
     );
+  }
+
+  Future<void> _openCheckout(BuildContext context) async {
+    final quotation = state.quotation;
+    if (quotation == null || quotation.paymentLink.isEmpty) return;
+    final cubit = context.read<RequestCubit>();
+    final paid = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute<bool>(
+        builder: (_) =>
+            PaymentWebViewScreen(paymentLink: quotation.paymentLink),
+      ),
+    );
+    if (!context.mounted) return;
+    if (paid == true) {
+      cubit.completeWebPayment();
+    } else {
+      cubit.markWebPaymentIncomplete();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = ThemeHelper.colorsOf(context);
     final first = state.step == RequestStep.package;
+    final addons = state.step == RequestStep.addons;
     final payment = state.step == RequestStep.payment;
     final receipt = state.step == RequestStep.receipt;
+    final webCheckout =
+        payment && state.usesLocationLookups && state.quotation != null;
     final project = state.result?.project;
     final label = receipt
         ? 'open_project'.tr()
         : payment
-        ? (state.sadad
+        ? (state.sadad && !webCheckout
               ? 'create_sadad'.tr()
               : 'request_pay_amount'.tr(
-                  args: [formatOrderAmount(state.quote.total)],
+                  args: [formatOrderAmount(state.payableTotalHalalas)],
                 ))
         : 'request_next'.tr();
     final radius = BorderRadius.circular(12);
@@ -82,6 +106,8 @@ class RequestFooter extends StatelessWidget {
         ),
         onPressed: receipt
             ? () => Navigator.pop(context, project)
+            : webCheckout
+            ? () => _openCheckout(context)
             : () => _next(context),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -168,9 +194,11 @@ class RequestFooter extends StatelessWidget {
                           ? const SizedBox.shrink()
                           : _PackageTotal(
                               payment
+                                  ? state.payableTotalHalalas
+                                  : addons
                                   ? state.quote.total
                                   : state.quote.subtotal,
-                              taxIncluded: payment,
+                              taxIncluded: payment || addons,
                             ),
                     ),
                   if (first)

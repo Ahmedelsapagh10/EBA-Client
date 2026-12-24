@@ -8,6 +8,8 @@ import '../../cubit/request_state.dart';
 import 'order_choice.dart';
 import 'order_fields.dart';
 import 'order_form_style.dart';
+import 'order_summary.dart';
+import 'paginated_lookup_sheet.dart';
 
 class PropertyForm extends StatelessWidget {
   const PropertyForm({super.key});
@@ -17,8 +19,9 @@ class PropertyForm extends StatelessWidget {
     final cubit = context.read<RequestCubit>();
     final state = context.watch<RequestCubit>().state;
     final colors = ThemeHelper.colorsOf(context);
-    final package =
-        (state.package == 'custom' ? 'custom_package' : state.package).tr();
+    final lang = context.locale.languageCode;
+    final catalog = state.catalog!;
+    final package = orderPackageName(state, lang);
 
     Widget dropdown(String key, List<String> options) => Column(
       spacing: 6,
@@ -90,7 +93,82 @@ class PropertyForm extends StatelessWidget {
         ),
         for (final key in ['name', 'phone', 'email'])
           OrderField(key, key: ValueKey(key)),
-        dropdown('city', state.catalog!.cities),
+        if (state.usesLocationLookups) ...[
+          _LookupSelectorField(
+            key: const ValueKey('region_id'),
+            label: 'region'.tr(),
+            hint: 'request_choose_region'.tr(),
+            valueText: state.value('region_label'),
+            errorKey: state.errors['region_id'],
+            onTap: () async {
+              final picked = await showPaginatedLookupSheet(
+                context,
+                title: 'region'.tr(),
+                language: lang,
+                initialItems: catalog.regions,
+                initialHasMore: catalog.regionsHasMore,
+                selectedId: state.selectedRegionId,
+                loadPage: (page, query) =>
+                    cubit.fetchRegions(page: page, search: query),
+              );
+              if (picked != null && context.mounted) {
+                cubit.selectRegion(picked, lang);
+              }
+            },
+          ),
+          _LookupSelectorField(
+            key: const ValueKey('city_id'),
+            label: 'city'.tr(),
+            hint: state.selectedRegionId == null
+                ? 'select_region_first'.tr()
+                : 'request_choose_city'.tr(),
+            valueText: state.value('city'),
+            errorKey: state.errors['city_id'],
+            enabled: state.selectedRegionId != null,
+            onTap: () async {
+              final picked = await showPaginatedLookupSheet(
+                context,
+                title: 'city'.tr(),
+                language: lang,
+                selectedId: state.selectedCityId,
+                loadPage: (page, query) => cubit.fetchCities(
+                  page: page,
+                  search: query,
+                  language: lang,
+                ),
+              );
+              if (picked != null && context.mounted) {
+                cubit.selectCity(picked, lang);
+              }
+            },
+          ),
+          _LookupSelectorField(
+            key: const ValueKey('district_id'),
+            label: 'district'.tr(),
+            hint: state.selectedCityId == null
+                ? 'select_city_first'.tr()
+                : 'request_choose_district'.tr(),
+            valueText: state.value('district_label'),
+            errorKey: state.errors['district_id'],
+            enabled: state.selectedCityId != null,
+            onTap: () async {
+              final picked = await showPaginatedLookupSheet(
+                context,
+                title: 'district'.tr(),
+                language: lang,
+                selectedId: state.selectedDistrictId,
+                loadPage: (page, query) =>
+                    cubit.fetchDistricts(page: page, search: query),
+              );
+              if (picked != null && context.mounted) {
+                cubit.selectDistrict(picked, lang);
+              }
+            },
+          ),
+        ] else if (catalog.cities.isNotEmpty)
+          dropdown('city', catalog.cities)
+        else
+          const OrderField('city', key: ValueKey('city')),
         const OrderChoice('area', [
           'small',
           'large',
@@ -112,10 +190,92 @@ class PropertyForm extends StatelessWidget {
             onChanged: (b) => cubit.edit('confirmed', b == true ? 'yes' : 'no'),
           ),
         ],
-        dropdown('purpose', purposes),
+        if (catalog.purposes.isNotEmpty || state.usesLocationLookups)
+          _LookupSelectorField(
+            key: const ValueKey('purpose'),
+            label: 'purpose'.tr(),
+            hint: 'request_choose_purpose'.tr(),
+            valueText: state.value('purpose_label'),
+            errorKey: state.errors['purpose'],
+            onTap: () async {
+              final picked = await showPaginatedLookupSheet(
+                context,
+                title: 'purpose'.tr(),
+                language: lang,
+                initialItems: catalog.purposes,
+                initialHasMore: catalog.purposesHasMore,
+                selectedId: state.selectedPurposeId,
+                loadPage: (page, query) => cubit.fetchPurposeExaminations(
+                  page: page,
+                  search: query,
+                  language: lang,
+                ),
+              );
+              if (picked != null && context.mounted) {
+                cubit.selectPurpose(picked, lang);
+              }
+            },
+          )
+        else
+          dropdown('purpose', purposes),
         const OrderField('floors', key: ValueKey('floors')),
-        if (state.value('purpose') == 'other')
+        if (state.isOtherPurpose)
           const OrderField('reason', key: ValueKey('reason')),
+      ],
+    );
+  }
+}
+
+class _LookupSelectorField extends StatelessWidget {
+  const _LookupSelectorField({
+    required this.label,
+    required this.hint,
+    required this.valueText,
+    required this.errorKey,
+    required this.onTap,
+    this.enabled = true,
+    super.key,
+  });
+
+  final String label;
+  final String hint;
+  final String valueText;
+  final String? errorKey;
+  final VoidCallback onTap;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ThemeHelper.colorsOf(context);
+    final hasValue = valueText.trim().isNotEmpty;
+    return Column(
+      spacing: 6,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OrderLabel(label),
+        Opacity(
+          opacity: enabled ? 1 : 0.6,
+          child: InkWell(
+            onTap: enabled ? onTap : null,
+            borderRadius: BorderRadius.circular(12),
+            child: InputDecorator(
+              decoration: orderFieldDecoration(context, hint, errorKey)
+                  .copyWith(
+                    suffixIcon: const Icon(Icons.keyboard_arrow_down, size: 18),
+                  ),
+              isEmpty: !hasValue,
+              child: Text(
+                hasValue ? valueText : hint,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontSize: 14.5,
+                  color: hasValue ? colors.textPrimary : colors.textSecondary,
+                ),
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }

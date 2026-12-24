@@ -76,9 +76,11 @@ class PaymentForm extends StatelessWidget {
             children: [
               Text(
                 state.package == 'custom'
-                    ? orderPackageName(state)
+                    ? orderPackageName(state, context.locale.languageCode)
                     : 'request_package_title'.tr(
-                        args: [orderPackageName(state)],
+                        args: [
+                          orderPackageName(state, context.locale.languageCode),
+                        ],
                       ),
                 style: TextStyle(
                   color: requestTitleColor(context),
@@ -94,7 +96,8 @@ class PaymentForm extends StatelessWidget {
                     Icon(Icons.check, size: 14, color: colors.secondary),
                     Expanded(
                       child: Text(
-                        service.key.tr(),
+                        service.localizedName(context.locale.languageCode) ??
+                            service.key.tr(),
                         style: TextStyle(
                           color: colors.textSecondary,
                           fontSize: 12,

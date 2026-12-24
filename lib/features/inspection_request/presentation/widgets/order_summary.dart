@@ -10,8 +10,12 @@ final _priceFormat = NumberFormat('#,##0.##', 'en');
 String formatOrderAmount(int halalas) =>
     '${_priceFormat.format(halalas / 100)} ${'riyal'.tr()}';
 
-String orderPackageName(RequestState state) =>
-    (state.package == 'custom' ? 'custom_package' : state.package).tr();
+String orderPackageName(RequestState state, [String language = 'ar']) {
+  if (state.package == 'custom') return 'custom_package'.tr();
+  final bundleName = state.bundle?.localizedName(language);
+  if (bundleName != null && bundleName.isNotEmpty) return bundleName;
+  return state.package.isEmpty ? '' : state.package.tr();
+}
 
 class OrderSummaryCard extends StatelessWidget {
   const OrderSummaryCard({

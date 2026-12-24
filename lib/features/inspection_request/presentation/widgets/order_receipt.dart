@@ -130,15 +130,29 @@ class OrderReceipt extends StatelessWidget {
 
           OrderSummaryCard(
             rows: [
-              ('package'.tr(), orderPackageName(state)),
+              (
+                'package'.tr(),
+                orderPackageName(state, context.locale.languageCode),
+              ),
               ('city'.tr(), state.value('city')),
-              ('purpose'.tr(), state.value('purposeLabel')),
-              if (!paid) ('payment'.tr(), state.value('payment').tr()),
+              (
+                'purpose'.tr(),
+                state.value('purposeLabel').isNotEmpty
+                    ? state.value('purposeLabel')
+                    : state.isOtherPurpose
+                    ? state.value('reason')
+                    : state.value('purpose_label'),
+              ),
+              if (!paid && state.value('payment').isNotEmpty)
+                ('payment'.tr(), state.value('payment').tr()),
             ],
             total: result.accepted
                 ? (
                     (paid ? 'paid' : 'due').tr(),
-                    formatOrderAmount(state.quote.total),
+                    formatOrderAmount(
+                      result.quotation?.quotationCostHalalas ??
+                          state.quote.total,
+                    ),
                   )
                 : null,
           ),

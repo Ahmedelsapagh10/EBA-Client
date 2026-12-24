@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,11 +5,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../config/themes/theme_helper.dart';
 import '../../cubit/request_cubit.dart';
 import '../../cubit/request_state.dart';
+import '../widgets/addons_options.dart';
 import '../widgets/order_receipt.dart';
 import '../widgets/payment_form.dart';
 import '../widgets/property_form.dart';
 import '../widgets/package_options.dart';
+import '../widgets/package_options_empty.dart';
 import '../widgets/package_options_loading.dart';
+import '../widgets/quotation_payment_view.dart';
 import '../widgets/request_footer.dart';
 import '../widgets/request_header.dart';
 
@@ -50,11 +52,11 @@ class RequestScreen extends StatelessWidget {
                 children: [
                   RequestHeader(
                     step: state.step,
+                    steps: state.visibleSteps,
                     onBack: state.busy
                         ? null
                         : () => Navigator.pop(context, receipt),
                     showSteps:
-                        state.catalog != null &&
                         !receipt &&
                         MediaQuery.viewInsetsOf(context).bottom == 0,
                   ),
@@ -62,14 +64,7 @@ class RequestScreen extends StatelessWidget {
                     Expanded(
                       child: state.busy
                           ? const PackageOptionsLoading()
-                          : Center(
-                              child: TextButton(
-                                onPressed: cubit.load,
-                                child: Text(
-                                  '${'service_unavailable'.tr()} · ${'retry'.tr()}',
-                                ),
-                              ),
-                            ),
+                          : PackageOptionsEmpty(onRetry: cubit.load),
                     )
                   else ...[
                     Expanded(
@@ -84,7 +79,12 @@ class RequestScreen extends StatelessWidget {
                               child: switch (state.step) {
                                 RequestStep.package => const PackageOptions(),
                                 RequestStep.details => const PropertyForm(),
-                                RequestStep.payment => const PaymentForm(),
+                                RequestStep.addons => const AddonsOptions(),
+                                RequestStep.payment =>
+                                  state.usesLocationLookups &&
+                                          state.quotation != null
+                                      ? const QuotationPaymentView()
+                                      : const PaymentForm(),
                                 RequestStep.receipt => const OrderReceipt(),
                               },
                             ),

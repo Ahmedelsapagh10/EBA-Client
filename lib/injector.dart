@@ -53,7 +53,7 @@ void registerRepositories({
     () => projects ?? MainRepo(api: serviceLocator(), login: serviceLocator()),
   );
   serviceLocator.registerLazySingleton<RequestRepo>(
-    () => requests ?? RequestRepo(),
+    () => requests ?? RequestRepo(api: serviceLocator()),
   );
   serviceLocator.registerLazySingleton<NotificationsRepo>(
     () => notifications ?? NotificationsRepo(),
