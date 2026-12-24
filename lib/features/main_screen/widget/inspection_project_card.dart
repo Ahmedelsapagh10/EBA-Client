@@ -41,7 +41,7 @@ class InspectionProjectCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final fmt = DateFormat.yMMMd(context.locale.languageCode);
+    final fmt = DateFormat.yMMMd('en');
     final subtitle = [
       project.location,
       project.propertyType,

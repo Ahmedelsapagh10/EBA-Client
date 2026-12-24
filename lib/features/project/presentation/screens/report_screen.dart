@@ -82,9 +82,7 @@ class _ReportScreenState extends State<ReportScreen> {
       args: report.version == null ? null : [report.version!.version],
     );
     final colors = ThemeHelper.colorsOf(context);
-    final date = DateFormat.yMMMd(
-      context.locale.languageCode,
-    ).format(report.date);
+    final date = DateFormat.yMMMd('en').format(report.date);
     final project = report.project;
     return Scaffold(
       appBar: AppBar(

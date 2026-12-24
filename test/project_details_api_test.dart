@@ -10,9 +10,11 @@ import 'package:eba_client/features/project/cubit/notes_cubit.dart';
 import 'package:eba_client/features/project/cubit/project_cubit.dart';
 import 'package:eba_client/features/project/data/model/inspection.dart';
 import 'package:eba_client/features/project/presentation/screens/project_screen.dart';
+import 'package:eba_client/features/project/presentation/widgets/project_location.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -395,5 +397,148 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -400));
     await tester.pumpAndSettle();
     expect(find.text('eba EndUser'), findsOneWidget);
+  });
+
+  group('ProjectLocation (OpenStreetMap)', () {
+    test(
+      'parseProjectLatLng parses decimal and hemisphere coordinates safely',
+      () {
+        final standard = parseProjectLatLng('24.7136, 46.6753');
+        expect(standard?.latitude, closeTo(24.7136, 0.0001));
+        expect(standard?.longitude, closeTo(46.6753, 0.0001));
+
+        final dms = parseProjectLatLng('24.7136° N, 46.6753° E');
+        expect(dms?.latitude, closeTo(24.7136, 0.0001));
+        expect(dms?.longitude, closeTo(46.6753, 0.0001));
+
+        final southWest = parseProjectLatLng('33.8688° S, 151.2093° W');
+        expect(southWest?.latitude, closeTo(-33.8688, 0.0001));
+        expect(southWest?.longitude, closeTo(-151.2093, 0.0001));
+
+        expect(parseProjectLatLng(null), isNull);
+        expect(parseProjectLatLng(''), isNull);
+        expect(parseProjectLatLng('0, 0'), isNull);
+        expect(parseProjectLatLng('95.0, 46.0'), isNull);
+      },
+    );
+
+    testWidgets(
+      'renders OSM FlutterMap when coordinates exist and pending card when null',
+      (tester) async {
+        rootBundle.evict('assets/lang/ar.json');
+        await tester.pumpWidget(
+          EasyLocalization(
+            key: const ValueKey('osm-location-test'),
+            supportedLocales: const [Locale('ar'), Locale('en')],
+            path: 'assets/lang',
+            startLocale: const Locale('ar'),
+            saveLocale: false,
+            child: Builder(
+              builder: (context) => MaterialApp(
+                theme: AppTheme.lightTheme,
+                locale: context.locale,
+                supportedLocales: context.supportedLocales,
+                localizationsDelegates: context.localizationDelegates,
+                home: const Scaffold(
+                  body: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        ProjectLocation(
+                          coordinates: '24.7136, 46.6753',
+                          address: 'الروضة , الرياض',
+                        ),
+                        ProjectLocation(coordinates: null, address: 'الشفاء'),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(FlutterMap), findsOneWidget);
+        expect(find.text('24.71360, 46.67530'), findsOneWidget);
+        expect(find.text('© OpenStreetMap'), findsOneWidget);
+        expect(find.text('فتح في الخريطة'), findsOneWidget);
+        expect(find.text('الشفاء'), findsOneWidget);
+        expect(
+          find.text('سيتم تحديد الموقع على الخريطة عند تأكيد زيارة الفحص'),
+          findsOneWidget,
+        );
+      },
+    );
+  });
+
+  group('ProjectLocation (OpenStreetMap)', () {
+    test('parseProjectLatLng parses decimal and hemisphere coordinates safely', () {
+      final standard = parseProjectLatLng('24.7136, 46.6753');
+      expect(standard?.latitude, closeTo(24.7136, 0.0001));
+      expect(standard?.longitude, closeTo(46.6753, 0.0001));
+
+      final dms = parseProjectLatLng('24.7136° N, 46.6753° E');
+      expect(dms?.latitude, closeTo(24.7136, 0.0001));
+      expect(dms?.longitude, closeTo(46.6753, 0.0001));
+
+      final southWest = parseProjectLatLng('33.8688° S, 151.2093° W');
+      expect(southWest?.latitude, closeTo(-33.8688, 0.0001));
+      expect(southWest?.longitude, closeTo(-151.2093, 0.0001));
+
+      expect(parseProjectLatLng(null), isNull);
+      expect(parseProjectLatLng(''), isNull);
+      expect(parseProjectLatLng('0, 0'), isNull);
+      expect(parseProjectLatLng('95.0, 46.0'), isNull);
+    });
+
+    testWidgets('renders OSM FlutterMap when coordinates exist and pending card when null', (
+      tester,
+    ) async {
+      rootBundle.evict('assets/lang/ar.json');
+      await tester.pumpWidget(
+        EasyLocalization(
+          key: const ValueKey('osm-location-test'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          path: 'assets/lang',
+          startLocale: const Locale('ar'),
+          saveLocale: false,
+          child: Builder(
+            builder: (context) => MaterialApp(
+              theme: AppTheme.lightTheme,
+              locale: context.locale,
+              supportedLocales: context.supportedLocales,
+              localizationsDelegates: context.localizationDelegates,
+              home: const Scaffold(
+                body: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      ProjectLocation(
+                        coordinates: '24.7136, 46.6753',
+                        address: 'الروضة , الرياض',
+                      ),
+                      ProjectLocation(
+                        coordinates: null,
+                        address: 'الشفاء',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FlutterMap), findsOneWidget);
+      expect(find.text('24.71360, 46.67530'), findsOneWidget);
+      expect(find.text('© OpenStreetMap'), findsOneWidget);
+      expect(find.text('فتح في الخريطة'), findsOneWidget);
+      expect(find.text('الشفاء'), findsOneWidget);
+      expect(
+        find.text('سيتم تحديد الموقع على الخريطة عند تأكيد زيارة الفحص'),
+        findsOneWidget,
+      );
+    });
   });
 }

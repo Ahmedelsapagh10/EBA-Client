@@ -163,7 +163,7 @@ void showNote(BuildContext context, Observation note) {
   final project = context.read<ProjectCubit>();
   final notes = context.read<NotesCubit>();
   final p = project.project;
-  final fmt = DateFormat.yMMMd(context.locale.languageCode);
+  final fmt = DateFormat.yMMMd('en');
   showModalBottomSheet<void>(
     context: context,
     useSafeArea: true,

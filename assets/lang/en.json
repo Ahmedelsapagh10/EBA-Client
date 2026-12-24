@@ -132,6 +132,8 @@
   "requested_inspection_report_pending": "Available after the inspection visit is approved",
   "requested_confirmation_report_pending": "The follow-up visit has yet to take place",
   "requested_location_preview": "Illustrative location preview",
+  "open_in_maps": "Open in Maps",
+  "location_pending": "Map location will appear once the visit is scheduled",
   "project_details": "Property details",
   "scheduled_visit": "Inspection visit",
   "pending_visit": "The coordinator will confirm your address and visit time",

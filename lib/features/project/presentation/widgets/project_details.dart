@@ -16,7 +16,7 @@ class ProjectDetails extends StatelessWidget {
     final colors = ThemeHelper.colorsOf(context);
     final date = project.inspectionDate;
     final visitDate = date != null
-        ? DateFormat.yMMMd(context.locale.languageCode).format(date)
+        ? DateFormat.yMMMd('en').format(date)
         : project.inspectionDateLabel;
     final buildingsText = project.buildings?.isNotEmpty == true
         ? project.buildings!

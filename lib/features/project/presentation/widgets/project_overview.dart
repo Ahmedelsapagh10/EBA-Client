@@ -23,7 +23,7 @@ class ProjectOverview extends StatelessWidget {
   Widget build(BuildContext context) {
     final cubit = context.read<ProjectCubit>();
     final requested = project.status == InspectionStatus.requested;
-    final fmt = DateFormat.yMMMd(context.locale.languageCode);
+    final fmt = DateFormat.yMMMd('en');
     final visitDate = project.inspectionDate != null
         ? fmt.format(project.inspectionDate!)
         : project.inspectionDateLabel;
@@ -125,7 +125,10 @@ class ProjectOverview extends StatelessWidget {
         const ProjectSectionTitle('project_details', Icons.apartment_outlined),
         ProjectDetails(project: project, data: data),
         const ProjectSectionTitle('location', Icons.map_outlined),
-        ProjectLocation(coordinates: project.coordinates),
+        ProjectLocation(
+          coordinates: project.coordinates,
+          address: project.address ?? project.districtName,
+        ),
       ],
     );
   }

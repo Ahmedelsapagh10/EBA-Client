@@ -132,6 +132,8 @@
   "requested_inspection_report_pending": "يصدر بعد اعتماد زيارة الفحص",
   "requested_confirmation_report_pending": "لم تتم الزيارة التأكيدية بعد",
   "requested_location_preview": "رسم توضيحي للموقع",
+  "open_in_maps": "فتح في الخريطة",
+  "location_pending": "سيتم تحديد الموقع على الخريطة عند تأكيد زيارة الفحص",
   "project_details": "بيانات المشروع",
   "scheduled_visit": "زيارة الفحص",
   "pending_visit": "سيتواصل معك المنسق لتأكيد العنوان والموعد",
