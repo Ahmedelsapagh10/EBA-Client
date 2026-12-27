@@ -7,7 +7,7 @@ import 'app_colors_extension.dart';
 class LightTheme {
   LightTheme._();
 
-  static final ThemeData theme = ThemeData(
+  static ThemeData get theme => ThemeData(
     fontFamily: AppStrings.ibmPlexSansArabicFontFamily,
     dividerColor: Colors.transparent,
 

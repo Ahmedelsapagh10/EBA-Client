@@ -7,7 +7,7 @@ class DarkTheme {
   // Private constructor to prevent instantiation
   DarkTheme._();
 
-  static final ThemeData theme = ThemeData(
+  static ThemeData get theme => ThemeData(
     fontFamily: AppStrings.ibmPlexSansArabicFontFamily,
     dividerColor: Colors.transparent, // This removes the dividers
     useMaterial3: true,
