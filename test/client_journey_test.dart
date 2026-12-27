@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:eba_client/config/routes/app_routes.dart';
 import 'package:eba_client/config/themes/app_scroll_behavior.dart';
 import 'package:eba_client/config/themes/app_theme.dart';
+import 'package:eba_client/features/inspection_request/presentation/widgets/request_footer.dart';
 import 'package:eba_client/features/main_screen/widget/add_project_card.dart';
 import 'package:eba_client/features/main_screen/widget/inspection_project_card.dart';
 import 'package:eba_client/features/main_screen/widget/portfolio_header.dart';
@@ -194,8 +195,16 @@ void main() {
     await open(t, 'ar');
     await tap(t, find.byType(AddProjectCard));
     final next = find.text('التالي');
+    final previous = find.text('السابق');
+    final button = find.ancestor(of: next, matching: find.byType(FilledButton));
+    final footer = find.byType(RequestFooter);
+    Finder footerAmount(String amount) =>
+        find.descendant(of: footer, matching: find.text(amount));
+    final firstButtonBounds = t.getRect(button);
     expect(find.text('طلب فحص عقار'), findsOneWidget);
-    expect(t.getCenter(next).dx, lessThan(t.view.physicalSize.width / 2));
+    expect(find.text('اختر باقة لعرض الإجمالي'), findsOneWidget);
+    expect(previous, findsNothing);
+    expect(firstButtonBounds.width, t.getSize(footer).width - 28);
     expect(
       t.getTopLeft(find.text('3,000')).dy,
       greaterThan(t.getBottomLeft(find.text('الشاملة')).dy),
@@ -206,15 +215,47 @@ void main() {
     expect(find.text('اختر باقة أو خدمة واحدة على الأقل'), findsOneWidget);
     await tap(t, find.text('1,462'));
     expect(find.text('تقييم جودة الخرسانة'), findsOneWidget);
-    expect(find.text('الإجمالي 1,462 ريال'), findsOneWidget);
-    final buttonPosition = t.getCenter(next);
+    expect(footerAmount('1,462 ريال'), findsOneWidget);
+    expect(find.text('قبل الضريبة'), findsOneWidget);
     await tap(t, find.text('صمّم باقتك الخاصة'));
     await tap(t, find.text('تقييم جودة الخرسانة'));
-    expect(find.text('الإجمالي 360 ريال'), findsOneWidget);
-    expect(t.getCenter(next), buttonPosition);
-    await tap(t, next);
-    await tap(t, find.text('السابق'));
-    expect(find.text('الإجمالي 360 ريال'), findsOneWidget);
+    expect(footerAmount('360 ريال'), findsOneWidget);
+    expect(t.getRect(button), firstButtonBounds);
+
+    await t.tap(next);
+    await t.pump();
+    final detailsTitle = find.text('أكمل معلوماتك');
+    final enteringTitleY = t.getTopLeft(detailsTitle).dy;
+    await t.pumpAndSettle();
+    expect(enteringTitleY, greaterThan(t.getTopLeft(detailsTitle).dy));
+    expect(t.getRect(button).width, firstButtonBounds.width);
+    expect(t.getRect(button).bottom, lessThan(firstButtonBounds.bottom));
+    expect(t.getTopLeft(previous).dy, greaterThan(t.getRect(button).bottom));
+    await tap(t, previous);
+    expect(footerAmount('360 ريال'), findsOneWidget);
+    expect(previous, findsNothing);
+    expect(t.getRect(button), firstButtonBounds);
+
+    t.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await t.pump();
+    await t.tap(next);
+    await t.pump();
+    final reducedMotionTitleY = t.getTopLeft(detailsTitle).dy;
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(detailsTitle).dy, reducedMotionTitleY);
+
+    t.view.viewInsets = const FakeViewPadding(bottom: 320);
+    addTearDown(t.view.resetViewInsets);
+    await t.pumpAndSettle();
+    expect(footerAmount('360 ريال'), findsNothing);
+    expect(next.hitTestable(), findsOneWidget);
+    expect(previous.hitTestable(), findsOneWidget);
+    t.view.resetViewInsets();
+    await t.pumpAndSettle();
+    await tap(t, previous);
+
     await tap(t, find.byIcon(Icons.close));
     expect(find.byType(AddProjectCard), findsOneWidget);
     expect(t.takeException(), isNull);
@@ -493,7 +534,13 @@ void main() {
       findsOneWidget,
     );
     await tap(t, find.text('مدى / البطاقة الائتمانية / Apple Pay'));
-    final pay = find.text('ادفع 3,881.25 ريال');
+    final pay = find.text('ادفع الآن');
+    final footer = find.byType(RequestFooter);
+    expect(
+      find.descendant(of: footer, matching: find.text('3,881.25 ريال')),
+      findsOneWidget,
+    );
+    expect(find.text('المبلغ المستحق'), findsOneWidget);
     expect(pay.hitTestable(), findsOneWidget);
     await tap(t, pay);
     await t.pump(const Duration(seconds: 1));
