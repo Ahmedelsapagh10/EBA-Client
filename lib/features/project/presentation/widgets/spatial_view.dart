@@ -164,11 +164,13 @@ class SpatialView extends StatelessWidget {
         ),
         ListTile(
           title: Text('${room?.name ?? 'notes'.tr()} · ${visible.length}'),
-          trailing: TextButton(
-            onPressed: () =>
-                cubit.tab(tour ? ProjectTab.plan : ProjectTab.tour),
-            child: Text((tour ? 'show_plan' : 'show_tour').tr()),
-          ),
+          trailing: (tour ? state.canOpenPlan : state.canOpenTour)
+              ? TextButton(
+                  onPressed: () =>
+                      cubit.tab(tour ? ProjectTab.plan : ProjectTab.tour),
+                  child: Text((tour ? 'show_plan' : 'show_tour').tr()),
+                )
+              : null,
         ),
         if (visible.isEmpty)
           Center(

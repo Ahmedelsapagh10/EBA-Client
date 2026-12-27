@@ -87,41 +87,31 @@ class ProjectOverview extends StatelessWidget {
             'requested_confirmation_report_pending',
           ),
         ]) ...[
-          ProjectStatusCard(
-            icon: Icons.description_outlined,
-            title: version == null
-                ? label.tr()
-                : type.label.tr(args: [version.version]),
-            description: version == null
-                ? pending.tr()
-                : [
-                    version.formattedDate(fmt),
-                    if (version.pages != null)
-                      'pages_count'.tr(args: ['${version.pages}']),
-                  ].where((part) => part.isNotEmpty).join(' · '),
-            action: version == null
-                ? null
-                : ProjectArchiveButton(
-                    type: type,
-                    reportUrl: version.reportUrl,
-                  ),
+          ProjectReportCard(
+            type: type,
+            title: label.tr(),
+            pendingDescription: pending.tr(),
+            projectId: project.id,
+            version: version,
           ),
           if (type == ReportType.inspection) const SizedBox(height: 10),
         ],
-        if (data.notes.isNotEmpty) ...[
+        if (data.hasTour || data.hasFloorPlan) ...[
           const SizedBox(height: 16),
           Row(
             spacing: 10,
             children: [
-              for (final (tab, icon) in [
-                (ProjectTab.tour, Icons.language),
-                (ProjectTab.plan, Icons.dashboard_outlined),
+              for (final (tab, icon, label) in [
+                if (data.hasTour)
+                  (ProjectTab.tour, Icons.vrpano_outlined, 'start_tour'),
+                if (data.hasFloorPlan)
+                  (ProjectTab.plan, Icons.dashboard_outlined, 'plan'),
               ])
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => cubit.tab(tab),
                     icon: Icon(icon, size: 18),
-                    label: Text(tab.name.tr()),
+                    label: Text(label.tr()),
                   ),
                 ),
             ],

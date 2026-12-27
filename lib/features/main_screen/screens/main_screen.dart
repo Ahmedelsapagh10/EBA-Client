@@ -7,13 +7,14 @@ import '../../../config/routes/app_routes.dart';
 import '../../../core/utils/app_colors.dart';
 import '../../../core/widgets/action_confirmation_sheet.dart';
 import '../../../core/widgets/loading_shimmer.dart';
+import '../../../core/widgets/request_content_state.dart';
 import '../cubit/main_cubit.dart';
 import '../data/model/inspection_project.dart';
 import '../widget/add_project_card.dart';
-import '../widget/inspection_project_card.dart';
 import '../widget/portfolio_header.dart';
 import '../widget/portfolio_loading.dart';
 import '../widget/project_stage_filter.dart';
+import '../widget/project_list.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -23,9 +24,17 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   final _search = TextEditingController();
+  final _scroll = ScrollController();
   String? _language;
   bool _pullingToRefresh = false;
   MainCubit get _cubit => context.read<MainCubit>();
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_loadNextPageIfNearEnd);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -38,8 +47,21 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   void dispose() {
+    _scroll.dispose();
     _search.dispose();
     super.dispose();
+  }
+
+  void _loadNextPageIfNearEnd() {
+    if (!mounted || !_scroll.hasClients || _language == null) return;
+    final state = _cubit.state;
+    if (state is MainLoaded &&
+        state.portfolio?.nextPage != null &&
+        state.pageStatus == ProjectsPageStatus.idle &&
+        _scroll.position.hasContentDimensions &&
+        _scroll.position.extentAfter <= 240) {
+      _cubit.loadMore(_language!);
+    }
   }
 
   Future<void> _new(Portfolio portfolio) async {
@@ -138,16 +160,28 @@ class _MainScreenState extends State<MainScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: BlocConsumer<MainCubit, MainState>(
-              listener: (context, state) {},
+              listener: (context, state) {
+                if (state is MainLoaded &&
+                    state.portfolio?.nextPage != null &&
+                    state.pageStatus == ProjectsPageStatus.idle) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    _loadNextPageIfNearEnd();
+                  });
+                }
+              },
               builder: (context, state) {
                 final portfolio = state.portfolio;
                 final projects = state.visible;
+                final useResultCount =
+                    !state.hasLocalFilters &&
+                    (state.serverFiltered || !state.hasActiveFilters);
                 return Stack(
                   children: [
                     RefreshIndicator.noSpinner(
                       onRefresh: () => _cubit.load(_language!),
                       onStatusChange: _refreshStatusChanged,
                       child: CustomScrollView(
+                        controller: _scroll,
                         physics: const AlwaysScrollableScrollPhysics(),
                         keyboardDismissBehavior:
                             ScrollViewKeyboardDismissBehavior.onDrag,
@@ -167,14 +201,19 @@ class _MainScreenState extends State<MainScreen> {
                           if (state is MainLoading && portfolio == null)
                             const SliverToBoxAdapter(child: PortfolioLoading()),
                           if (state is MainError)
-                            SliverToBoxAdapter(
-                              child: TextButton(
-                                onPressed: () => _cubit.load(_language!),
-                                child: Text(
-                                  '${'service_unavailable'.tr()} · ${'retry'.tr()}',
+                            if (portfolio == null)
+                              SliverFillRemaining(
+                                hasScrollBody: false,
+                                child: RequestContentState.error(
+                                  onRetry: () => _cubit.load(_language!),
+                                ),
+                              )
+                            else
+                              SliverToBoxAdapter(
+                                child: RequestContentState.error(
+                                  onRetry: () => _cubit.load(_language!),
                                 ),
                               ),
-                            ),
                           if (portfolio != null) ...[
                             SliverPadding(
                               padding: const EdgeInsets.fromLTRB(
@@ -210,39 +249,21 @@ class _MainScreenState extends State<MainScreen> {
                                   ProjectStageFilter(state: state),
                                   const SizedBox(height: 6),
                                   AddProjectCard(
-                                    projectCount: projects.length,
+                                    projectCount: useResultCount
+                                        ? portfolio.resultCount ??
+                                              projects.length
+                                        : projects.length,
                                     onTap: () => _new(portfolio),
                                   ),
-                                  if (projects.isEmpty)
-                                    Padding(
-                                      padding: const EdgeInsets.all(24),
-                                      child: Text(
-                                        (portfolio.projects.isEmpty &&
-                                                    !state.hasActiveFilters
-                                                ? 'no_projects'
-                                                : 'inspection_no_projects')
-                                            .tr(),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
                                 ],
                               ),
                             ),
-                            SliverList.builder(
-                              itemCount: projects.length,
-                              itemBuilder: (_, i) => Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  16,
-                                  0,
-                                  16,
-                                  16,
-                                ),
-                                child: InspectionProjectCard(
-                                  key: ValueKey(projects[i].id),
-                                  project: projects[i],
-                                  onOpen: () => _open(projects[i]),
-                                ),
-                              ),
+                            ProjectList(
+                              projects: projects,
+                              state: state,
+                              onOpen: _open,
+                              onRetry: () => _cubit.loadMore(_language!),
+                              onRefresh: () => _cubit.load(_language!),
                             ),
                           ],
                         ],

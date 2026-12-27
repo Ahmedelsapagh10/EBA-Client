@@ -1,14 +1,19 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/error/exceptions.dart';
+import '../../main_screen/data/main_repo.dart';
+import '../../main_screen/data/model/inspection_project.dart';
 import '../data/model/client_notification.dart';
 import '../data/notifications_repo.dart';
 import 'notifications_state.dart';
 
 class NotificationsCubit extends Cubit<NotificationsState> {
-  NotificationsCubit(this._repo) : super(const NotificationsInitial());
+  NotificationsCubit(this._repo, [this._projects])
+    : super(const NotificationsInitial());
 
   final NotificationsRepo _repo;
+  final MainRepo? _projects;
   int _generation = 0;
+  int _navigationGeneration = 0;
   final Set<String> _updatingIds = {};
   bool _markingAll = false;
 
@@ -73,18 +78,17 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     }
   }
 
-  Future<void> openNotification(ClientNotification target) async {
+  Future<void> openNotification(
+    ClientNotification target, {
+    Portfolio? portfolio,
+    String? language,
+  }) async {
+    if (_updatingIds.contains(target.id)) return;
+    final navigation = ++_navigationGeneration;
     if (target.isRead) {
-      emit(
-        NotificationNavigate(
-          notification: target,
-          items: state.items,
-          filter: state.filter,
-        ),
-      );
+      await _navigate(target, portfolio, language, navigation);
       return;
     }
-    if (_updatingIds.contains(target.id)) return;
     _updatingIds.add(target.id);
     final readTarget = target.copyWith(isRead: true);
     final updated = [
@@ -94,14 +98,6 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     emit(NotificationsLoaded(items: updated, filter: state.filter));
     try {
       await _repo.setReadStatus(target.id, isRead: true);
-      if (isClosed) return;
-      emit(
-        NotificationNavigate(
-          notification: readTarget,
-          items: state.items,
-          filter: state.filter,
-        ),
-      );
     } on ServerException {
       if (isClosed) return;
       final rolledBack = [
@@ -112,9 +108,51 @@ class NotificationsCubit extends Cubit<NotificationsState> {
             item,
       ];
       emit(NotificationsError(items: rolledBack, filter: state.filter));
+      return;
     } finally {
       _updatingIds.remove(target.id);
     }
+    await _navigate(readTarget, portfolio, language, navigation);
+  }
+
+  Future<void> _navigate(
+    ClientNotification notification,
+    Portfolio? portfolio,
+    String? language,
+    int navigation,
+  ) async {
+    if (isClosed || navigation != _navigationGeneration) return;
+
+    final reference = notification.projectId;
+    final repo = _projects;
+    InspectionProject? project;
+    if (reference != null) {
+      project = portfolio?.projectByReference(reference);
+      if (project == null &&
+          language != null &&
+          repo != null &&
+          repo.supportsServerSearch) {
+        try {
+          project = await repo.findProject(
+            language,
+            reference,
+            isCurrent: () => !isClosed && navigation == _navigationGeneration,
+          );
+        } on ServerException {
+          // Keep the read status and let the screen show the unavailable target.
+        }
+      }
+    }
+    if (isClosed || navigation != _navigationGeneration) return;
+
+    emit(
+      NotificationNavigate(
+        notification: notification,
+        project: project,
+        items: state.items,
+        filter: state.filter,
+      ),
+    );
   }
 
   Future<void> markAllAsRead() async {

@@ -12,6 +12,11 @@ enum EndPoints {
   setNotificationRead(method: 'POST', path: 'notification/update-is-read'),
   markAllNotificationsRead,
   inspection(method: 'POST', path: 'project/details'),
+  projectSpaces(method: 'GET', path: 'project-spaces'),
+  createPartialInspectionReport(
+    method: 'POST',
+    path: 'create-partial-inspection-report-for-project/:project_uuid',
+  ),
   reportArchive,
   shareLink,
   catalog(method: 'GET', path: 'packages'),
@@ -47,6 +52,12 @@ enum EndPoints {
   static const baseUrl = 'https://ebatest.dla.lat/api/end/user/mobile/';
 
   static String get projectsUrl => projects.url;
+  static String get projectSpacesUrl => projectSpaces.url;
+  static String createPartialInspectionReportUrl(String projectUuid) =>
+      createPartialInspectionReport.url.replaceFirst(
+        ':project_uuid',
+        Uri.encodeComponent(projectUuid),
+      );
   static String get packagesUrl => catalog.url;
   static String get packageCategoriesUrl => packageCategories.url;
   static String get servicesUrl => services.url;

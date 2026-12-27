@@ -1,3 +1,7 @@
+import 'package:eba_client/core/error/exceptions.dart';
+import 'package:eba_client/core/widgets/request_content_state.dart';
+import 'package:eba_client/features/main_screen/data/main_repo.dart';
+import 'package:eba_client/features/main_screen/data/model/inspection_project.dart';
 import 'package:flutter/services.dart' show rootBundle, SystemChannels;
 import 'package:eba_client/features/login/data/login_repo.dart';
 import 'package:eba_client/features/login/presentation/screens/login_screen.dart';
@@ -32,12 +36,13 @@ void main() {
     WidgetTester tester,
     String lang, {
     bool signedIn = true,
+    LocalPortfolio? projects,
   }) async {
     tester.view.physicalSize = const Size(375, 812);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final portfolio = LocalPortfolio();
+    final portfolio = projects ?? LocalPortfolio();
     await setupDependencies();
     final login = InternalLogin();
     if (signedIn) {
@@ -90,6 +95,24 @@ void main() {
     await t.tap(finder);
     await t.pumpAndSettle();
   }
+
+  testWidgets('portfolio retries a failed and then empty response', (t) async {
+    final projects = _RecoveringPortfolio();
+    await open(t, 'ar', projects: projects);
+    final state = find.byType(RequestContentState);
+    final retry = find.descendant(
+      of: state,
+      matching: find.bySubtype<FilledButton>(),
+    );
+
+    expect(t.widget<RequestContentState>(state).isEmpty, isFalse);
+    await tap(t, retry);
+    expect(t.widget<RequestContentState>(state).isEmpty, isTrue);
+    await tap(t, retry);
+    expect(state, findsNothing);
+    expect(find.byType(InspectionProjectCard), findsWidgets);
+    expect(projects.calls, 3);
+  });
 
   testWidgets(
     'refresh and scrolling keep the portfolio header at the top',
@@ -330,11 +353,11 @@ void main() {
     },
   );
   testWidgets(
-    'selection is scoped to the project and quick preview is preserved',
+    'selection is scoped to the project and project card matches HTML without info button',
     (t) async {
       await open(t, 'ar');
-      await tap(t, find.byTooltip('ملخص المشروع').first);
-      await tap(t, find.text('عرض المشروع'));
+      expect(find.byIcon(Icons.info_outline), findsNothing);
+      await tap(t, find.byType(InspectionProjectCard).first);
       await tap(t, find.byIcon(Icons.format_list_bulleted).last);
       await tap(t, find.text('تحديد الكل'));
       expect(find.text('تم تحديد 38'), findsOneWidget);
@@ -436,7 +459,8 @@ void main() {
   testWidgets(
     'Arabic project to finding, tour, plan, selected report and matrix',
     (t) async {
-      await open(t, 'ar');
+      final projects = _PendingReportPortfolio();
+      await open(t, 'ar', projects: projects);
       expect(find.text('109'), findsOneWidget);
       await tap(t, find.byType(InspectionProjectCard).first);
       await tap(t, find.byIcon(Icons.format_list_bulleted).last);
@@ -446,6 +470,10 @@ void main() {
       await tap(t, find.text('N-020').last);
       await tap(t, find.text('إضافة للتقرير'));
       await tap(t, find.text('عرض في الجولة'));
+      await tap(t, find.text('تقرير مفصّل'));
+      expect(projects.submissions, hasLength(1));
+      expect(projects.submissions.single, hasLength(1));
+      expect(projects.detailChecks, 1);
       final panorama = find.byType(RoomScene).first;
       expect(t.widget<RoomScene>(panorama).focus!.code, 'N-020');
       await t.drag(panorama, const Offset(-180, 0));
@@ -458,13 +486,10 @@ void main() {
       await tap(t, find.byIcon(Icons.dashboard_outlined).last);
       expect(t.widget<FloorPlan>(find.byType(FloorPlan)).focus!.code, 'N-020');
       await tap(t, find.byTooltip('تكبير'));
-      await tap(t, find.text('تقرير مفصّل'));
-      expect(find.text('معاينة التقرير'), findsOneWidget);
-      await t.scrollUntilVisible(find.byType(FloorPlan), 200);
-      expect(find.byType(FloorPlan), findsOneWidget);
-      await tap(t, find.byType(BackButton));
-      await t.pumpAndSettle();
       await tap(t, find.byIcon(Icons.format_list_bulleted).last);
+      await tap(t, find.text('تقرير مفصّل'));
+      expect(projects.submissions, hasLength(1));
+      expect(projects.detailChecks, 2);
       await tap(t, find.text('مصفوفة'));
       expect(find.byType(DataTable), findsOneWidget);
       final table = t.widget<DataTable>(find.byType(DataTable));
@@ -613,4 +638,42 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+}
+
+class _RecoveringPortfolio extends LocalPortfolio {
+  int calls = 0;
+
+  @override
+  Future<Portfolio> getProjects(String language, {String? search}) async {
+    calls++;
+    if (calls == 1) throw const ServerException();
+    if (calls == 2) {
+      return const Portfolio(name: 'Client', phone: '', projects: []);
+    }
+    return super.getProjects(language, search: search);
+  }
+}
+
+class _PendingReportPortfolio extends LocalPortfolio {
+  final submissions = <Set<int>>[];
+  int detailChecks = 0;
+
+  @override
+  Future<PartialReportResponse> createPartialInspectionReport(
+    String projectUuid,
+    Set<int> ticketIds, {
+    String language = 'ar',
+  }) async {
+    submissions.add(ticketIds);
+    return const PartialReportResponse();
+  }
+
+  @override
+  Future<List<Uri>> getPartialInspectionReportUrls(
+    String projectUuid,
+    String language,
+  ) async {
+    detailChecks++;
+    return const [];
+  }
 }

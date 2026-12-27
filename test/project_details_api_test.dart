@@ -1,15 +1,21 @@
 import 'package:dio/dio.dart';
-import 'package:easy_localization/easy_localization.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:eba_client/config/themes/app_theme.dart';
 import 'package:eba_client/core/api/base_api_consumer.dart';
 import 'package:eba_client/core/api/end_points.dart';
 import 'package:eba_client/core/error/exceptions.dart';
+import 'package:eba_client/core/widgets/custom_button.dart';
 import 'package:eba_client/features/main_screen/data/main_repo.dart';
 import 'package:eba_client/features/main_screen/data/model/inspection_project.dart';
 import 'package:eba_client/features/project/cubit/notes_cubit.dart';
 import 'package:eba_client/features/project/cubit/project_cubit.dart';
 import 'package:eba_client/features/project/data/model/inspection.dart';
+import 'package:eba_client/features/project/presentation/screens/pdf_report_viewer_screen.dart';
 import 'package:eba_client/features/project/presentation/screens/project_screen.dart';
+import 'package:eba_client/features/project/presentation/screens/report_screen.dart';
+import 'package:eba_client/features/project/presentation/widgets/partial_report_button.dart';
+import 'package:eba_client/features/project/presentation/widgets/project_archive_button.dart';
+import 'package:eba_client/features/project/presentation/widgets/project_cover.dart';
 import 'package:eba_client/features/project/presentation/widgets/project_location.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -42,7 +48,12 @@ class _FakeApi implements BaseApiConsumer {
     String path, {
     Map<String, dynamic>? queryParameters,
     Options? options,
-  }) => throw UnimplementedError();
+  }) async => {
+    'data': const <dynamic>[],
+    'meta': {'current_page': 1, 'last_page': 1},
+    'success': true,
+    'code': 200,
+  };
 
   @override
   Future<dynamic> put(
@@ -288,6 +299,62 @@ void main() {
     await EasyLocalization.ensureInitialized();
   });
 
+  test(
+    'creates a partial report and reads the requested PDF from details',
+    () async {
+      final api = _FakeApi({'success': true});
+      final repo = MainRepo(api: api);
+      await repo.createPartialInspectionReport('project-uuid', {27, 33334});
+      expect(
+        api.lastPostPath,
+        '${EndPoints.baseUrl}create-partial-inspection-report-for-project/project-uuid',
+      );
+      expect(api.lastPostBody, {
+        'ticket_ids': [27, 33334],
+      });
+
+      api.response = {
+        'data': {
+          'technical_notes_details': {
+            'partial_eba_report_url': {
+              'pdf_ar': null,
+              'pdf_en': 'https://example.org/report-en.pdf',
+            },
+          },
+        },
+        'success': true,
+      };
+      final en = Uri.parse('https://example.org/report-en.pdf');
+      final ar = Uri.parse('https://example.org/report-ar.pdf');
+      expect(await repo.getPartialInspectionReportUrls('project-uuid', 'ar'), [
+        en,
+      ]);
+
+      final pdfs = <String, String>{
+        'pdf_ar': ar.toString(),
+        'pdf_en': en.toString(),
+      };
+      api.response = {
+        'data': {'partial_eba_report_url': pdfs},
+      };
+      expect(await repo.getPartialInspectionReportUrls('project-uuid', 'ar'), [
+        ar,
+        en,
+      ]);
+      expect(await repo.getPartialInspectionReportUrls('project-uuid', 'en'), [
+        en,
+        ar,
+      ]);
+
+      pdfs['pdf_en'] = 'invalid-url';
+      expect(await repo.getPartialInspectionReportUrls('project-uuid', 'en'), [
+        ar,
+      ]);
+      expect(api.lastPostPath, EndPoints.inspection.url);
+      expect(api.lastPostBody, {'project_uuid': 'project-uuid'});
+    },
+  );
+
   group('MainRepo.getInspection (POST project/details)', () {
     test(
       'posts project_uuid and parses nullable pending project details',
@@ -413,6 +480,78 @@ void main() {
     });
   });
 
+  testWidgets('overview cover fills its width and gives the name its own row', (
+    tester,
+  ) async {
+    const project = InspectionProject(
+      id: '#83',
+      name: 'Project for test. Yehiaa 23/12',
+      location: 'مصر',
+      propertyType: '',
+      package: 'المتقدمة',
+      status: InspectionStatus.inspectionApproved,
+      image: 'assets/images/hittin_villa.jpg',
+    );
+    rootBundle.evict('assets/lang/ar.json');
+    await tester.pumpWidget(
+      EasyLocalization(
+        supportedLocales: const [Locale('ar')],
+        startLocale: const Locale('ar'),
+        saveLocale: false,
+        path: 'assets/lang',
+        child: Builder(
+          builder: (context) => MaterialApp(
+            theme: AppTheme.darkTheme,
+            locale: context.locale,
+            supportedLocales: context.supportedLocales,
+            localizationsDelegates: context.localizationDelegates,
+            home: Scaffold(
+              body: MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: const TextScaler.linear(1.3)),
+                child: const Center(
+                  child: SizedBox(
+                    width: 292,
+                    child: ProjectOverviewCover(project: project),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final cover = find.byType(ProjectOverviewCover);
+    final photo = find.descendant(of: cover, matching: find.byType(Image));
+    final name = find.text(project.name);
+    final package = find.text('باقة المتقدمة');
+    final location = find.text('مصر');
+    expect(tester.widget<Image>(photo).fit, BoxFit.cover);
+    expect(tester.getSize(photo).width, tester.getSize(cover).width);
+    expect(tester.widget<Text>(name).textDirection, TextDirection.ltr);
+    expect(tester.widget<Text>(name).maxLines, 2);
+    expect(
+      tester.getTopLeft(name).dy,
+      greaterThan(tester.getBottomLeft(photo).dy),
+    );
+    expect(
+      tester.getCenter(location).dy,
+      closeTo(tester.getCenter(package).dy, 1),
+    );
+    expect(
+      tester.getCenter(location).dx,
+      greaterThan(tester.getCenter(package).dx),
+    );
+    expect(
+      tester.getTopLeft(package).dy,
+      greaterThan(tester.getBottomLeft(name).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('ProjectScreen displays live project/details overview fields', (
     tester,
   ) async {
@@ -512,11 +651,16 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, -500));
       await tester.pumpAndSettle();
       expect(find.text('نسب المعالجة التأكيدية'), findsOneWidget);
-      expect(find.text('التوزيع حسب التخصص'), findsOneWidget);
+      expect(find.text('توزيع الملاحظات'), findsOneWidget);
+      expect(find.text('حسب التخصص'), findsOneWidget);
+      expect(find.text('حسب الأدوار'), findsOneWidget);
       expect(find.text('الملاحظات الإنشائية'), findsOneWidget);
-      expect(find.text('التوزيع حسب الأدوار والفراغات'), findsOneWidget);
+
+      await tester.tap(find.text('حسب الأدوار'));
+      await tester.pumpAndSettle();
       expect(find.text('Building 1 · Ground Floor'), findsOneWidget);
-      expect(find.text("Women's Majlis 1 (3)"), findsOneWidget);
+      expect(find.text("Women's Majlis 1"), findsOneWidget);
+      expect(find.text('3'), findsAtLeastNWidgets(1));
     },
   );
 
@@ -662,5 +806,279 @@ void main() {
         );
       },
     );
+
+    test(
+      'createPartialInspectionReport parses async generating message and nullable files lists',
+      () async {
+        const expectedMessage =
+            'Your report is being generated. Please wait a few moments. You will be notified once it is ready.';
+        final api = _FakeApi({
+          'message': expectedMessage,
+          'files': {
+            'ar': [null, null],
+            'en': [null, null],
+          },
+          'success': true,
+          'code': 200,
+        });
+        final repo = MainRepo(api: api);
+
+        final generating = await repo.createPartialInspectionReport(
+          'project-uuid',
+          {101, 102},
+          language: 'ar',
+        );
+        expect(generating.message, expectedMessage);
+        expect(generating.hasFilesField, isTrue);
+        expect(generating.urls, isEmpty);
+
+        api.response = {
+          'message': 'Ready',
+          'files': {
+            'ar': [null, 'https://example.org/partial-ar.pdf'],
+            'en': ['https://example.org/partial-en.pdf'],
+          },
+          'success': true,
+          'code': 200,
+        };
+        final readyAr = await repo.createPartialInspectionReport(
+          'project-uuid',
+          {101},
+          language: 'ar',
+        );
+        expect(readyAr.urls, [
+          Uri.parse('https://example.org/partial-ar.pdf'),
+          Uri.parse('https://example.org/partial-en.pdf'),
+        ]);
+      },
+    );
+
+    testWidgets(
+      'PartialReportButton shows backend generating message to the user',
+      (tester) async {
+        const expectedMessage =
+            'Your report is being generated. Please wait a few moments. You will be notified once it is ready.';
+        final api = _PartialReportWidgetApi(expectedMessage);
+        final repo = MainRepo(api: api);
+        final project = InspectionProject.fromJson({
+          'id': 83,
+          'uuid': 'project-uuid-83',
+          'project_name': 'Test Project',
+          'address': 'الرياض',
+        });
+        final projectCubit = ProjectCubit(repo, project);
+        final notesCubit = NotesCubit();
+        addTearDown(() async {
+          await projectCubit.close();
+          await notesCubit.close();
+        });
+        await projectCubit.load('ar');
+        final firstNote = projectCubit.state.inspection!.notes.first;
+        notesCubit.select([firstNote]);
+
+        rootBundle.evict('assets/lang/ar.json');
+        await tester.pumpWidget(
+          EasyLocalization(
+            key: const ValueKey('partial-report-message-test'),
+            supportedLocales: const [Locale('ar'), Locale('en')],
+            path: 'assets/lang',
+            startLocale: const Locale('ar'),
+            saveLocale: false,
+            child: Builder(
+              builder: (context) => MaterialApp(
+                theme: AppTheme.lightTheme,
+                locale: context.locale,
+                supportedLocales: context.supportedLocales,
+                localizationsDelegates: context.localizationDelegates,
+                home: MultiBlocProvider(
+                  providers: [
+                    BlocProvider.value(value: projectCubit),
+                    BlocProvider.value(value: notesCubit),
+                  ],
+                  child: Scaffold(
+                    body: Center(
+                      child: PartialReportButton(
+                        selected: notesCubit.state.selected,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(PartialReportButton));
+        await tester.pumpAndSettle();
+
+        expect(find.text(expectedMessage), findsOneWidget);
+        expect(api.partialCreateCalls, 1);
+      },
+    );
+
+    testWidgets(
+      'ProjectReportCard matches HTML styling, uses CustomButton for download, and opens PdfReportViewerScreen on eye tap',
+      (tester) async {
+        rootBundle.evict('assets/lang/ar.json');
+        await tester.pumpWidget(
+          EasyLocalization(
+            key: const ValueKey('report-card-pdf-test'),
+            supportedLocales: const [Locale('ar'), Locale('en')],
+            path: 'assets/lang',
+            startLocale: const Locale('ar'),
+            saveLocale: false,
+            child: Builder(
+              builder: (context) => MaterialApp(
+                theme: AppTheme.lightTheme,
+                locale: context.locale,
+                supportedLocales: context.supportedLocales,
+                localizationsDelegates: context.localizationDelegates,
+                home: Scaffold(
+                  body: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      spacing: 10,
+                      children: [
+                        ProjectReportCard(
+                          type: ReportType.inspection,
+                          title: 'تقرير الفحص',
+                          pendingDescription: 'يصدر بعد اعتماد زيارة الفحص',
+                          projectId: '#83',
+                          version: ReportVersion(
+                            'v01',
+                            DateTime(2026, 11, 6),
+                            58,
+                            reportUrl: 'https://example.org/eba-report-v01.pdf',
+                          ),
+                        ),
+                        const ProjectReportCard(
+                          type: ReportType.confirmation,
+                          title: 'تقرير الزيارة التأكيدية',
+                          pendingDescription: 'لم تتم الزيارة التأكيدية بعد',
+                          projectId: '#83',
+                          version: null,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('تقرير الفحص'), findsOneWidget);
+        expect(find.text('v01'), findsOneWidget);
+        expect(find.textContaining('آخر نسخة معتمدة'), findsOneWidget);
+        expect(find.text('لم تتم الزيارة التأكيدية بعد'), findsOneWidget);
+        expect(find.byTooltip('معاينة التقرير'), findsOneWidget);
+        expect(find.byTooltip('تحميل التقرير'), findsOneWidget);
+        expect(find.byType(CustomButton), findsOneWidget);
+        expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+        expect(find.byIcon(Icons.download_rounded), findsOneWidget);
+
+        await tester.tap(find.byTooltip('معاينة التقرير'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.byType(PdfReportViewerScreen), findsOneWidget);
+      },
+    );
   });
+}
+
+class _PartialReportWidgetApi implements BaseApiConsumer {
+  _PartialReportWidgetApi(this.message);
+
+  final String message;
+  int partialCreateCalls = 0;
+
+  @override
+  Future<dynamic> post(
+    String path, {
+    Map<String, dynamic>? body,
+    bool formDataIsEnabled = false,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    if (path == EndPoints.inspection.url) {
+      return _pendingProjectDetailsResponse();
+    }
+    if (path == EndPoints.createPartialInspectionReportUrl('project-uuid-83')) {
+      partialCreateCalls++;
+      return {
+        'message': message,
+        'files': {
+          'ar': [null, null],
+          'en': [null, null],
+        },
+        'success': true,
+        'code': 200,
+      };
+    }
+    throw UnimplementedError('Unexpected POST $path');
+  }
+
+  @override
+  Future<dynamic> get(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async => {
+    'data': [
+      {
+        'id': 501,
+        'project_id': 83,
+        'space_name': 'غرفة المعيشة',
+        'floor_name': 'الدور الأرضي',
+        'building_name': 'المبنى الرئيسي',
+        'images_name_360': [],
+        'data_360': null,
+        'tickets': [
+          {
+            'id': 701,
+            'ticket_code': 'T-701',
+            'description': 'ملاحظة تجريبية',
+            'point_360': null,
+            'order': 1,
+            'specialization': {
+              'id': 2,
+              'name': 'ملاحظات الأبواب',
+              'name_ar': 'ملاحظات الأبواب',
+              'name_en': 'Doors',
+            },
+            'degree': {
+              'id': 1,
+              'name': 'High',
+              'name_ar': 'مرتفع',
+              'color': '#BC2D20',
+            },
+          },
+        ],
+      },
+    ],
+    'meta': {'current_page': 1, 'last_page': 1},
+    'success': true,
+    'code': 200,
+  };
+
+  @override
+  Future<dynamic> put(
+    String path, {
+    bool formDataIsEnabled = false,
+    Map<String, dynamic>? body,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<dynamic> delete(
+    String path, {
+    bool formDataIsEnabled = false,
+    Map<String, dynamic>? body,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) => throw UnimplementedError();
 }

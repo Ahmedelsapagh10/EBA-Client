@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../../../core/utils/app_colors.dart';
+import '../../../../core/widgets/request_content_state.dart';
 import '../../../../config/themes/theme_helper.dart';
 import '../../cubit/project_cubit.dart';
 import '../../cubit/notes_cubit.dart';
@@ -10,10 +11,13 @@ import '../widgets/project_overview.dart';
 import '../widgets/inspection_loading.dart';
 import '../widgets/notes_view.dart';
 import '../widgets/spatial_view.dart';
-import 'report_screen.dart';
+import '../widgets/tour_view.dart';
+import '../widgets/partial_report_button.dart';
 
 class ProjectScreen extends StatelessWidget {
-  const ProjectScreen({super.key});
+  const ProjectScreen({this.initialTab = ProjectTab.overview, super.key});
+
+  final ProjectTab initialTab;
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<ProjectCubit>();
@@ -33,12 +37,10 @@ class ProjectScreen extends StatelessWidget {
           body: SafeArea(
             bottom: false,
             child: state is ProjectError
-                ? Center(
-                    child: TextButton(
-                      onPressed: () => cubit.load(context.locale.languageCode),
-                      child: Text(
-                        '${'service_unavailable'.tr()} · ${'retry'.tr()}',
-                      ),
+                ? RequestContentState.error(
+                    onRetry: () => cubit.load(
+                      context.locale.languageCode,
+                      initialTab: initialTab,
                     ),
                   )
                 : state is ProjectLoading ||
@@ -51,8 +53,11 @@ class ProjectScreen extends StatelessWidget {
                       data: data,
                     ),
                     ProjectTab.notes => NotesViewPanel(data: data),
-                    ProjectTab.plan ||
-                    ProjectTab.tour => SpatialView(state: state),
+                    ProjectTab.tour =>
+                      data.hasProjectSpaces
+                          ? TourView(state: state)
+                          : SpatialView(state: state),
+                    ProjectTab.plan => SpatialView(state: state),
                   },
           ),
           bottomNavigationBar: Column(
@@ -63,37 +68,53 @@ class ProjectScreen extends StatelessWidget {
                   selector: (s) => s.selected,
                   builder: (context, selected) => selected.isEmpty
                       ? const SizedBox.shrink()
-                      : Material(
-                          color: AppColors.primary49,
-                          child: Row(
-                            children: [
-                              IconButton(
-                                tooltip: 'clear'.tr(),
-                                onPressed: context.read<NotesCubit>().clear,
-                                icon: const Icon(
-                                  Icons.close,
-                                  color: Colors.white,
-                                ),
+                      : Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+                          child: Material(
+                            color: AppColors.primary49,
+                            elevation: 6,
+                            borderRadius: BorderRadius.circular(16),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
                               ),
-                              Expanded(
-                                child: Text(
-                                  'selected'.tr(args: ['${selected.length}']),
-                                  style: const TextStyle(color: Colors.white),
-                                ),
+                              child: Row(
+                                spacing: 8,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'selected'.tr(
+                                        args: ['${selected.length}'],
+                                      ),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: context.read<NotesCubit>().clear,
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: Colors.white,
+                                      backgroundColor: Colors.white.withValues(
+                                        alpha: .14,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                    child: Text('cancel'.tr()),
+                                  ),
+                                  PartialReportButton(selected: selected),
+                                ],
                               ),
-                              TextButton.icon(
-                                onPressed: () => openReport(
-                                  context,
-                                  data,
-                                  ReportType.selected,
-                                ),
-                                icon: const Icon(Icons.description_outlined),
-                                label: Text('selected_report'.tr()),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: Colors.white,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                 ),
@@ -106,7 +127,9 @@ class ProjectScreen extends StatelessWidget {
                   (states) => TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
-                    color: states.contains(WidgetState.selected)
+                    color: states.contains(WidgetState.disabled)
+                        ? colors.textSecondary.withValues(alpha: .35)
+                        : states.contains(WidgetState.selected)
                         ? titleColor
                         : colors.textSecondary,
                   ),
@@ -116,16 +139,18 @@ class ProjectScreen extends StatelessWidget {
                 destinations: [
                   for (final tab in ProjectTab.values)
                     NavigationDestination(
-                      enabled: tab == ProjectTab.overview || state.available,
+                      enabled: state.isTabEnabled(tab),
                       icon: Icon(
                         const [
                           Icons.home_outlined,
                           Icons.format_list_bulleted,
-                          Icons.language,
+                          Icons.vrpano_outlined,
                           Icons.dashboard_outlined,
                         ][tab.index],
                         size: 22,
-                        color: state.tab == tab
+                        color: !state.isTabEnabled(tab)
+                            ? colors.textSecondary.withValues(alpha: .35)
+                            : state.tab == tab
                             ? colors.secondary
                             : colors.textSecondary,
                       ),

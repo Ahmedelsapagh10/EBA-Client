@@ -24,6 +24,7 @@ class MainCubit extends Cubit<MainState> {
   final NotificationsRepo? _notifications;
   final Duration searchDebounceDuration;
   int _generation = 0;
+  String? _loadedSearch;
   bool _loadingNotifications = false;
 
   String get _searchDebounceTag => 'projects_search_${identityHashCode(this)}';
@@ -57,8 +58,10 @@ class MainCubit extends Cubit<MainState> {
         language,
         search: trimmedSearch.isEmpty ? null : trimmedSearch,
       );
+      if (isClosed || id != _generation) return;
       final unread = await _fetchUnreadCount(language);
       if (isClosed || id != _generation) return;
+      _loadedSearch = trimmedSearch.isEmpty ? null : trimmedSearch;
       emit(
         MainLoaded(
           portfolio: result,
@@ -86,17 +89,63 @@ class MainCubit extends Cubit<MainState> {
     }
   }
 
+  Future<void> loadMore(String language) async {
+    final current = state;
+    if (isClosed ||
+        current is! MainLoaded ||
+        current.pageStatus == ProjectsPageStatus.loading) {
+      return;
+    }
+    final portfolio = current.portfolio!;
+    final page = portfolio.nextPage;
+    if (page == null) return;
+
+    final generation = _generation;
+    emit(current.withPage(ProjectsPageStatus.loading));
+    try {
+      final result = await _repository.getProjectsPage(
+        language,
+        search: _loadedSearch,
+        page: page,
+      );
+      if (isClosed || generation != _generation) return;
+      final latest = state as MainLoaded;
+      final seen = {for (final project in portfolio.projects) project.id};
+      emit(
+        latest.withPage(
+          ProjectsPageStatus.idle,
+          portfolio: Portfolio(
+            name: portfolio.name,
+            phone: portfolio.phone,
+            projects: [
+              ...portfolio.projects,
+              for (final project in result.projects)
+                if (seen.add(project.id)) project,
+            ],
+            stats: portfolio.stats ?? result.stats,
+            nextPage: result.nextPage,
+            resultCount: result.resultCount ?? portfolio.resultCount,
+          ),
+        ),
+      );
+    } on ServerException {
+      if (isClosed || generation != _generation) return;
+      emit((state as MainLoaded).withPage(ProjectsPageStatus.failed));
+    }
+  }
+
   void search(String language, String query, {bool immediate = false}) {
     if (!_repository.supportsServerSearch) {
       filter(query, state.status);
       return;
     }
-    _emitWithFilters(query: query);
     if (immediate) {
-      EasyDebounce.cancel(_searchDebounceTag);
       load(language, search: query);
       return;
     }
+    final changed = query.trim() != state.query.trim();
+    if (changed) _generation++;
+    _emitWithFilters(query: query, searching: changed);
     EasyDebounce.debounce(_searchDebounceTag, searchDebounceDuration, () {
       if (isClosed) return;
       load(language, search: query);
@@ -126,16 +175,18 @@ class MainCubit extends Cubit<MainState> {
     if (current is! MainLoaded) return;
     final generation = _generation;
     final unread = await _fetchUnreadCount(language);
-    if (isClosed || generation != _generation || state is! MainLoaded) return;
+    final latest = state;
+    if (isClosed || generation != _generation || latest is! MainLoaded) return;
     emit(
       MainLoaded(
-        portfolio: state.portfolio!,
-        query: state.query,
-        status: state.status,
-        stageKey: state.stageKey,
-        stepStatus: state.stepStatus,
+        portfolio: latest.portfolio!,
+        query: latest.query,
+        status: latest.status,
+        stageKey: latest.stageKey,
+        stepStatus: latest.stepStatus,
         unreadCount: unread,
-        serverFiltered: state.serverFiltered,
+        serverFiltered: latest.serverFiltered,
+        pageStatus: latest.pageStatus,
       ),
     );
   }
@@ -159,6 +210,7 @@ class MainCubit extends Cubit<MainState> {
     ProjectStepStatus? stepStatus,
     bool updateStepStatus = false,
     bool? serverFiltered,
+    bool searching = false,
   }) {
     final current = state;
     final nextQuery = query ?? current.query;
@@ -166,7 +218,7 @@ class MainCubit extends Cubit<MainState> {
     final nextStageKey = updateStageKey ? stageKey : current.stageKey;
     final nextStepStatus = updateStepStatus ? stepStatus : current.stepStatus;
     final nextServerFiltered = serverFiltered ?? current.serverFiltered;
-    if (current is MainLoading) {
+    if (current is MainLoading || searching) {
       emit(
         MainLoading(
           portfolio: current.portfolio,
@@ -201,6 +253,7 @@ class MainCubit extends Cubit<MainState> {
           stepStatus: nextStepStatus,
           unreadCount: current.unreadCount,
           serverFiltered: nextServerFiltered,
+          pageStatus: current.pageStatus,
         ),
       );
     } else {

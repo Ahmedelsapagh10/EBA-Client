@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:eba_client/config/themes/app_theme.dart';
@@ -9,9 +11,15 @@ import 'package:eba_client/features/login/data/model/login_model.dart';
 import 'package:eba_client/features/main_screen/cubit/main_cubit.dart';
 import 'package:eba_client/features/main_screen/data/main_repo.dart';
 import 'package:eba_client/features/main_screen/data/model/inspection_project.dart';
+import 'package:eba_client/features/main_screen/screens/main_screen.dart';
+import 'package:eba_client/features/main_screen/widget/add_project_card.dart';
 import 'package:eba_client/features/main_screen/widget/inspection_project_card.dart';
 import 'package:eba_client/features/main_screen/widget/portfolio_header.dart';
 import 'package:eba_client/features/main_screen/widget/project_stage_filter.dart';
+import 'package:eba_client/features/notifications/cubit/notifications_cubit.dart';
+import 'package:eba_client/features/notifications/cubit/notifications_state.dart';
+import 'package:eba_client/features/notifications/data/model/client_notification.dart';
+import 'package:eba_client/features/notifications/data/notifications_repo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -21,6 +29,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _FakeApi implements BaseApiConsumer {
   _FakeApi(this.response);
   dynamic response;
+  FutureOr<dynamic> Function(Map<String, dynamic>?)? onGet;
   String? lastGetPath;
   Map<String, dynamic>? lastQueryParameters;
   final List<(String, Map<String, dynamic>?)> recordedGets = [];
@@ -34,6 +43,7 @@ class _FakeApi implements BaseApiConsumer {
     lastGetPath = path;
     lastQueryParameters = queryParameters;
     recordedGets.add((path, queryParameters));
+    if (onGet case final handler?) return handler(queryParameters);
     return response;
   }
 
@@ -445,6 +455,187 @@ void main() {
     );
   });
 
+  group('Project pagination', () {
+    Map<String, dynamic> page(int current, int last, List<int> ids) => {
+      'data': {
+        'stats': {
+          'projects_count': 24,
+          'total_reports_approved_count': 5,
+          'total_tickets_count': 6,
+          'total_visits_count': 2,
+        },
+        'projects': {
+          'data': [
+            for (final id in ids)
+              {'id': id, 'uuid': 'project-$id', 'project_name': 'Project $id'},
+          ],
+          'links': {'next': current == last ? null : '?page=${current + 1}'},
+          'meta': {'current_page': current, 'last_page': last, 'total': 6},
+        },
+      },
+      'success': true,
+      'code': 200,
+    };
+
+    test('reads nested projects and sends search with the next page', () async {
+      final api = _FakeApi(null)
+        ..onGet = (query) =>
+            query?['page'] == 2 ? page(2, 2, [5, 6]) : page(1, 2, [1, 2, 3, 4]);
+      final repo = MainRepo(api: api);
+
+      final first = await repo.getProjects('en', search: ' Project ');
+      final next = await repo.getProjectsPage(
+        'en',
+        search: ' Project ',
+        page: first.nextPage!,
+      );
+      expect(first.projectCount, 24);
+      expect(first.resultCount, 6);
+      expect(first.projects.map((p) => p.id), ['#1', '#2', '#3', '#4']);
+      expect(next.projects.map((p) => p.id), ['#5', '#6']);
+      expect(next.nextPage, isNull);
+      expect(api.recordedGets.map((call) => call.$2), [
+        {'search': 'Project'},
+        {'search': 'Project', 'page': 2},
+      ]);
+
+      api.onGet = (_) => page(1, 2, [1]);
+      await expectLater(
+        repo.getProjectsPage('en', page: 2),
+        throwsA(isA<FetchDataException>()),
+      );
+    });
+
+    test('discards old pages during search debounce and refresh', () async {
+      final staleSearchPage = Completer<Object>();
+      final staleRefreshPage = Completer<Object>();
+      final api = _FakeApi(null)
+        ..onGet = (query) {
+          if (query?['page'] == 2) {
+            return query?['search'] == null
+                ? staleSearchPage.future
+                : staleRefreshPage.future;
+          }
+          return query?['search'] == 'new' ? page(1, 2, [3]) : page(1, 2, [1]);
+        };
+      final cubit = MainCubit(MainRepo(api: api), LoginRepo());
+      addTearDown(cubit.close);
+      await cubit.load('en');
+
+      final searching = cubit.loadMore('en');
+      await cubit.loadMore('en');
+      expect(api.recordedGets, hasLength(2));
+      cubit.search('en', 'new');
+      staleSearchPage.complete(page(2, 2, [2]));
+      await searching;
+      expect(cubit.state.portfolio!.projects.map((p) => p.id), ['#1']);
+
+      cubit.search('en', 'new', immediate: true);
+      await cubit.stream.firstWhere((state) => state is MainLoaded);
+      expect(cubit.state.visible.map((p) => p.id), ['#3']);
+      final refreshing = cubit.loadMore('en');
+      await cubit.load('en');
+      staleRefreshPage.complete(page(2, 2, [4]));
+      await refreshing;
+      expect(cubit.state.portfolio!.projects.map((p) => p.id), ['#3']);
+      expect(api.recordedGets.last.$2, {'search': 'new'});
+    });
+
+    test('resolves a notification target on a later project page', () async {
+      final api = _FakeApi(null)
+        ..onGet = (query) =>
+            query?['page'] == 2 ? page(2, 3, [5, 6]) : page(1, 3, [1, 2, 3, 4]);
+      final repo = MainRepo(api: api);
+      final first = await repo.getProjects('en');
+      api.recordedGets.clear();
+      final cubit = NotificationsCubit(NotificationsRepo(), repo);
+      addTearDown(cubit.close);
+      await cubit.openNotification(
+        ClientNotification(
+          id: 'notification-1',
+          type: NotificationType.general,
+          title: 'Project update',
+          body: '',
+          createdAt: DateTime(2026),
+          isRead: true,
+          projectId: 'project-5',
+        ),
+        portfolio: first,
+        language: 'en',
+      );
+      expect((cubit.state as NotificationNavigate).project?.id, '#5');
+      expect(api.recordedGets.map((call) => call.$2), [
+        null,
+        {'page': 2},
+      ]);
+    });
+
+    testWidgets('loads on scroll, retries, and appends unique projects', (
+      tester,
+    ) async {
+      final api = _FakeApi(null);
+      var attempts = 0;
+      api.onGet = (query) {
+        if (query?['page'] != 2) return page(1, 2, [1, 2, 3, 4]);
+        if (++attempts == 1) throw const FetchDataException();
+        return page(2, 2, [4, 5, 6]);
+      };
+      final cubit = MainCubit(MainRepo(api: api), LoginRepo());
+      addTearDown(cubit.close);
+      rootBundle.evict('assets/lang/en.json');
+      await tester.pumpWidget(
+        EasyLocalization(
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          path: 'assets/lang',
+          startLocale: const Locale('en'),
+          saveLocale: false,
+          child: Builder(
+            builder: (context) => MaterialApp(
+              theme: AppTheme.lightTheme,
+              locale: context.locale,
+              supportedLocales: context.supportedLocales,
+              localizationsDelegates: context.localizationDelegates,
+              home: BlocProvider.value(value: cubit, child: const MainScreen()),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(attempts, 0);
+      expect(
+        tester.widget<AddProjectCard>(find.byType(AddProjectCard)).projectCount,
+        6,
+      );
+      final scroll = tester.widget<CustomScrollView>(
+        find.byType(CustomScrollView),
+      );
+      scroll.controller!.jumpTo(scroll.controller!.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(attempts, 1);
+      expect(cubit.state.visible, hasLength(4));
+      scroll.controller!.jumpTo(scroll.controller!.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(cubit.state.visible.map((p) => p.id), [
+        '#1',
+        '#2',
+        '#3',
+        '#4',
+        '#5',
+        '#6',
+      ]);
+      expect(cubit.state.portfolio!.projectCount, 24);
+      expect(cubit.state.portfolio!.nextPage, isNull);
+      scroll.controller!.jumpTo(scroll.controller!.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(attempts, 2);
+      expect(find.text('Project 6'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   test(
     'MainCubit searches by id, name, and district while keeping stats',
     () async {
@@ -686,5 +877,9 @@ void main() {
     expect(find.text('الباقة: '), findsNothing);
     expect(find.text('زيارة الفحص · قيد الانتظار'), findsOneWidget);
     expect(find.text('الزيارة التأكيدية · قيد التنفيذ'), findsOneWidget);
+    expect(find.byIcon(Icons.info_outline), findsNothing);
+    expect(find.byIcon(Icons.arrow_forward_ios), findsNothing);
+    expect(find.text('باقة المتقدمة'), findsOneWidget);
+    expect(find.text('6 ملاحظة'), findsOneWidget);
   });
 }

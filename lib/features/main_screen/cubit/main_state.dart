@@ -1,5 +1,7 @@
 import '../data/model/inspection_project.dart';
 
+enum ProjectsPageStatus { idle, loading, failed }
+
 abstract class MainState {
   const MainState({
     this.portfolio,
@@ -21,11 +23,9 @@ abstract class MainState {
 
   bool get loading => this is MainLoading;
   bool get failed => this is MainError;
-  bool get hasActiveFilters =>
-      query.trim().isNotEmpty ||
-      status != null ||
-      stageKey != null ||
-      stepStatus != null;
+  bool get hasLocalFilters =>
+      status != null || stageKey != null || stepStatus != null;
+  bool get hasActiveFilters => query.trim().isNotEmpty || hasLocalFilters;
 
   List<InspectionProject> get visible {
     final projects = portfolio?.projects ?? const <InspectionProject>[];
@@ -88,7 +88,22 @@ class MainLoaded extends MainState {
     super.stepStatus,
     super.unreadCount = 0,
     super.serverFiltered = false,
+    this.pageStatus = ProjectsPageStatus.idle,
   });
+
+  final ProjectsPageStatus pageStatus;
+
+  MainLoaded withPage(ProjectsPageStatus pageStatus, {Portfolio? portfolio}) =>
+      MainLoaded(
+        portfolio: portfolio ?? this.portfolio!,
+        query: query,
+        status: status,
+        stageKey: stageKey,
+        stepStatus: stepStatus,
+        unreadCount: unreadCount,
+        serverFiltered: serverFiltered,
+        pageStatus: pageStatus,
+      );
 }
 
 class MainError extends MainState {

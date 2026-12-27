@@ -33,7 +33,9 @@ void registerCubits() {
   serviceLocator.registerFactory(
     () => MainCubit(serviceLocator(), serviceLocator(), serviceLocator()),
   );
-  serviceLocator.registerFactory(() => NotificationsCubit(serviceLocator()));
+  serviceLocator.registerFactory(
+    () => NotificationsCubit(serviceLocator(), serviceLocator()),
+  );
   serviceLocator.registerFactory(() => ThemeCubit());
   serviceLocator.registerFactory(() => ForgetPasswordCubit(serviceLocator()));
 }

@@ -389,11 +389,23 @@ class Portfolio {
     required this.phone,
     required this.projects,
     this.stats,
+    this.nextPage,
+    this.resultCount,
   });
 
   final String name, phone;
   final List<InspectionProject> projects;
   final PortfolioStats? stats;
+  final int? nextPage, resultCount;
+
+  InspectionProject? projectByReference(String reference) => projects
+      .where(
+        (project) =>
+            project.id == reference ||
+            project.apiUuid == reference ||
+            project.number?.toString() == reference,
+      )
+      .firstOrNull;
 
   int get projectCount => stats?.projectsCount ?? projects.length;
   int get reportCount =>

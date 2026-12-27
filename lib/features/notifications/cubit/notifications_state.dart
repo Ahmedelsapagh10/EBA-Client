@@ -1,3 +1,4 @@
+import '../../main_screen/data/model/inspection_project.dart';
 import '../data/model/client_notification.dart';
 
 enum NotificationFilter { all, unread }
@@ -39,11 +40,13 @@ class NotificationsLoaded extends NotificationsState {
 class NotificationNavigate extends NotificationsLoaded {
   const NotificationNavigate({
     required this.notification,
+    this.project,
     required super.items,
     super.filter = NotificationFilter.all,
   });
 
   final ClientNotification notification;
+  final InspectionProject? project;
 }
 
 class NotificationsError extends NotificationsState {

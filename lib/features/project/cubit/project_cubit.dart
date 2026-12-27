@@ -24,23 +24,102 @@ class ProjectCubit extends Cubit<ProjectState> {
     try {
       final data = await _repo.getInspection(project.apiUuid, language);
       if (isClosed || id != _version) return;
-      final targetTab = data.notes.isNotEmpty
+      final targetTab = _canOpen(data, initialTab)
           ? initialTab
           : ProjectTab.overview;
       final initialRoom = targetTab == ProjectTab.tour
-          ? data.rooms.firstOrNull
+          ? data.defaultTourRoom
           : null;
+      final scene = initialRoom?.tourSpace?.defaultImage;
       emit(
         ProjectLoaded(
           inspection: data,
           tab: targetTab,
           room: initialRoom,
           floorId: initialRoom?.floorId ?? data.rooms.firstOrNull?.floorId,
+          activeImageId: scene?.imageId,
+          cameraYaw: scene?.defaultView.yaw ?? 0,
+          cameraPitch: scene?.defaultView.pitch ?? 0,
         ),
       );
     } on ServerException {
       if (isClosed || id != _version) return;
       emit(const ProjectError());
+    }
+  }
+
+  bool _canOpen(Inspection data, ProjectTab tab) => switch (tab) {
+    ProjectTab.overview => true,
+    ProjectTab.notes => data.hasNotes,
+    ProjectTab.tour => data.hasTour,
+    ProjectTab.plan => data.hasFloorPlan,
+  };
+
+  bool _preparingPartialReport = false;
+  Set<int>? _submittedReportTickets;
+  String? _submittedReportMessage;
+
+  Future<PartialReportResponse> preparePartialReport(
+    Set<String> selectedCodes,
+    String language,
+  ) async {
+    final inspection = state.inspection;
+    if (isClosed || inspection == null || _preparingPartialReport) {
+      return const PartialReportResponse();
+    }
+
+    final selected = inspection.notes
+        .where((note) => selectedCodes.contains(note.code))
+        .toList();
+    if (selected.isEmpty ||
+        selected.length != selectedCodes.length ||
+        selected.any((note) => note.ticketId == null)) {
+      throw const FetchDataException();
+    }
+
+    final ticketIds = selected.map((note) => note.ticketId!).toSet();
+    final submitted = _submittedReportTickets;
+    final version = _version;
+    _preparingPartialReport = true;
+    try {
+      final isNewSubmission =
+          submitted == null ||
+          submitted.length != ticketIds.length ||
+          !submitted.containsAll(ticketIds);
+      if (isNewSubmission) {
+        final created = await _repo.createPartialInspectionReport(
+          project.apiUuid,
+          ticketIds,
+          language: language,
+        );
+        if (isClosed || version != _version) {
+          return const PartialReportResponse();
+        }
+        _submittedReportTickets = ticketIds;
+        _submittedReportMessage = created.message;
+        if (created.urls.isNotEmpty) {
+          return created;
+        }
+        if (created.hasFilesField && created.message != null) {
+          return created;
+        }
+      }
+      if (isClosed || version != _version) {
+        return const PartialReportResponse();
+      }
+      final urls = await _repo.getPartialInspectionReportUrls(
+        project.apiUuid,
+        language,
+      );
+      if (isClosed || version != _version) {
+        return const PartialReportResponse();
+      }
+      return PartialReportResponse(
+        urls: urls,
+        message: urls.isEmpty ? _submittedReportMessage : null,
+      );
+    } finally {
+      _preparingPartialReport = false;
     }
   }
 
@@ -102,6 +181,9 @@ class ProjectCubit extends Cubit<ProjectState> {
         notes: data.notes,
         inspectionArchive: confirmation ? data.inspectionArchive : notes,
         confirmationArchive: confirmation ? notes : data.confirmationArchive,
+        project: data.project,
+        summary: data.summary,
+        technicalDetails: data.technicalDetails,
       );
     } on ServerException {
       return null;
@@ -115,18 +197,39 @@ class ProjectCubit extends Cubit<ProjectState> {
     Room? room,
     String? floorId,
     Observation? focus,
-    Specialty? specialty,
-  ) {
+    Specialty? specialty, {
+    String? specialtyKey,
+    bool preserveSpecialtyKey = true,
+    int? imageId,
+    double? yaw,
+    double? pitch,
+    bool bumpCamera = false,
+  }) {
     final data = state.inspection;
-    if (data == null || (!state.available && tab != ProjectTab.overview)) {
+    if (data == null || !_canOpen(data, tab)) {
       return;
     }
     if (tab == ProjectTab.tour && room == null) {
       room =
           data.rooms.where((r) => r.floorId == floorId).firstOrNull ??
-          data.rooms.firstOrNull;
+          data.defaultTourRoom;
       if (room == null) return;
     }
+
+    final scene = _resolveScene(room, imageId: imageId, focus: focus);
+    final resolvedYaw =
+        yaw ??
+        (focus?.point360 != null && focus?.point360?.imageId == scene?.imageId
+            ? focus!.point360!.yaw
+            : scene?.defaultView.yaw ?? state.cameraYaw);
+    final resolvedPitch =
+        pitch ??
+        (focus?.point360 != null && focus?.point360?.imageId == scene?.imageId
+            ? focus!.point360!.pitch
+            : scene?.defaultView.pitch ?? state.cameraPitch);
+    final roomChanged = room?.id != state.room?.id;
+    final imageChanged = scene?.imageId != state.activeImageId;
+
     emit(
       ProjectLoaded(
         inspection: data,
@@ -135,35 +238,192 @@ class ProjectCubit extends Cubit<ProjectState> {
         floorId: room?.floorId ?? floorId,
         focus: focus,
         specialty: specialty,
+        specialtyKey: preserveSpecialtyKey ? state.specialtyKey : specialtyKey,
+        activeImageId: scene?.imageId,
+        cameraYaw: resolvedYaw,
+        cameraPitch: resolvedPitch,
+        cameraRevision: (bumpCamera || roomChanged || imageChanged)
+            ? state.cameraRevision + 1
+            : state.cameraRevision,
       ),
     );
   }
 
-  void tab(ProjectTab tab) =>
-      _move(tab, state.room, state.floorId, state.focus, state.specialty);
+  TourSceneImage? _resolveScene(
+    Room? room, {
+    int? imageId,
+    Observation? focus,
+  }) {
+    final space = room?.tourSpace;
+    if (space == null || !space.has360) return null;
+    if (imageId != null) return space.imageById(imageId);
+    final focusImageId = focus?.point360?.imageId;
+    if (focusImageId != null &&
+        space.images.any((img) => img.imageId == focusImageId)) {
+      return space.imageById(focusImageId);
+    }
+    if (room?.id == state.room?.id && state.activeImageId != null) {
+      return space.imageById(state.activeImageId);
+    }
+    return space.defaultImage;
+  }
 
-  void locate(Observation n, ProjectTab tab) =>
-      _move(tab, n.room, n.room.floorId, n, null);
+  void tab(ProjectTab tab) => _move(
+    tab,
+    state.room,
+    state.floorId,
+    state.focus,
+    state.specialty,
+    bumpCamera: tab == ProjectTab.tour && state.tab != ProjectTab.tour,
+  );
 
-  void focusNote(Observation n) =>
-      _move(ProjectTab.tour, n.room, n.room.floorId, n, state.specialty);
+  void locate(Observation n, ProjectTab tab) {
+    final data = state.inspection;
+    if (data == null || !_canOpen(data, tab)) return;
+    _move(
+      tab,
+      n.room,
+      n.room.floorId,
+      n,
+      null,
+      specialtyKey: null,
+      preserveSpecialtyKey: false,
+      imageId: n.point360?.imageId,
+      yaw: n.point360?.yaw,
+      pitch: n.point360?.pitch,
+      bumpCamera: true,
+    );
+  }
+
+  void focusNote(Observation n) {
+    final data = state.inspection;
+    if (data == null || !data.hasTour) return;
+    _move(
+      ProjectTab.tour,
+      n.room,
+      n.room.floorId,
+      n,
+      state.specialty,
+      imageId: n.point360?.imageId,
+      yaw: n.point360?.yaw,
+      pitch: n.point360?.pitch,
+      bumpCamera: true,
+    );
+  }
+
+  void openConnection(TourConnection connection, {bool reverse = false}) {
+    final data = state.inspection;
+    if (data == null || !data.hasTour) return;
+    final targetSpaceUid = reverse
+        ? connection.sourceSpaceUid
+        : connection.targetSpaceUid;
+    final targetImageId = reverse
+        ? connection.sourceImageId
+        : connection.targetImageId;
+    final targetRoom =
+        data.bySpaceUid[targetSpaceUid] ??
+        (targetImageId > 0 ? data.roomByImageId(targetImageId) : null);
+    if (targetRoom == null || targetRoom.tourSpace?.has360 != true) return;
+    final targetScene = targetRoom.tourSpace!.imageById(
+      targetImageId > 0 ? targetImageId : null,
+    );
+    final targetView = reverse
+        ? (targetScene?.defaultView ?? const TourViewAngle(yaw: 0, pitch: 0))
+        : connection.targetView;
+    _move(
+      ProjectTab.tour,
+      targetRoom,
+      targetRoom.floorId,
+      null,
+      state.specialty,
+      imageId: targetScene?.imageId,
+      yaw: targetView.yaw,
+      pitch: targetView.pitch,
+      bumpCamera: true,
+    );
+  }
+
+  void selectSceneImage(int imageId) {
+    final room = state.room;
+    final scene = room?.tourSpace?.imageById(imageId);
+    if (room == null || scene == null) return;
+    _move(
+      ProjectTab.tour,
+      room,
+      room.floorId,
+      null,
+      state.specialty,
+      imageId: scene.imageId,
+      yaw: scene.defaultView.yaw,
+      pitch: scene.defaultView.pitch,
+      bumpCamera: true,
+    );
+  }
+
+  void resetCamera() {
+    final room = state.room;
+    final scene = state.activeScene;
+    if (room == null || scene == null) return;
+    _move(
+      state.tab,
+      room,
+      room.floorId,
+      state.focus,
+      state.specialty,
+      imageId: scene.imageId,
+      yaw: scene.defaultView.yaw,
+      pitch: scene.defaultView.pitch,
+      bumpCamera: true,
+    );
+  }
 
   void chooseFloor(String floor) =>
       _move(ProjectTab.plan, null, floor, null, state.specialty);
 
-  void chooseRoom(Room room) => _move(
+  void chooseRoom(Room room) {
+    final data = state.inspection;
+    if (data == null) return;
+    final nextRoom = state.tab == ProjectTab.plan && room == state.room
+        ? null
+        : room;
+    final defaultScene = nextRoom?.tourSpace?.defaultImage;
+    _move(
+      state.tab,
+      nextRoom,
+      room.floorId,
+      null,
+      state.specialty,
+      imageId: defaultScene?.imageId,
+      yaw: defaultScene?.defaultView.yaw,
+      pitch: defaultScene?.defaultView.pitch,
+      bumpCamera: state.tab == ProjectTab.tour,
+    );
+  }
+
+  void filter(Specialty? specialty) => _move(
     state.tab,
-    state.tab == ProjectTab.plan && room == state.room ? null : room,
-    room.floorId,
+    state.room,
+    state.floorId,
     null,
-    state.specialty,
+    specialty,
+    specialtyKey: null,
+    preserveSpecialtyKey: false,
   );
 
-  void filter(Specialty? specialty) =>
-      _move(state.tab, state.room, state.floorId, null, specialty);
+  void filterSpecialtyKey(String? key) => _move(
+    state.tab,
+    state.room,
+    state.floorId,
+    null,
+    null,
+    specialtyKey: key,
+    preserveSpecialtyKey: false,
+  );
 
   void step(int delta) {
-    final list = state.sequence;
+    final list = state.tab == ProjectTab.tour
+        ? state.tourSequence
+        : state.sequence;
     if (list.isEmpty) return;
     final index = state.focus == null
         ? (delta > 0 ? -1 : 0)

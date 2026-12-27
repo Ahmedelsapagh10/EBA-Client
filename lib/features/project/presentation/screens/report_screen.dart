@@ -109,7 +109,7 @@ class _ReportScreenState extends State<ReportScreen> {
             padding: const EdgeInsets.all(14),
             sliver: SliverList.list(
               children: [
-                ProjectOverviewCover(project: project),
+                ProjectOverviewCover.report(project: project),
                 const SizedBox(height: 12),
                 DecoratedBox(
                   decoration: BoxDecoration(

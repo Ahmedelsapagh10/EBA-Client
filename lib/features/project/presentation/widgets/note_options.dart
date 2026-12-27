@@ -5,10 +5,52 @@ import '../../cubit/project_cubit.dart';
 import '../../cubit/notes_cubit.dart';
 import '../../data/model/inspection.dart';
 
+Map<String, String> _specialtyOptions(Inspection data) {
+  final hasDynamic = data.notes.any((n) => n.specialtyId != null);
+  if (!hasDynamic) {
+    return {for (final e in Specialty.values) e.name: e.name.tr()};
+  }
+  final map = <String, String>{};
+  for (final n in data.notes) {
+    map.putIfAbsent(
+      n.specialtyKey,
+      () => n.specialtyLabel ?? n.specialty.name.tr(),
+    );
+  }
+  return map;
+}
+
+int _optionCount(Inspection data, String category, String value) {
+  return switch (category) {
+    'building' => data.notes.where((n) => n.room.building == value).length,
+    'floor' => data.notes.where((n) => n.room.floorId == value).length,
+    'room' => data.notes.where((n) => n.room.id == value).length,
+    'specialty' =>
+      data.notes
+          .where((n) => n.specialtyKey == value || n.specialty.name == value)
+          .length,
+    'severity' => data.notes.where((n) => n.severity.name == value).length,
+    'outcome' => data.notes.where((n) => n.outcome.name == value).length,
+    _ => 0,
+  };
+}
+
+String _resolveSpecialtyLabel(Inspection data, String value) {
+  for (final n in data.notes) {
+    if (n.specialtyKey == value || n.specialty.name == value) {
+      if (n.specialtyLabel != null && n.specialtyLabel!.isNotEmpty) {
+        return n.specialtyLabel!;
+      }
+    }
+  }
+  return value.tr();
+}
+
 void showOptions(BuildContext context, Inspection data, bool customize) {
   final cubit = context.read<NotesCubit>();
   final confirmed =
-      context.read<ProjectCubit>().project.confirmationReport != null;
+      context.read<ProjectCubit>().project.confirmationReport != null ||
+      data.notes.any((n) => n.outcome != Outcome.open);
   showModalBottomSheet<void>(
     context: context,
     useSafeArea: true,
@@ -40,9 +82,7 @@ void showOptions(BuildContext context, Inspection data, bool customize) {
                   for (final r in rooms)
                     r.id: state.filters.containsKey('floor') ? r.name : r.path,
                 },
-              'specialty': {
-                for (final e in Specialty.values) e.name: e.name.tr(),
-              },
+              'specialty': _specialtyOptions(data),
               'severity': {
                 for (final e in Severity.values) e.name: e.name.tr(),
               },
@@ -118,6 +158,7 @@ void showOptions(BuildContext context, Inspection data, bool customize) {
                           title(category.key),
                           Wrap(
                             spacing: 6,
+                            runSpacing: 4,
                             children: [
                               for (final item in category.value.entries)
                                 FilterChip(
@@ -126,7 +167,9 @@ void showOptions(BuildContext context, Inspection data, bool customize) {
                                         item.key,
                                       ) ??
                                       false,
-                                  label: Text(item.value),
+                                  label: Text(
+                                    '${item.value} (${_optionCount(data, category.key, item.key)})',
+                                  ),
                                   onSelected: (_) =>
                                       cubit.filter(category.key, item.key),
                                 ),
@@ -190,6 +233,7 @@ class ActiveNoteFilters extends StatelessWidget {
                     'room' => data.byRoom[value]?.name ?? value,
                     'floor' => data.floors[value]?.floor ?? value,
                     'building' => value,
+                    'specialty' => _resolveSpecialtyLabel(data, value),
                     _ => value.tr(),
                   }),
                   onDeleted: () =>

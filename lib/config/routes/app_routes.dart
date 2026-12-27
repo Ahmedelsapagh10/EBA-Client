@@ -94,7 +94,7 @@ class AppRoutes {
                 ),
                 BlocProvider(create: (_) => locator<NotesCubit>()),
               ],
-              child: const ProjectScreen(),
+              child: ProjectScreen(initialTab: initialTab),
             );
           },
         );

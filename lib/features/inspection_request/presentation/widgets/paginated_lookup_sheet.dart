@@ -7,6 +7,7 @@ import '../../../../config/themes/theme_helper.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/utils/app_colors.dart';
 import '../../../../core/widgets/loading_shimmer.dart';
+import '../../../../core/widgets/request_content_state.dart';
 import '../../data/model/inspection_order.dart';
 import 'order_form_style.dart';
 
@@ -243,42 +244,13 @@ class _PaginatedLookupSheetState extends State<_PaginatedLookupSheet> {
       );
     }
 
-    if (_failed && _items.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 12,
-            children: [
-              Icon(Icons.cloud_off_rounded, color: colors.error, size: 32),
-              Text(
-                'service_unavailable'.tr(),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: colors.textSecondary),
-              ),
-              FilledButton.icon(
-                onPressed: () => _load(reset: true),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary49,
-                  foregroundColor: Colors.white,
-                ),
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: Text('retry'.tr()),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
     if (_items.isEmpty) {
-      return Center(
-        child: Text(
-          'lookup_empty'.tr(),
-          style: TextStyle(color: colors.textSecondary),
-        ),
-      );
+      return _failed
+          ? RequestContentState.error(onRetry: () => _load(reset: true))
+          : RequestContentState.empty(
+              messageKey: 'lookup_empty',
+              onRetry: () => _load(reset: true),
+            );
     }
 
     final footerCount = (_loadingMore || _failed) ? 1 : 0;

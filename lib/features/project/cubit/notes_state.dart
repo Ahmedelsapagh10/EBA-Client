@@ -56,29 +56,38 @@ abstract class NotesState {
     final term = query.toLowerCase().trim();
     bool matches(String field, String value) =>
         filters[field]?.contains(value) ?? true;
+    bool matchesSpecialty(Observation n) {
+      final selected = filters['specialty'];
+      if (selected == null) return true;
+      return selected.contains(n.specialtyKey) ||
+          selected.contains(n.specialty.name);
+    }
+
     final result = source
         .where(
           (n) =>
               matches('building', n.room.building) &&
               matches('floor', n.room.floorId) &&
               matches('room', n.room.id) &&
-              matches('specialty', n.specialty.name) &&
+              matchesSpecialty(n) &&
               matches('severity', n.severity.name) &&
               matches('outcome', n.outcome.name) &&
               (term.isEmpty ||
-                  '${n.code} ${n.title} ${n.description} ${n.room.path} ${label(n.specialty.name)}'
+                  '${n.code} ${n.title} ${n.description} ${n.room.path} ${n.specialtyLabel ?? ''} ${label(n.specialty.name)}'
                       .toLowerCase()
                       .contains(term)),
         )
         .toList();
-    int rank(Observation n) => switch (sort) {
-      NoteSort.severity => n.severity.index,
-      NoteSort.code => 0,
-      NoteSort.specialty => n.specialty.index,
-      NoteSort.outcome => n.outcome.index,
-    };
     result.sort((a, b) {
-      final cmp = rank(a).compareTo(rank(b));
+      final cmp = switch (sort) {
+        NoteSort.severity => a.severity.index.compareTo(b.severity.index),
+        NoteSort.code => 0,
+        NoteSort.specialty =>
+          (a.specialtyId != null && b.specialtyId != null)
+              ? a.specialtyId!.compareTo(b.specialtyId!)
+              : a.specialty.index.compareTo(b.specialty.index),
+        NoteSort.outcome => a.outcome.index.compareTo(b.outcome.index),
+      };
       return cmp != 0 ? cmp : a.code.compareTo(b.code);
     });
     return result;
@@ -111,7 +120,7 @@ Map<String, List<Observation>> groupNotes(
       Grouping.building => n.room.building,
       Grouping.floor => n.room.floorId,
       Grouping.room => n.room.id,
-      Grouping.specialty => n.specialty.name,
+      Grouping.specialty => n.specialtyKey,
     };
     (groups[key] ??= []).add(n);
   }

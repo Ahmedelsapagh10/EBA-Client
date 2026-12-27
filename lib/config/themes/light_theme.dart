@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:eba_client/core/utils/app_colors.dart';
 import 'package:eba_client/core/utils/app_constants.dart';
 import 'package:eba_client/core/utils/app_strings.dart';
 import 'app_colors_extension.dart';
@@ -17,7 +18,8 @@ class LightTheme {
       primary: AppColorsExtension.light.primary,
       secondary: AppColorsExtension.light.secondary,
       surface: AppColorsExtension.light.surface,
-
+      outline: const Color(0xFFE3E8F0),
+      outlineVariant: const Color(0xFFE6EBF2),
       error: AppColorsExtension.light.error,
     ),
 
@@ -94,6 +96,23 @@ class LightTheme {
         padding: const EdgeInsets.symmetric(
           vertical: AppConstance.vPadding,
           horizontal: 24,
+        ),
+      ),
+    ),
+
+    // Outlined button theme (matches HTML .btn.sec app-wide)
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        backgroundColor: AppColorsExtension.light.surface,
+        foregroundColor: AppColors.primary49,
+        side: const BorderSide(color: Color(0xFFE3E8F0), width: 1),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+        textStyle: const TextStyle(
+          fontFamily: AppStrings.ibmPlexSansArabicFontFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
         ),
       ),
     ),

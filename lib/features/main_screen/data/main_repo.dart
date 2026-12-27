@@ -16,14 +16,25 @@ class MainRepo {
 
   bool get supportsServerSearch => _api != null;
 
-  Future<Portfolio> getProjects(String language, {String? search}) async {
+  Future<Portfolio> getProjects(String language, {String? search}) =>
+      getProjectsPage(language, search: search);
+
+  Future<Portfolio> getProjectsPage(
+    String language, {
+    String? search,
+    int page = 1,
+  }) async {
     final api = _api;
     if (api == null) throw EndPoints.projects.unavailable;
 
     final term = search?.trim() ?? '';
+    final query = <String, dynamic>{
+      if (term.isNotEmpty) 'search': term,
+      if (page > 1) 'page': page,
+    };
     final response = await api.get(
       EndPoints.projectsUrl,
-      queryParameters: term.isEmpty ? null : {'search': term},
+      queryParameters: query.isEmpty ? null : query,
     );
     if (response is! Map || response['success'] == false) {
       throw FetchDataException(
@@ -46,11 +57,27 @@ class MainRepo {
         : null;
 
     final rawProjects = data['projects'];
-    if (rawProjects is! List) {
+    final items = rawProjects is Map ? rawProjects['data'] : rawProjects;
+    if (items is! List || (page > 1 && rawProjects is! Map)) {
       throw const FetchDataException();
     }
 
-    final projects = rawProjects
+    int? nextPage;
+    int? resultCount;
+    if (rawProjects is Map) {
+      final meta = rawProjects['meta'];
+      if (meta is! Map || meta['current_page'] != page) {
+        throw const FetchDataException();
+      }
+      final lastPage = meta['last_page'];
+      if (lastPage is! int || lastPage < page) {
+        throw const FetchDataException();
+      }
+      if (page < lastPage) nextPage = page + 1;
+      if (meta['total'] case final int total) resultCount = total;
+    }
+
+    final projects = items
         .whereType<Map>()
         .map(
           (item) => InspectionProject.fromJson(
@@ -68,28 +95,97 @@ class MainRepo {
       phone: user.mobile?.trim() ?? '',
       projects: projects,
       stats: stats,
+      nextPage: nextPage,
+      resultCount: resultCount,
     );
   }
 
-  Future<Inspection> getInspection(String projectId, String language) async {
-    final api = _api;
-    if (api == null) throw EndPoints.inspection.unavailable;
+  Future<InspectionProject?> findProject(
+    String language,
+    String reference, {
+    bool Function()? isCurrent,
+  }) async {
+    var portfolio = await getProjects(language);
+    while (isCurrent?.call() ?? true) {
+      final match = portfolio.projectByReference(reference);
+      final nextPage = portfolio.nextPage;
+      if (match != null || nextPage == null) return match;
+      portfolio = await getProjectsPage(language, page: nextPage);
+    }
+    return null;
+  }
 
-    final response = await api.post(
-      EndPoints.inspection.url,
-      body: {'project_uuid': projectId},
-    );
-    if (response is! Map || response['success'] == false) {
-      throw FetchDataException(
-        response is Map ? response['message']?.toString() : null,
+  Future<List<TourSpace>> getProjectSpaces(
+    String projectId,
+    String language,
+  ) async {
+    final api = _api;
+    if (api == null) throw EndPoints.projectSpaces.unavailable;
+
+    final spaces = <TourSpace>[];
+    final seenIds = <int>{};
+    var page = 1;
+    var lastPage = 1;
+    const maxPages = 50;
+
+    while (page <= lastPage && page <= maxPages) {
+      final response = await api.get(
+        EndPoints.projectSpacesUrl,
+        queryParameters: {
+          'project_uuid': projectId,
+          if (page > 1) 'page': page,
+        },
       );
+      if (response is! Map || response['success'] == false) {
+        throw FetchDataException(
+          response is Map ? response['message']?.toString() : null,
+        );
+      }
+
+      final rawData = response['data'];
+      if (rawData is! List) {
+        throw const FetchDataException();
+      }
+
+      for (final item in rawData) {
+        final parsed = TourSpace.fromJson(item, language: language);
+        if (parsed != null && (parsed.id == 0 || seenIds.add(parsed.id))) {
+          spaces.add(parsed);
+        }
+      }
+
+      final meta = response['meta'];
+      if (meta is Map && meta['last_page'] is num) {
+        lastPage = (meta['last_page'] as num).toInt();
+      } else {
+        break;
+      }
+      page++;
     }
 
-    final payload = response['data'] is Map
-        ? response['data'] as Map
-        : response;
+    return spaces;
+  }
+
+  Future<Inspection> getInspection(String projectId, String language) async {
+    final detailsFuture = _getProjectDetails(projectId);
+    final spacesFuture = getProjectSpaces(projectId, language).then(
+      (value) => value,
+      onError: (Object error, StackTrace stackTrace) {
+        if (error is ServerException) return const <TourSpace>[];
+        Error.throwWithStackTrace(error, stackTrace);
+      },
+    );
+
+    final Map<dynamic, dynamic> payload;
+    try {
+      payload = await detailsFuture;
+    } catch (_) {
+      spacesFuture.ignore();
+      rethrow;
+    }
     final rawOverview = payload['project_overview_details'];
     if (rawOverview is! Map) {
+      spacesFuture.ignore();
       throw const FetchDataException();
     }
 
@@ -115,19 +211,128 @@ class MainRepo {
           )
         : null;
 
+    final spaces = await spacesFuture;
+    final bundle = spaces.isNotEmpty
+        ? InspectionSpacesBundle.fromSpaces(spaces)
+        : const InspectionSpacesBundle(rooms: [], notes: []);
+
     final project = InspectionProject.fromOverviewDetailsJson(
       overviewMap,
       language: language,
-      observationCount: summary?.totalObservations,
+      observationCount: summary?.totalObservations ?? bundle.notes.length,
     );
 
     return Inspection(
-      rooms: const [],
-      notes: const [],
+      rooms: bundle.rooms,
+      notes: bundle.notes,
       project: project,
       summary: summary,
       technicalDetails: details,
     );
+  }
+
+  Future<Map<dynamic, dynamic>> _getProjectDetails(String projectId) async {
+    final api = _api;
+    if (api == null) throw EndPoints.inspection.unavailable;
+
+    final response = await api.post(
+      EndPoints.inspection.url,
+      body: {'project_uuid': projectId},
+    );
+    if (response is! Map || response['success'] == false) {
+      throw FetchDataException(
+        response is Map ? response['message']?.toString() : null,
+      );
+    }
+    return response['data'] is Map ? response['data'] as Map : response;
+  }
+
+  Future<PartialReportResponse> createPartialInspectionReport(
+    String projectUuid,
+    Set<int> ticketIds, {
+    String language = 'ar',
+  }) async {
+    final api = _api;
+    if (api == null) throw EndPoints.createPartialInspectionReport.unavailable;
+
+    final response = await api.post(
+      EndPoints.createPartialInspectionReportUrl(projectUuid),
+      body: {'ticket_ids': ticketIds.toList()},
+    );
+    if (response is Map && response['success'] == false) {
+      throw FetchDataException(response['message']?.toString());
+    }
+
+    if (response is! Map) {
+      return const PartialReportResponse();
+    }
+
+    final rawMessage = response['message']?.toString().trim();
+    final message = (rawMessage != null && rawMessage.isNotEmpty)
+        ? rawMessage
+        : null;
+    final hasFilesField = response.containsKey('files');
+    final urls = _extractPartialReportFileUrls(response['files'], language);
+
+    return PartialReportResponse(
+      urls: urls,
+      message: message,
+      hasFilesField: hasFilesField,
+    );
+  }
+
+  List<Uri> _extractPartialReportFileUrls(dynamic files, String language) {
+    if (files is! Map) return const [];
+    final keys = language == 'ar' ? ['ar', 'en'] : ['en', 'ar'];
+    final candidates = <Uri>{};
+
+    void addCandidate(dynamic value) {
+      if (value is! String) return;
+      final uri = Uri.tryParse(value.trim());
+      if (uri != null &&
+          (uri.scheme == 'https' || uri.scheme == 'http') &&
+          uri.host.isNotEmpty) {
+        candidates.add(uri);
+      }
+    }
+
+    for (final key in keys) {
+      final entry = files[key];
+      if (entry is List) {
+        for (final item in entry) {
+          addCandidate(item);
+        }
+      } else {
+        addCandidate(entry);
+      }
+    }
+    return candidates.toList();
+  }
+
+  Future<List<Uri>> getPartialInspectionReportUrls(
+    String projectUuid,
+    String language,
+  ) async {
+    final details = await _getProjectDetails(projectUuid);
+    final technicalDetails = details['technical_notes_details'];
+    final urls =
+        details['partial_eba_report_url'] ??
+        (technicalDetails is Map
+            ? technicalDetails['partial_eba_report_url']
+            : null);
+    if (urls is! Map) return const [];
+    final keys = language == 'ar' ? ['pdf_ar', 'pdf_en'] : ['pdf_en', 'pdf_ar'];
+    final candidates = <Uri>{};
+    for (final key in keys) {
+      final path = urls[key];
+      final uri = path is String ? Uri.tryParse(path.trim()) : null;
+      if (uri != null &&
+          (uri.scheme == 'https' || uri.scheme == 'http') &&
+          uri.host.isNotEmpty) {
+        candidates.add(uri);
+      }
+    }
+    return candidates.toList();
   }
 
   Future<List<String>> getNotifications(String language) async =>
@@ -142,4 +347,16 @@ class MainRepo {
     String language, {
     required bool confirmation,
   }) async => throw EndPoints.reportArchive.unavailable;
+}
+
+class PartialReportResponse {
+  const PartialReportResponse({
+    this.urls = const [],
+    this.message,
+    this.hasFilesField = false,
+  });
+
+  final List<Uri> urls;
+  final String? message;
+  final bool hasFilesField;
 }

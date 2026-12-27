@@ -7,15 +7,22 @@ import 'loading_shimmer.dart';
 class CustomButton extends StatelessWidget {
   const CustomButton({
     super.key,
-    required this.title,
+    this.title = '',
     this.onTap,
     this.isLoading = false,
     this.backgroundColor,
     this.foregroundColor,
     this.minimumHeight = 52,
+    this.width,
+    this.padding,
     this.borderRadius = 8,
+    this.icon,
+    this.iconSize = 20,
     this.trailingIcon,
     this.textStyle,
+    this.gradient,
+    this.boxShadow,
+    this.tooltip,
   });
 
   final String title;
@@ -24,14 +31,27 @@ class CustomButton extends StatelessWidget {
   final Color? backgroundColor;
   final Color? foregroundColor;
   final double minimumHeight;
+  final double? width;
+  final EdgeInsetsGeometry? padding;
   final double borderRadius;
+  final IconData? icon;
+  final double iconSize;
   final IconData? trailingIcon;
   final TextStyle? textStyle;
+  final Gradient? gradient;
+  final List<BoxShadow>? boxShadow;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
     final resolvedBackgroundColor = backgroundColor ?? AppColors.primary;
     final resolvedForegroundColor = foregroundColor ?? AppColors.white;
+    final isIconOnly = icon != null && title.isEmpty;
+    final effectivePadding =
+        padding ??
+        (isIconOnly
+            ? EdgeInsets.zero
+            : const EdgeInsets.symmetric(horizontal: 16, vertical: 12));
 
     final label = FittedBox(
       fit: BoxFit.scaleDown,
@@ -52,46 +72,106 @@ class CustomButton extends StatelessWidget {
             ),
       ),
     );
-    return ElevatedButton(
+
+    Widget content;
+    if (isLoading) {
+      content = isIconOnly
+          ? SizedBox.square(
+              key: const ValueKey('button-icon-loading'),
+              dimension: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: resolvedForegroundColor,
+              ),
+            )
+          : SizedBox(
+              key: const ValueKey('button-loading'),
+              height: 22,
+              child: Center(
+                child: LoadingShimmerBlock(
+                  width: 78,
+                  height: 10,
+                  foregroundColor: resolvedForegroundColor,
+                ),
+              ),
+            );
+    } else if (isIconOnly) {
+      content = Icon(
+        icon,
+        key: const ValueKey('button-icon'),
+        size: iconSize,
+        color: resolvedForegroundColor,
+      );
+    } else {
+      content = Row(
+        key: const ValueKey('button-title'),
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: width != null ? MainAxisSize.min : MainAxisSize.max,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: iconSize, color: resolvedForegroundColor),
+            const SizedBox(width: 8),
+          ],
+          if (trailingIcon != null) const SizedBox(width: 26),
+          if (width != null)
+            Flexible(child: label)
+          else
+            Expanded(child: Center(child: label)),
+          if (trailingIcon != null)
+            SizedBox(width: 26, child: Icon(trailingIcon, size: 22)),
+        ],
+      );
+    }
+
+    final useDecoration = gradient != null || boxShadow != null;
+    final radius = BorderRadius.circular(borderRadius);
+    final button = ElevatedButton(
       onPressed: isLoading ? null : onTap,
       style: ElevatedButton.styleFrom(
-        minimumSize: Size(double.infinity, minimumHeight),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        backgroundColor: resolvedBackgroundColor,
+        minimumSize: Size(width ?? double.infinity, minimumHeight),
+        fixedSize: width != null ? Size(width!, minimumHeight) : null,
+        padding: effectivePadding,
+        backgroundColor: useDecoration
+            ? Colors.transparent
+            : resolvedBackgroundColor,
         foregroundColor: resolvedForegroundColor,
-        disabledBackgroundColor: resolvedBackgroundColor.withValues(alpha: 0.6),
+        disabledBackgroundColor: useDecoration
+            ? Colors.transparent
+            : resolvedBackgroundColor.withValues(alpha: 0.6),
         disabledForegroundColor: resolvedForegroundColor,
+        shadowColor: Colors.transparent,
         elevation: 0,
-        tapTargetSize: MaterialTapTargetSize.padded,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(borderRadius),
-        ),
+        tapTargetSize: width != null
+            ? MaterialTapTargetSize.shrinkWrap
+            : MaterialTapTargetSize.padded,
+        shape: RoundedRectangleBorder(borderRadius: radius),
       ),
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 180),
-        child: isLoading
-            ? SizedBox(
-                key: const ValueKey('button-loading'),
-                height: 22,
-                child: Center(
-                  child: LoadingShimmerBlock(
-                    width: 78,
-                    height: 10,
-                    foregroundColor: resolvedForegroundColor,
-                  ),
-                ),
-              )
-            : Row(
-                key: const ValueKey('button-title'),
-                children: [
-                  if (trailingIcon != null) const SizedBox(width: 26),
-                  Expanded(child: Center(child: label)),
-                  if (trailingIcon != null)
-                    SizedBox(width: 26, child: Icon(trailingIcon, size: 22)),
-                ],
-              ),
+        child: content,
       ),
     );
+
+    Widget result = useDecoration
+        ? DecoratedBox(
+            decoration: BoxDecoration(
+              color: gradient == null
+                  ? (isLoading
+                        ? resolvedBackgroundColor.withValues(alpha: 0.6)
+                        : resolvedBackgroundColor)
+                  : null,
+              gradient: gradient,
+              borderRadius: radius,
+              boxShadow: boxShadow,
+            ),
+            child: ClipRRect(borderRadius: radius, child: button),
+          )
+        : button;
+
+    if (tooltip != null && tooltip!.isNotEmpty) {
+      result = Tooltip(message: tooltip!, child: result);
+    }
+    return result;
   }
 }
 

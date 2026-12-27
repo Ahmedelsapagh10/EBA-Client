@@ -19,7 +19,10 @@ class DarkTheme {
       primary: AppColorsExtension.dark.primary,
       secondary: AppColorsExtension.dark.secondary,
       surface: AppColorsExtension.dark.surface,
-
+      outline: AppColorsExtension.dark.borderColor,
+      outlineVariant: AppColorsExtension.dark.borderColor.withValues(
+        alpha: 0.65,
+      ),
       error: AppColorsExtension.dark.error,
     ),
 
@@ -96,6 +99,23 @@ class DarkTheme {
         padding: const EdgeInsets.symmetric(
           vertical: AppConstance.vPadding,
           horizontal: 24,
+        ),
+      ),
+    ),
+
+    // Outlined button theme (matches HTML .btn.sec app-wide)
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        backgroundColor: AppColorsExtension.dark.surface,
+        foregroundColor: AppColorsExtension.dark.textPrimary,
+        side: BorderSide(color: AppColorsExtension.dark.borderColor, width: 1),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+        textStyle: const TextStyle(
+          fontFamily: AppStrings.ibmPlexSansArabicFontFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
         ),
       ),
     ),

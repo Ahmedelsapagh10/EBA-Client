@@ -109,6 +109,7 @@ Inspection inspectionFor(String projectId, String language) {
     final view = (n['viewpoint'] as List).cast<num>();
     final note = Observation(
       code: n['code'],
+      ticketId: notes.length + 1,
       room: rooms[n['room']]!,
       specialty: Specialty.values.byName(n['specialty']),
       severity: Severity.values.byName(n['severity']),

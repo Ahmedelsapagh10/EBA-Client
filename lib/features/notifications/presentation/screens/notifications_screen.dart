@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../config/routes/app_routes.dart';
 import '../../../../config/themes/theme_helper.dart';
 import '../../../../core/widgets/loading_shimmer.dart';
+import '../../../../core/widgets/request_content_state.dart';
 import '../../../main_screen/data/model/inspection_project.dart';
 import '../../../project/cubit/project_state.dart';
 import '../../cubit/notifications_cubit.dart';
@@ -18,28 +19,17 @@ class NotificationsScreen extends StatelessWidget {
 
   final Portfolio portfolio;
 
-  void _handleNavigation(
-    BuildContext context,
-    ClientNotification notification,
-  ) {
+  void _handleNavigation(BuildContext context, NotificationNavigate state) {
+    if (ModalRoute.isCurrentOf(context) != true) return;
+    final notification = state.notification;
     if (notification.type == NotificationType.paymentReminder &&
         notification.projectId == null) {
       Navigator.pushNamed(context, Routes.request, arguments: portfolio);
       return;
     }
 
-    final projectId = notification.projectId;
-    if (projectId == null) return;
-
-    final project = portfolio.projects
-        .where(
-          (item) =>
-              item.id == projectId ||
-              item.uuid == projectId ||
-              item.apiUuid == projectId ||
-              item.number?.toString() == projectId,
-        )
-        .firstOrNull;
+    if (notification.projectId == null) return;
+    final project = state.project;
     if (project == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('notifications_target_unavailable'.tr())),
@@ -65,7 +55,7 @@ class NotificationsScreen extends StatelessWidget {
     return BlocConsumer<NotificationsCubit, NotificationsState>(
       listener: (context, state) {
         if (state is NotificationNavigate) {
-          _handleNavigation(context, state.notification);
+          _handleNavigation(context, state);
         } else if (state is NotificationsError && state.items.isNotEmpty) {
           ScaffoldMessenger.of(
             context,
@@ -109,17 +99,15 @@ class NotificationsScreen extends StatelessWidget {
                   child: isInitialLoading
                       ? const _NotificationsLoading()
                       : state is NotificationsError && state.items.isEmpty
-                      ? ListView(
+                      ? CustomScrollView(
                           physics: const AlwaysScrollableScrollPhysics(),
-                          children: [
-                            const SizedBox(height: 120),
-                            Center(
-                              child: TextButton(
-                                onPressed: () =>
+                          slivers: [
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: RequestContentState.error(
+                                messageKey: state.message,
+                                onRetry: () =>
                                     cubit.load(context.locale.languageCode),
-                                child: Text(
-                                  '${state.message.tr()} · ${'retry'.tr()}',
-                                ),
                               ),
                             ),
                           ],
@@ -138,32 +126,13 @@ class NotificationsScreen extends StatelessWidget {
                             if (visible.isEmpty)
                               SliverFillRemaining(
                                 hasScrollBody: false,
-                                child: Center(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(24),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      spacing: 12,
-                                      children: [
-                                        Icon(
-                                          Icons.notifications_none_rounded,
-                                          size: 48,
-                                          color: colors.textSecondary,
-                                        ),
-                                        Text(
-                                          (state.filter ==
-                                                      NotificationFilter.unread
-                                                  ? 'notifications_no_unread'
-                                                  : 'no_alerts')
-                                              .tr(),
-                                          style: TextStyle(
-                                            color: colors.textSecondary,
-                                          ),
-                                          textAlign: TextAlign.center,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+                                child: RequestContentState.empty(
+                                  messageKey:
+                                      state.filter == NotificationFilter.unread
+                                      ? 'notifications_no_unread'
+                                      : 'no_alerts',
+                                  onRetry: () =>
+                                      cubit.load(context.locale.languageCode),
                                 ),
                               )
                             else
@@ -183,7 +152,11 @@ class NotificationsScreen extends StatelessWidget {
                                     return NotificationCard(
                                       key: ValueKey(item.id),
                                       notification: item,
-                                      onTap: () => cubit.openNotification(item),
+                                      onTap: () => cubit.openNotification(
+                                        item,
+                                        portfolio: portfolio,
+                                        language: context.locale.languageCode,
+                                      ),
                                       onToggleRead: () =>
                                           cubit.toggleRead(item),
                                     );

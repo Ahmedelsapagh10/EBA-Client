@@ -1,6 +1,9 @@
 import 'dart:ui';
 
 import '../../../main_screen/data/model/inspection_project.dart';
+import 'tour_space.dart';
+
+export 'tour_space.dart';
 
 enum Severity { high, mid, low }
 
@@ -19,12 +22,21 @@ class Room {
     required this.doors,
     required this.kind,
     this.panorama,
+    this.tourSpace,
+    this.spaceUid,
+    this.area,
+    this.ceilingHeight,
   });
   final String id, name, building, floor, floorId, kind;
-  final String? panorama;
+  final String? panorama, spaceUid, area, ceilingHeight;
+  final TourSpace? tourSpace;
   final Rect bounds;
   final List<String> doors;
+
   String get path => '$building › $floor › $name';
+  bool get has360 =>
+      (tourSpace?.has360 ?? false) ||
+      (panorama != null && panorama!.isNotEmpty);
 }
 
 class Observation {
@@ -40,6 +52,14 @@ class Observation {
     required this.position,
     required this.viewpoint,
     this.photo,
+    this.point360,
+    this.ticketId,
+    this.specialtyId,
+    this.specialtyLabel,
+    this.severityLabel,
+    this.severityColorHex,
+    this.outcomeLabel,
+    this.createdAt,
   });
   final String code, title, description, recommendation;
   final String? photo;
@@ -49,6 +69,19 @@ class Observation {
   final Outcome outcome;
   // Both offsets are normalized. Position is relative to the room, viewpoint to the full panorama.
   final Offset position, viewpoint;
+  final TicketPoint360? point360;
+  final int? ticketId;
+  final int? specialtyId;
+  final String? specialtyLabel;
+  final String? severityLabel;
+  final String? severityColorHex;
+  final String? outcomeLabel;
+  final String? createdAt;
+
+  String get specialtyKey =>
+      specialtyId != null ? 'spec_$specialtyId' : specialty.name;
+  Color? get serverSeverityColor => parseHexColor(severityColorHex);
+
   Offset get planPoint => Offset(
     room.bounds.left + position.dx * room.bounds.width,
     room.bounds.top + position.dy * room.bounds.height,
@@ -364,11 +397,69 @@ class Inspection {
   final TechnicalNotesDetails? technicalDetails;
 
   late final byRoom = {for (final room in rooms) room.id: room};
+  late final bySpaceUid = {
+    for (final room in rooms)
+      if (room.spaceUid != null && room.spaceUid!.isNotEmpty)
+        room.spaceUid!: room,
+  };
   late final floors = {for (final room in rooms) room.floorId: room};
   late final bySeverity = {
     for (final severity in Severity.values)
       severity: notes.where((n) => n.severity == severity).length,
   };
+
+  bool get hasNotes => notes.isNotEmpty;
+  bool get hasProjectSpaces => rooms.any((r) => r.tourSpace != null);
+  bool get hasFloorPlan => hasProjectSpaces
+      ? rooms.any((r) => !r.bounds.isEmpty)
+      : (notes.isNotEmpty && rooms.any((r) => !r.bounds.isEmpty));
+  bool get usesReal360Tour => rooms.any((r) => r.tourSpace?.has360 == true);
+  bool get hasTour => hasProjectSpaces
+      ? rooms.isNotEmpty
+      : (rooms.isNotEmpty && notes.isNotEmpty);
+
+  List<Room> get tourRooms => rooms;
+
+  Room? roomByImageId(int imageId) {
+    for (final room in rooms) {
+      final images = room.tourSpace?.images;
+      if (images == null) continue;
+      for (final img in images) {
+        if (img.imageId == imageId) return room;
+      }
+    }
+    return null;
+  }
+
+  TourSceneImage? sceneImageById(int imageId) {
+    for (final room in rooms) {
+      final images = room.tourSpace?.images;
+      if (images == null) continue;
+      for (final img in images) {
+        if (img.imageId == imageId) return img;
+      }
+    }
+    return null;
+  }
+
+  Room? get defaultTourRoom {
+    if (rooms.isEmpty) return null;
+    if (hasProjectSpaces) {
+      for (final room in rooms) {
+        if ((room.tourSpace?.has360 ?? false) &&
+            notes.any((n) => n.room == room && n.point360 != null)) {
+          return room;
+        }
+      }
+      for (final room in rooms) {
+        if (room.tourSpace?.has360 ?? false) return room;
+      }
+      for (final room in rooms) {
+        if (notes.any((n) => n.room == room)) return room;
+      }
+    }
+    return rooms.first;
+  }
 
   int get totalNotesCount =>
       notes.isNotEmpty ? notes.length : (summary?.totalObservations ?? 0);

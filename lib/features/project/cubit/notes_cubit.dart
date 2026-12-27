@@ -58,7 +58,10 @@ class NotesCubit extends Cubit<NotesState> {
     emit(state.copy(filters: filters));
   }
 
-  void drillDown(Room room, Specialty specialty) {
+  void drillDown(Room room, Specialty specialty) =>
+      drillDownSpecialty(room, specialty.name);
+
+  void drillDownSpecialty(Room room, String specialtyKey) {
     emit(
       state.copy(
         view: NotesView.list,
@@ -67,7 +70,7 @@ class NotesCubit extends Cubit<NotesState> {
           'building': {room.building},
           'floor': {room.floorId},
           'room': {room.id},
-          'specialty': {specialty.name},
+          'specialty': {specialtyKey},
         },
       ),
     );
