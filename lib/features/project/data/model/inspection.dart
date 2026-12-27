@@ -102,13 +102,14 @@ class TechnicalNotesSummary {
   final MetricCount partiallyRectifiedRatio;
   final MetricCount notRectifiedRatio;
 
+  bool get hasRectificationStats =>
+      rectifiedRatio.value > 0 ||
+      partiallyRectifiedRatio.value > 0 ||
+      notRectifiedRatio.value > 0;
+
   factory TechnicalNotesSummary.fromJson(Map<String, dynamic> json) {
-    final totalRaw = json['total_observations'];
-    final total = totalRaw is num
-        ? totalRaw.toInt()
-        : int.tryParse(totalRaw?.toString().trim() ?? '') ?? 0;
     return TechnicalNotesSummary(
-      totalObservations: total,
+      totalObservations: _toInt(json['total_observations']),
       high: MetricCount.fromJson(
         json['high_severity_count'],
         'high_severity_count',
@@ -137,39 +138,162 @@ class TechnicalNotesSummary {
   }
 }
 
-class NoteSummaryItem {
-  const NoteSummaryItem({
-    required this.label,
-    required this.count,
+class SpaceNoteSummary {
+  const SpaceNoteSummary({required this.spaceName, required this.totalTickets});
+
+  final String spaceName;
+  final int totalTickets;
+
+  static SpaceNoteSummary? fromJson(dynamic raw) {
+    if (raw is! Map) return null;
+    final name = (raw['space_name'] ?? raw['name'])?.toString().trim();
+    if (name == null || name.isEmpty) return null;
+    return SpaceNoteSummary(
+      spaceName: name,
+      totalTickets: _toInt(raw['total_tickets'] ?? raw['count']),
+    );
+  }
+}
+
+class FloorNoteSummary {
+  const FloorNoteSummary({
+    required this.buildingName,
+    required this.floorName,
+    required this.totalObservations,
+    this.spaces = const [],
+  });
+
+  final String buildingName;
+  final String floorName;
+  final int totalObservations;
+  final List<SpaceNoteSummary> spaces;
+
+  String get displayTitle =>
+      [buildingName, floorName].where((part) => part.isNotEmpty).join(' · ');
+
+  static FloorNoteSummary? fromJson(dynamic raw) {
+    if (raw is! Map) return null;
+    final building = (raw['building_name'] ?? '').toString().trim();
+    final floor = (raw['floor_name'] ?? raw['name'] ?? '').toString().trim();
+    if (building.isEmpty && floor.isEmpty) return null;
+    final rawSpaces = raw['spaces'];
+    final spaces = rawSpaces is List
+        ? rawSpaces.map(SpaceNoteSummary.fromJson).nonNulls.toList()
+        : const <SpaceNoteSummary>[];
+    return FloorNoteSummary(
+      buildingName: building,
+      floorName: floor,
+      totalObservations: _toInt(
+        raw['total_observations'] ?? raw['total_tickets'] ?? raw['count'],
+      ),
+      spaces: spaces,
+    );
+  }
+}
+
+class DegreeBreakdown {
+  const DegreeBreakdown({
+    required this.degreeName,
+    required this.totalTickets,
+    required this.percentage,
     this.colorHex,
   });
 
-  final String label;
-  final int count;
+  final String degreeName;
+  final int totalTickets;
+  final num percentage;
   final String? colorHex;
 
   Color? get color => parseHexColor(colorHex);
 
-  static NoteSummaryItem? fromJson(dynamic raw) {
+  static DegreeBreakdown? fromJson(dynamic raw) {
+    if (raw is! Map) return null;
+    final name =
+        (raw['degree_name'] ?? raw['confirmation_degree_name'] ?? raw['name'])
+            ?.toString()
+            .trim();
+    if (name == null || name.isEmpty) return null;
+    final rawPct = raw['percentage'];
+    final pct = rawPct is num
+        ? rawPct
+        : num.tryParse(rawPct?.toString().trim() ?? '') ?? 0;
+    return DegreeBreakdown(
+      degreeName: name,
+      totalTickets: _toInt(raw['total_tickets'] ?? raw['count']),
+      percentage: pct,
+      colorHex: (raw['degree_color'] ?? raw['color'])?.toString().trim(),
+    );
+  }
+}
+
+class SpecializationNoteSummary {
+  const SpecializationNoteSummary({
+    required this.specializationName,
+    required this.totalTickets,
+    required this.totalReportTypeTickets,
+    required this.totalConfirmationTypeTickets,
+    this.degrees = const [],
+    this.confirmationDegrees = const [],
+  });
+
+  final String specializationName;
+  final int totalTickets;
+  final int totalReportTypeTickets;
+  final int totalConfirmationTypeTickets;
+  final List<DegreeBreakdown> degrees;
+  final List<DegreeBreakdown> confirmationDegrees;
+
+  static SpecializationNoteSummary? fromJson(dynamic raw) {
+    if (raw is! Map) return null;
+    final name = (raw['specialization_name'] ?? raw['name'])?.toString().trim();
+    if (name == null || name.isEmpty) return null;
+    final rawDegrees = raw['degrees'];
+    final rawConfirmDegrees = raw['confirmation_degrees'];
+    return SpecializationNoteSummary(
+      specializationName: name,
+      totalTickets: _toInt(raw['total_tickets'] ?? raw['count']),
+      totalReportTypeTickets: _toInt(raw['total_report_type_tickets']),
+      totalConfirmationTypeTickets: _toInt(
+        raw['total_confirmation_type_tickets'],
+      ),
+      degrees: rawDegrees is List
+          ? rawDegrees.map(DegreeBreakdown.fromJson).nonNulls.toList()
+          : const [],
+      confirmationDegrees: rawConfirmDegrees is List
+          ? rawConfirmDegrees.map(DegreeBreakdown.fromJson).nonNulls.toList()
+          : const [],
+    );
+  }
+}
+
+class LabeledTicketCount {
+  const LabeledTicketCount({
+    required this.label,
+    required this.totalTickets,
+    this.colorHex,
+  });
+
+  final String label;
+  final int totalTickets;
+  final String? colorHex;
+
+  Color? get color => parseHexColor(colorHex);
+
+  static LabeledTicketCount? fromJson(dynamic raw) {
     if (raw is! Map) return null;
     final label =
-        (raw['name'] ??
-                raw['title'] ??
-                raw['label'] ??
-                raw['floor_name'] ??
-                raw['specialization_name'] ??
+        (raw['confirmation_degree_name'] ??
                 raw['degree_name'] ??
-                raw['status_label'] ??
-                raw['status'])
+                raw['name'] ??
+                raw['label'])
             ?.toString()
             .trim();
     if (label == null || label.isEmpty) return null;
-    final rawCount = raw['count'] ?? raw['total'] ?? raw['tickets_count'] ?? 0;
-    final count = rawCount is num
-        ? rawCount.toInt()
-        : int.tryParse(rawCount.toString().trim()) ?? 0;
-    final color = (raw['degree_color'] ?? raw['color'])?.toString().trim();
-    return NoteSummaryItem(label: label, count: count, colorHex: color);
+    return LabeledTicketCount(
+      label: label,
+      totalTickets: _toInt(raw['total_tickets'] ?? raw['count']),
+      colorHex: (raw['degree_color'] ?? raw['color'])?.toString().trim(),
+    );
   }
 }
 
@@ -181,10 +305,10 @@ class TechnicalNotesDetails {
     this.summaryOfConfirmationVisit = const [],
   });
 
-  final List<NoteSummaryItem> summaryOfFloor;
-  final List<NoteSummaryItem> summaryOfSpecialization;
-  final List<NoteSummaryItem> summaryOfDegree;
-  final List<NoteSummaryItem> summaryOfConfirmationVisit;
+  final List<FloorNoteSummary> summaryOfFloor;
+  final List<SpecializationNoteSummary> summaryOfSpecialization;
+  final List<LabeledTicketCount> summaryOfDegree;
+  final List<LabeledTicketCount> summaryOfConfirmationVisit;
 
   bool get isEmpty =>
       summaryOfFloor.isEmpty &&
@@ -194,19 +318,30 @@ class TechnicalNotesDetails {
 
   factory TechnicalNotesDetails.fromJson(Map<String, dynamic> json) =>
       TechnicalNotesDetails(
-        summaryOfFloor: _parseSummaryList(json['summary_of_floor']),
-        summaryOfSpecialization: _parseSummaryList(
-          json['summary_of_specialization'],
+        summaryOfFloor: _parseList(
+          json['summary_of_floor'],
+          FloorNoteSummary.fromJson,
         ),
-        summaryOfDegree: _parseSummaryList(json['summary_of_degree']),
-        summaryOfConfirmationVisit: _parseSummaryList(
+        summaryOfSpecialization: _parseList(
+          json['summary_of_specialization'],
+          SpecializationNoteSummary.fromJson,
+        ),
+        summaryOfDegree: _parseList(
+          json['summary_of_degree'],
+          LabeledTicketCount.fromJson,
+        ),
+        summaryOfConfirmationVisit: _parseList(
           json['summary_of_confirmation_visit'],
+          LabeledTicketCount.fromJson,
         ),
       );
 
-  static List<NoteSummaryItem> _parseSummaryList(dynamic raw) {
+  static List<T> _parseList<T extends Object>(
+    dynamic raw,
+    T? Function(dynamic) mapper,
+  ) {
     if (raw is! List) return const [];
-    return raw.map(NoteSummaryItem.fromJson).nonNulls.toList();
+    return raw.map(mapper).nonNulls.toList();
   }
 }
 
@@ -255,6 +390,13 @@ class Inspection {
                 notes.length)
             .round()
       : (summary?.rectifiedRatio.intValue ?? 0);
+}
+
+int _toInt(dynamic raw) {
+  if (raw is int) return raw;
+  if (raw is num) return raw.round();
+  if (raw is String) return int.tryParse(raw.trim()) ?? 0;
+  return 0;
 }
 
 Color? parseHexColor(String? raw) {

@@ -421,7 +421,7 @@ void main() {
   );
 
   test(
-    'DioConsumer attaches PrettyDioLogger in debug mode without logging auth headers or secrets',
+    'DioConsumer keeps standard PrettyDioLogger output sanitized in debug mode',
     () async {
       addTearDown(() async => injector.serviceLocator.reset());
       await injector.setupDependencies();
@@ -444,6 +444,51 @@ void main() {
       expect(redacted, isNot(contains('secret-jwt')));
       expect(redacted, isNot(contains('abc123')));
       expect(redacted, contains('0550000000'));
+    },
+  );
+
+  test(
+    'PrettyDioLogger prints the request Bearer token after the response body',
+    () async {
+      await injector.setupDependencies();
+      addTearDown(() => injector.serviceLocator.reset());
+
+      final messages = <String>[];
+      final originalDebugPrint = debugPrint;
+      debugPrint = (message, {wrapWidth}) => messages.add(message ?? '');
+      addTearDown(() => debugPrint = originalDebugPrint);
+
+      final consumer =
+          injector.serviceLocator<BaseApiConsumer>() as DioConsumer;
+      final logger = consumer.client.interceptors
+          .whereType<PrettyDioLogger>()
+          .single;
+
+      final anonymous = RequestOptions(path: EndPoints.projectsUrl);
+      logger.onResponse(
+        Response(requestOptions: anonymous, statusCode: 200),
+        ResponseInterceptorHandler(),
+      );
+      expect(messages.join('\n'), isNot(contains('Auth token')));
+
+      messages.clear();
+      const authorization = 'Bearer 17|fixture-credential';
+      final authenticated = RequestOptions(
+        path: EndPoints.projectsUrl,
+        headers: {'authorization': authorization},
+      );
+      logger.onRequest(authenticated, _CaptureHandler());
+      expect(messages.join('\n'), isNot(contains(authorization)));
+
+      final response = Response(
+        requestOptions: authenticated,
+        statusCode: 200,
+        data: {'result': 'fixture-data'},
+      );
+      logger.onResponse(response, ResponseInterceptorHandler());
+
+      expect(messages.join('\n'), contains('fixture-data'));
+      expect(messages.last, 'Auth token ║ $authorization');
     },
   );
 }

@@ -171,7 +171,11 @@ Map<String, dynamic> _activeProjectDetailsResponse() => {
         'technical_manager_approved_date': '15 ديسمبر 2026',
         'eba_report_url': 'https://cdn.example.com/reports/v0.pdf',
       },
-      'confirmation_project_revision': null,
+      'confirmation_project_revision': {
+        'revision': 'V00',
+        'technical_manager_approved_date': null,
+        'confirmation_report_url': 'https://cdn.example.com/reports/v00.pdf',
+      },
       'current_project_step': {
         'key': 'confirmation_visit',
         'title': 'الزيارة التأكيدية',
@@ -201,7 +205,7 @@ Map<String, dynamic> _activeProjectDetailsResponse() => {
       'inspection_visit_date': '2026-12-10',
       'inspector_name_for_inspection_visit': 'م. خالد العتيبي',
       'inspector_name_for_confirmation_visit': 'م. عمر الدوسري',
-      'buildings': 'المبنى الرئيسي',
+      'buildings': 'Building 1,Building 2,Building 3',
       'total_floors': 3,
       'total_spaces': 12,
     },
@@ -228,13 +232,48 @@ Map<String, dynamic> _activeProjectDetailsResponse() => {
     },
     'technical_notes_details': {
       'summary_of_floor': [
-        {'name': 'الدور الأرضي', 'count': 4},
+        {
+          'building_name': 'Building 1',
+          'floor_name': 'Ground Floor',
+          'total_observations': 6,
+          'spaces': [
+            {'space_name': "Women's Majlis 1", 'total_tickets': 3},
+            {'space_name': "Men's Majlis 1", 'total_tickets': 3},
+          ],
+        },
       ],
       'summary_of_specialization': [
-        {'name': 'كهرباء', 'count': 2, 'degree_color': '#C08018'},
+        {
+          'specialization_name': 'الملاحظات الإنشائية',
+          'total_tickets': 1,
+          'total_report_type_tickets': 1,
+          'degrees': [
+            {
+              'degree_name': 'متوسط',
+              'degree_color': '#C08018',
+              'total_tickets': 1,
+              'percentage': 100,
+            },
+          ],
+          'total_confirmation_type_tickets': 1,
+          'confirmation_degrees': [
+            {
+              'degree_name': 'تمت المعالجة',
+              'degree_color': null,
+              'total_tickets': 1,
+              'percentage': 100,
+            },
+          ],
+        },
       ],
-      'summary_of_degree': [],
-      'summary_of_confirmation_visit': [],
+      'summary_of_degree': [
+        {'degree_name': 'متوسط', 'total_tickets': 4},
+        {'degree_name': 'طفيف', 'total_tickets': 2},
+      ],
+      'summary_of_confirmation_visit': [
+        {'confirmation_degree_name': 'تمت المعالجة', 'total_tickets': 1},
+        {'confirmation_degree_name': 'لم تُعالَج', 'total_tickets': 1},
+      ],
     },
   },
   'success': true,
@@ -308,12 +347,16 @@ void main() {
         expect(project.coordinates, '24.7136, 46.6753');
         expect(project.inspector, 'م. خالد العتيبي');
         expect(project.confirmationInspector, 'م. عمر الدوسري');
-        expect(project.buildings, 'المبنى الرئيسي');
+        expect(project.buildings, 'Building 1، Building 2، Building 3');
         expect(project.totalFloors, 3);
         expect(project.totalSpaces, 12);
         expect(
           project.inspectionReport?.reportUrl,
           'https://cdn.example.com/reports/v0.pdf',
+        );
+        expect(
+          project.confirmationReport?.reportUrl,
+          'https://cdn.example.com/reports/v00.pdf',
         );
 
         expect(inspection.totalNotesCount, 6);
@@ -321,11 +364,34 @@ void main() {
         expect(inspection.severityCount(Severity.mid), 3);
         expect(inspection.severityCount(Severity.low), 1);
         expect(inspection.repairRate, 50);
-        expect(inspection.technicalDetails?.summaryOfFloor.single.count, 4);
+
+        final details = inspection.technicalDetails!;
         expect(
-          inspection.technicalDetails?.summaryOfSpecialization.single.label,
-          'كهرباء',
+          details.summaryOfFloor.single.displayTitle,
+          'Building 1 · Ground Floor',
         );
+        expect(details.summaryOfFloor.single.totalObservations, 6);
+        expect(details.summaryOfFloor.single.spaces, hasLength(2));
+        expect(
+          details.summaryOfSpecialization.single.specializationName,
+          'الملاحظات الإنشائية',
+        );
+        expect(
+          details.summaryOfSpecialization.single.degrees.single.percentage,
+          100,
+        );
+        expect(
+          details
+              .summaryOfSpecialization
+              .single
+              .confirmationDegrees
+              .single
+              .degreeName,
+          'تمت المعالجة',
+        );
+        expect(details.summaryOfDegree, hasLength(2));
+        expect(details.summaryOfConfirmationVisit.first.label, 'تمت المعالجة');
+        expect(details.summaryOfConfirmationVisit.first.totalTickets, 1);
       },
     );
 
@@ -398,6 +464,61 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('eba EndUser'), findsOneWidget);
   });
+
+  testWidgets(
+    'ProjectScreen renders rectification ratios, specializations, and floor spaces',
+    (tester) async {
+      rootBundle.evict('assets/lang/ar.json');
+      final api = _FakeApi(_activeProjectDetailsResponse());
+      final repo = MainRepo(api: api);
+      const seedProject = InspectionProject(
+        id: '#19',
+        uuid: '64c3f531-555b-4ed7-9856-4b2178e5885d',
+        name: 'فيلا الروضة',
+        location: 'الروضة',
+        propertyType: '',
+        package: '',
+        status: InspectionStatus.confirmationScheduled,
+      );
+
+      await tester.pumpWidget(
+        EasyLocalization(
+          key: const ValueKey('project-breakdown-screen-test'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          path: 'assets/lang',
+          startLocale: const Locale('ar'),
+          saveLocale: false,
+          child: Builder(
+            builder: (context) => MaterialApp(
+              theme: AppTheme.lightTheme,
+              locale: context.locale,
+              supportedLocales: context.supportedLocales,
+              localizationsDelegates: context.localizationDelegates,
+              home: MultiBlocProvider(
+                providers: [
+                  BlocProvider(
+                    create: (_) => ProjectCubit(repo, seedProject)..load('ar'),
+                  ),
+                  BlocProvider(create: (_) => NotesCubit()),
+                ],
+                child: const ProjectScreen(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(ListView), const Offset(0, -500));
+      await tester.pumpAndSettle();
+      expect(find.text('نسب المعالجة التأكيدية'), findsOneWidget);
+      expect(find.text('التوزيع حسب التخصص'), findsOneWidget);
+      expect(find.text('الملاحظات الإنشائية'), findsOneWidget);
+      expect(find.text('التوزيع حسب الأدوار والفراغات'), findsOneWidget);
+      expect(find.text('Building 1 · Ground Floor'), findsOneWidget);
+      expect(find.text("Women's Majlis 1 (3)"), findsOneWidget);
+    },
+  );
 
   group('ProjectLocation (OpenStreetMap)', () {
     test(
@@ -472,73 +593,74 @@ void main() {
   });
 
   group('ProjectLocation (OpenStreetMap)', () {
-    test('parseProjectLatLng parses decimal and hemisphere coordinates safely', () {
-      final standard = parseProjectLatLng('24.7136, 46.6753');
-      expect(standard?.latitude, closeTo(24.7136, 0.0001));
-      expect(standard?.longitude, closeTo(46.6753, 0.0001));
+    test(
+      'parseProjectLatLng parses decimal and hemisphere coordinates safely',
+      () {
+        final standard = parseProjectLatLng('24.7136, 46.6753');
+        expect(standard?.latitude, closeTo(24.7136, 0.0001));
+        expect(standard?.longitude, closeTo(46.6753, 0.0001));
 
-      final dms = parseProjectLatLng('24.7136° N, 46.6753° E');
-      expect(dms?.latitude, closeTo(24.7136, 0.0001));
-      expect(dms?.longitude, closeTo(46.6753, 0.0001));
+        final dms = parseProjectLatLng('24.7136° N, 46.6753° E');
+        expect(dms?.latitude, closeTo(24.7136, 0.0001));
+        expect(dms?.longitude, closeTo(46.6753, 0.0001));
 
-      final southWest = parseProjectLatLng('33.8688° S, 151.2093° W');
-      expect(southWest?.latitude, closeTo(-33.8688, 0.0001));
-      expect(southWest?.longitude, closeTo(-151.2093, 0.0001));
+        final southWest = parseProjectLatLng('33.8688° S, 151.2093° W');
+        expect(southWest?.latitude, closeTo(-33.8688, 0.0001));
+        expect(southWest?.longitude, closeTo(-151.2093, 0.0001));
 
-      expect(parseProjectLatLng(null), isNull);
-      expect(parseProjectLatLng(''), isNull);
-      expect(parseProjectLatLng('0, 0'), isNull);
-      expect(parseProjectLatLng('95.0, 46.0'), isNull);
-    });
+        expect(parseProjectLatLng(null), isNull);
+        expect(parseProjectLatLng(''), isNull);
+        expect(parseProjectLatLng('0, 0'), isNull);
+        expect(parseProjectLatLng('95.0, 46.0'), isNull);
+      },
+    );
 
-    testWidgets('renders OSM FlutterMap when coordinates exist and pending card when null', (
-      tester,
-    ) async {
-      rootBundle.evict('assets/lang/ar.json');
-      await tester.pumpWidget(
-        EasyLocalization(
-          key: const ValueKey('osm-location-test'),
-          supportedLocales: const [Locale('ar'), Locale('en')],
-          path: 'assets/lang',
-          startLocale: const Locale('ar'),
-          saveLocale: false,
-          child: Builder(
-            builder: (context) => MaterialApp(
-              theme: AppTheme.lightTheme,
-              locale: context.locale,
-              supportedLocales: context.supportedLocales,
-              localizationsDelegates: context.localizationDelegates,
-              home: const Scaffold(
-                body: SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      ProjectLocation(
-                        coordinates: '24.7136, 46.6753',
-                        address: 'الروضة , الرياض',
-                      ),
-                      ProjectLocation(
-                        coordinates: null,
-                        address: 'الشفاء',
-                      ),
-                    ],
+    testWidgets(
+      'renders OSM FlutterMap when coordinates exist and pending card when null',
+      (tester) async {
+        rootBundle.evict('assets/lang/ar.json');
+        await tester.pumpWidget(
+          EasyLocalization(
+            key: const ValueKey('osm-location-test'),
+            supportedLocales: const [Locale('ar'), Locale('en')],
+            path: 'assets/lang',
+            startLocale: const Locale('ar'),
+            saveLocale: false,
+            child: Builder(
+              builder: (context) => MaterialApp(
+                theme: AppTheme.lightTheme,
+                locale: context.locale,
+                supportedLocales: context.supportedLocales,
+                localizationsDelegates: context.localizationDelegates,
+                home: const Scaffold(
+                  body: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        ProjectLocation(
+                          coordinates: '24.7136, 46.6753',
+                          address: 'الروضة , الرياض',
+                        ),
+                        ProjectLocation(coordinates: null, address: 'الشفاء'),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byType(FlutterMap), findsOneWidget);
-      expect(find.text('24.71360, 46.67530'), findsOneWidget);
-      expect(find.text('© OpenStreetMap'), findsOneWidget);
-      expect(find.text('فتح في الخريطة'), findsOneWidget);
-      expect(find.text('الشفاء'), findsOneWidget);
-      expect(
-        find.text('سيتم تحديد الموقع على الخريطة عند تأكيد زيارة الفحص'),
-        findsOneWidget,
-      );
-    });
+        expect(find.byType(FlutterMap), findsOneWidget);
+        expect(find.text('24.71360, 46.67530'), findsOneWidget);
+        expect(find.text('© OpenStreetMap'), findsOneWidget);
+        expect(find.text('فتح في الخريطة'), findsOneWidget);
+        expect(find.text('الشفاء'), findsOneWidget);
+        expect(
+          find.text('سيتم تحديد الموقع على الخريطة عند تأكيد زيارة الفحص'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

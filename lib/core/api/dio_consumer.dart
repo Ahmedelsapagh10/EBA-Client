@@ -56,19 +56,7 @@ class DioConsumer implements BaseApiConsumer {
   void _addInterceptors() {
     client.interceptors.add(injector.serviceLocator<AppInterceptors>());
     if (kDebugMode) {
-      client.interceptors.add(
-        PrettyDioLogger(
-          requestHeader: false,
-          requestBody: true,
-          responseBody: true,
-          responseHeader: false,
-          error: true,
-          compact: true,
-          maxWidth: 90,
-          enabled: kDebugMode,
-          logPrint: (object) => debugPrint(sanitizeLogLine(object)),
-        ),
-      );
+      client.interceptors.add(_AuthPrettyDioLogger());
     }
   }
 
@@ -244,5 +232,25 @@ class DioConsumer implements BaseApiConsumer {
       }
     }
     return ValidationException(message, errors);
+  }
+}
+
+class _AuthPrettyDioLogger extends PrettyDioLogger {
+  _AuthPrettyDioLogger()
+    : super(
+        requestBody: true,
+        logPrint: (object) => debugPrint(DioConsumer.sanitizeLogLine(object)),
+      );
+
+  @override
+  void onResponse(Response response, ResponseInterceptorHandler handler) {
+    super.onResponse(response, handler);
+
+    final authorization = response.requestOptions.headers['Authorization'];
+    if (authorization is String &&
+        DioConsumer._bearerPattern.matchAsPrefix(authorization.trim()) !=
+            null) {
+      debugPrint('Auth token ║ $authorization');
+    }
   }
 }

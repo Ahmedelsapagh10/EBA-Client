@@ -44,7 +44,10 @@ class ProjectDetails extends StatelessWidget {
       ('requested_buildings', buildingsText),
       ('requested_floors', floorsText),
       if (project.totalSpaces != null)
-        ('requested_spaces', '${project.totalSpaces}'),
+        (
+          'requested_spaces',
+          project.totalSpaces! > 0 ? '${project.totalSpaces}' : null,
+        ),
     ];
 
     return Container(

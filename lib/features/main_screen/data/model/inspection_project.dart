@@ -141,7 +141,9 @@ class ReportVersion {
     if (json == null) return null;
     final revision = _cleanText(json['revision']);
     final rawDate = _cleanText(json['technical_manager_approved_date']);
-    final reportUrl = _parseHttpUrl(json['eba_report_url']);
+    final reportUrl =
+        _parseHttpUrl(json['eba_report_url']) ??
+        _parseHttpUrl(json['confirmation_report_url']);
     if (revision == null || (rawDate == null && reportUrl == null)) return null;
     final parsedDate = rawDate == null ? null : DateTime.tryParse(rawDate);
     return ReportVersion(
@@ -368,7 +370,7 @@ class InspectionProject {
       confirmationInspector: _cleanText(
         json['inspector_name_for_confirmation_visit'],
       ),
-      buildings: _cleanText(json['buildings']),
+      buildings: _formatBuildings(json['buildings']),
       totalFloors: _parseInt(json['total_floors']),
       totalSpaces: _parseInt(json['total_spaces']),
       status: _resolveStatus(
@@ -472,6 +474,18 @@ String? _formatArea(dynamic value) {
       ? parsed.round().toString()
       : parsed.toStringAsFixed(2);
   return '$formatted m²';
+}
+
+String? _formatBuildings(dynamic value) {
+  final raw = _cleanText(value);
+  if (raw == null) return null;
+  final parts = raw
+      .split(',')
+      .map((part) => part.trim())
+      .where((part) => part.isNotEmpty)
+      .toList();
+  if (parts.isEmpty) return null;
+  return parts.join('، ');
 }
 
 String? _parseCoordinates(dynamic value) {

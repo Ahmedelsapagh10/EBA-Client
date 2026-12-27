@@ -12,6 +12,7 @@ import 'project_details.dart';
 import 'project_location.dart';
 import 'project_stages.dart';
 import 'project_overview_sections.dart';
+import 'project_technical_breakdown.dart';
 
 class ProjectOverview extends StatelessWidget {
   const ProjectOverview({required this.project, required this.data, super.key});
@@ -64,6 +65,10 @@ class ProjectOverview extends StatelessWidget {
             confirmed: project.confirmationReport != null,
           ),
         ],
+        ProjectTechnicalBreakdown(
+          summary: data.summary,
+          details: data.technicalDetails,
+        ),
         const ProjectSectionTitle(
           'requested_latest_reports',
           Icons.description_outlined,
