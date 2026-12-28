@@ -33,6 +33,9 @@ class ProjectStages extends StatelessWidget {
           return _StageItem(
             order: step.order > 0 ? step.order : index + 1,
             label: step.title,
+            statusLabel: step.statusLabel.isNotEmpty
+                ? step.statusLabel
+                : step.stepStatus?.translationKey.tr() ?? '',
             completed: step.isCompleted,
             active: step.isInProgress,
             dimmed: false,
@@ -100,6 +103,7 @@ class _StageItem extends StatelessWidget {
   const _StageItem({
     required this.order,
     required this.label,
+    this.statusLabel,
     required this.completed,
     required this.active,
     required this.dimmed,
@@ -111,6 +115,7 @@ class _StageItem extends StatelessWidget {
 
   final int order;
   final String label;
+  final String? statusLabel;
   final bool completed;
   final bool active;
   final bool dimmed;
@@ -124,7 +129,7 @@ class _StageItem extends StatelessWidget {
     final colors = ThemeHelper.colorsOf(context);
     final completedColor = projectStepStatusColor(ProjectStepStatus.completed);
     final activeColor = projectStepStatusColor(ProjectStepStatus.inProgress);
-    return SizedBox(
+    final stage = SizedBox(
       width: 70,
       child: Semantics(
         selected: active,
@@ -211,6 +216,20 @@ class _StageItem extends StatelessWidget {
           ),
         ),
       ),
+    );
+    final fallbackStatus = completed
+        ? ProjectStepStatus.completed
+        : active
+        ? ProjectStepStatus.inProgress
+        : ProjectStepStatus.pending;
+    final message = [
+      label,
+      statusLabel ?? fallbackStatus.translationKey.tr(),
+    ].where((part) => part.isNotEmpty).join(' ');
+    return Tooltip(
+      message: message,
+      triggerMode: TooltipTriggerMode.longPress,
+      child: stage,
     );
   }
 }

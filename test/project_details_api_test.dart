@@ -599,6 +599,14 @@ void main() {
     expect(find.text('مشروع #100'), findsWidgets);
     expect(find.text('الشفاء'), findsWidgets);
     expect(find.text('زيارة الفحص · قيد الانتظار'), findsWidgets);
+    for (final (title, hint) in [
+      ('طلب الفحص', 'طلب الفحص مكتمل'),
+      ('زيارة الفحص', 'زيارة الفحص قيد الانتظار'),
+    ]) {
+      await tester.longPress(find.text(title));
+      await tester.pumpAndSettle();
+      expect(find.text(hint), findsOneWidget);
+    }
     await tester.drag(find.byType(ListView), const Offset(0, -400));
     await tester.pumpAndSettle();
     expect(find.text('eba EndUser'), findsOneWidget);
