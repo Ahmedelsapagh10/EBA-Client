@@ -13,11 +13,14 @@ class _SpacesFakeApi implements BaseApiConsumer {
     required this.detailsResponse,
     required this.spacesPages,
     this.spacesError,
+    this.ticketsResponse,
   });
 
   final dynamic detailsResponse;
   final Map<int, dynamic> spacesPages;
   final Exception? spacesError;
+  final Map<String, dynamic>? ticketsResponse;
+  Map<String, dynamic>? ticketQuery;
   final List<Map<String, dynamic>?> getQueries = [];
 
   @override
@@ -47,6 +50,10 @@ class _SpacesFakeApi implements BaseApiConsumer {
     Map<String, dynamic>? queryParameters,
     Options? options,
   }) async {
+    if (path == EndPoints.projectTicketsUrl) {
+      ticketQuery = queryParameters;
+      return ticketsResponse ?? (throw const FetchDataException());
+    }
     expect(path, EndPoints.inspection.url);
     return detailsResponse;
   }
@@ -437,6 +444,65 @@ void main() {
   );
 
   group('MainRepo.getProjectSpaces & getInspection integration', () {
+    test('uses ticket history and matches tickets to spaces by ID', () async {
+      final api = _SpacesFakeApi(
+        detailsResponse: _minimalDetails(),
+        spacesPages: {1: _project83Page1(), 2: _project83Page2()},
+        ticketsResponse: {
+          'success': true,
+          'data': [
+            {
+              'id': 200,
+              'ticket_code': 'API-200',
+              'project_space_id': 170,
+              'description': 'From project/tickets',
+              'point_360': {'image_id': 2001, 'yaw': -84, 'pitch': 10},
+              'report_last_history': {
+                'ticket_degree': {'name': 'High', 'name_ar': 'مرتفع'},
+              },
+              'confirmation_last_history': {
+                'ticket_degree': {
+                  'name': 'Rectified',
+                  'name_ar': 'تمت المعالجة',
+                },
+              },
+            },
+          ],
+        },
+      );
+
+      final inspection = await MainRepo(
+        api: api,
+      ).getInspection(seedProject.apiUuid, 'ar');
+
+      expect(api.ticketQuery, {'project_uuid': seedProject.apiUuid});
+      final note = inspection.notes.single;
+      expect(note.ticketId, 200);
+      expect(
+        note.room,
+        same(inspection.rooms.singleWhere((r) => r.id == '170')),
+      );
+      expect(note.room.has360, isTrue);
+      expect(note.point360?.imageId, 2001);
+      expect(note.severity, Severity.high);
+      expect(note.outcome, Outcome.fixed);
+    });
+
+    test('keeps the tour when the Tickets response is empty', () async {
+      final api = _SpacesFakeApi(
+        detailsResponse: _minimalDetails(),
+        spacesPages: {1: _project83Page1(), 2: _project83Page2()},
+        ticketsResponse: {'success': true, 'data': []},
+      );
+
+      final inspection = await MainRepo(
+        api: api,
+      ).getInspection(seedProject.apiUuid, 'ar');
+
+      expect(inspection.notes, isEmpty);
+      expect(inspection.usesReal360Tour, isTrue);
+    });
+
     test(
       'fetches all paginated space pages and parses 360 graph & tickets',
       () async {
@@ -506,7 +572,7 @@ void main() {
     );
 
     test(
-      'empty project-spaces disables tour while non-empty spaces without data_360 enable tour & notes',
+      'tour loads on demand and handles empty spaces and spaces without 360',
       () async {
         final emptyApi = _SpacesFakeApi(
           detailsResponse: _minimalDetails(id: 100, uuid: 'uuid-100'),
@@ -515,11 +581,13 @@ void main() {
         final emptyCubit = ProjectCubit(MainRepo(api: emptyApi), seedProject);
         addTearDown(emptyCubit.close);
         await emptyCubit.load('ar');
-        expect(emptyCubit.state.canOpenTour, isFalse);
-        expect(emptyCubit.state.canOpenNotes, isFalse);
-        expect(emptyCubit.state.canOpenPlan, isFalse);
-        emptyCubit.tab(ProjectTab.tour);
+        expect(emptyApi.getQueries, isEmpty);
+        expect(emptyApi.ticketQuery, isNull);
         expect(emptyCubit.state.tab, ProjectTab.overview);
+        await emptyCubit.tab(ProjectTab.tour);
+        expect(emptyCubit.state, isA<ProjectTourEmpty>());
+        expect(emptyApi.getQueries, hasLength(1));
+        expect(emptyApi.ticketQuery, isNull);
 
         final api = _SpacesFakeApi(
           detailsResponse: _minimalDetails(id: 2, uuid: 'uuid-2'),
@@ -545,7 +613,7 @@ void main() {
         expect(cubit.state.canOpenPlan, isFalse);
 
         // Opening tour succeeds and selects the space even without data_360
-        cubit.tab(ProjectTab.tour);
+        await cubit.tab(ProjectTab.tour);
         expect(cubit.state.tab, ProjectTab.tour);
         expect(cubit.state.room?.name, 'Master Bedroom 1');
         expect(cubit.state.activeScene, isNull);

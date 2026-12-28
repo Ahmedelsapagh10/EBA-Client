@@ -13,6 +13,8 @@ import 'package:eba_client/features/main_screen/data/model/inspection_project.da
 import 'package:eba_client/features/project/cubit/notes_cubit.dart';
 import 'package:eba_client/features/project/cubit/project_cubit.dart';
 import 'package:eba_client/features/project/presentation/screens/project_screen.dart';
+import 'package:eba_client/features/project/presentation/widgets/inspection_loading.dart';
+import 'package:eba_client/features/project/presentation/widgets/project_overview.dart';
 import 'package:eba_client/features/project/presentation/widgets/note_card.dart';
 import 'package:eba_client/features/project/presentation/widgets/note_matrix.dart';
 import 'package:eba_client/features/project/presentation/widgets/note_options.dart';
@@ -104,6 +106,10 @@ class _FakeHttpClientResponse extends Stream<List<int>>
 }
 
 class _FakeProjectApi implements BaseApiConsumer {
+  final requests = <String>[];
+  Completer<void>? ticketsGate;
+  Completer<void>? spacesGate;
+
   @override
   Future<dynamic> get(
     String path, {
@@ -111,6 +117,12 @@ class _FakeProjectApi implements BaseApiConsumer {
     Options? options,
   }) async {
     expect(path, EndPoints.projectSpacesUrl);
+    requests.add(path);
+    await spacesGate?.future;
+    return _spacesResponse();
+  }
+
+  Map<String, dynamic> _spacesResponse() {
     return {
       'data': [
         {
@@ -297,6 +309,23 @@ class _FakeProjectApi implements BaseApiConsumer {
     Map<String, dynamic>? queryParameters,
     Options? options,
   }) async {
+    requests.add(path);
+    if (path == EndPoints.projectTicketsUrl) {
+      expect(queryParameters, {'project_uuid': _project83().apiUuid});
+      await ticketsGate?.future;
+      return {
+        'data': [
+          for (final space in (_spacesResponse()['data'] as List).cast<Map>())
+            for (final ticket in (space['tickets'] as List).cast<Map>())
+              {
+                ...ticket,
+                'project_space_id': space['id'],
+                'project_space': space,
+              },
+        ],
+        'success': true,
+      };
+    }
     expect(path, EndPoints.inspection.url);
     return {
       'data': {
@@ -435,6 +464,79 @@ void main() {
   });
 
   group('iPhone 17 Pro (393x852 Arabic RTL) — Notes & Tour hard tests', () {
+    testWidgets('loads details first and starts each tab once on demand', (
+      tester,
+    ) async {
+      final api = _FakeProjectApi()
+        ..ticketsGate = Completer<void>()
+        ..spacesGate = Completer<void>();
+      final projectCubit = ProjectCubit(MainRepo(api: api), _project83());
+      final notesCubit = NotesCubit();
+      addTearDown(projectCubit.close);
+      addTearDown(notesCubit.close);
+      await projectCubit.load('ar');
+      expect(api.requests, [EndPoints.inspection.url]);
+
+      await _pumpArabicIphone17Pro(
+        tester,
+        child: MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: projectCubit),
+            BlocProvider.value(value: notesCubit),
+          ],
+          child: const ProjectScreen(),
+        ),
+      );
+      expect(find.byType(ProjectOverview), findsOneWidget);
+
+      Finder destination(String label) =>
+          find.widgetWithText(NavigationDestination, label);
+      await tester.tap(destination('الملاحظات'));
+      await tester.pump();
+      expect(find.byType(InspectionLoading), findsOneWidget);
+      expect(api.requests, [
+        EndPoints.inspection.url,
+        EndPoints.projectTicketsUrl,
+      ]);
+
+      await tester.tap(destination('نظرة عامة'));
+      await tester.pump();
+      expect(find.byType(ProjectOverview), findsOneWidget);
+      await tester.tap(destination('الملاحظات'));
+      await tester.pump();
+      expect(
+        api.requests.where((path) => path == EndPoints.projectTicketsUrl),
+        hasLength(1),
+      );
+
+      await tester.tap(destination('الجولة'));
+      await tester.pump();
+      expect(find.byType(InspectionLoading), findsOneWidget);
+      expect(api.requests, [
+        EndPoints.inspection.url,
+        EndPoints.projectTicketsUrl,
+        EndPoints.projectSpacesUrl,
+      ]);
+      api.ticketsGate!.complete();
+      await tester.pump();
+      expect(projectCubit.state.tab, ProjectTab.tour);
+      expect(find.byType(InspectionLoading), findsOneWidget);
+      api.spacesGate!.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(TourView), findsOneWidget);
+      expect(projectCubit.state.activeScenePinnedNotes, isNotEmpty);
+
+      await tester.tap(destination('الملاحظات'));
+      await tester.pumpAndSettle();
+      expect(projectCubit.state.inspection!.notes, hasLength(3));
+      await tester.tap(destination('الجولة'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(api.requests, hasLength(3));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets(
       'Notes Matrix shows الإجمالي (not الإجمالي شامل الضريبة), dynamic specialty ملاحظات الأبواب, and drills down cleanly',
       (tester) async {
@@ -447,8 +549,8 @@ void main() {
           await notesCubit.close();
         });
         await projectCubit.load('ar');
+        await projectCubit.tab(ProjectTab.notes);
         final inspection = projectCubit.state.inspection!;
-        projectCubit.tab(ProjectTab.notes);
         notesCubit.view(NotesView.matrix);
 
         await _pumpArabicIphone17Pro(
@@ -499,8 +601,8 @@ void main() {
           await notesCubit.close();
         });
         await projectCubit.load('ar');
+        await projectCubit.tab(ProjectTab.notes);
         final inspection = projectCubit.state.inspection!;
-        projectCubit.tab(ProjectTab.notes);
 
         await _pumpArabicIphone17Pro(
           tester,
@@ -575,8 +677,8 @@ void main() {
           await notesCubit.close();
         });
         await projectCubit.load('ar');
+        await projectCubit.tab(ProjectTab.tour);
         final inspection = projectCubit.state.inspection!;
-        projectCubit.tab(ProjectTab.tour);
 
         await _pumpArabicIphone17Pro(
           tester,
@@ -640,7 +742,7 @@ void main() {
         final project = _project83();
         final projectCubit = ProjectCubit(repo, project);
         addTearDown(projectCubit.close);
-        await projectCubit.load('ar');
+        await projectCubit.load('ar', initialTab: ProjectTab.tour);
         final note = projectCubit.state.inspection!.notes.first;
 
         await _pumpArabicIphone17Pro(

@@ -15,6 +15,7 @@ class MainRepo {
   final LoginRepo? _login;
 
   bool get supportsServerSearch => _api != null;
+  bool get supportsDeferredProjectData => _api != null;
 
   Future<Portfolio> getProjects(String language, {String? search}) =>
       getProjectsPage(language, search: search);
@@ -166,8 +167,68 @@ class MainRepo {
     return spaces;
   }
 
+  Future<List<TourSpace>> getProjectTickets(
+    String projectId,
+    String language,
+  ) async {
+    final api = _api;
+    if (api == null) throw EndPoints.projectTickets.unavailable;
+
+    final response = await api.post(
+      EndPoints.projectTicketsUrl,
+      queryParameters: {'project_uuid': projectId},
+    );
+    if (response is! Map || response['success'] == false) {
+      throw FetchDataException(
+        response is Map ? response['message']?.toString() : null,
+      );
+    }
+
+    final data = response['data'];
+    if (data is! List) throw const FetchDataException();
+
+    final spaces = <String, Map<String, dynamic>>{};
+    final tickets = <String, List<Map>>{};
+    for (final ticket in data.whereType<Map>()) {
+      final rawSpace = ticket['project_space'];
+      final space = rawSpace is Map ? rawSpace : const {};
+      final spaceId = ticket['project_space_id'] ?? space['id'];
+      final key = spaceId?.toString() ?? '';
+      spaces.putIfAbsent(
+        key,
+        () => {
+          'id': spaceId,
+          'project_id': space['project_id'] ?? ticket['project_id'],
+          'space_name': space['space_name'] ?? (spaceId == null ? '—' : null),
+          'floor_name': space['floor_name'],
+          'building_name': space['building_name'],
+          'space_area': space['space_area'],
+          'ceiling_height': space['ceiling_height'],
+        },
+      );
+      (tickets[key] ??= []).add(ticket);
+    }
+
+    return [
+      for (final entry in spaces.entries)
+        ?TourSpace.fromJson({
+          ...entry.value,
+          'tickets': tickets[entry.key],
+        }, language: language),
+    ];
+  }
+
   Future<Inspection> getInspection(String projectId, String language) async {
     final detailsFuture = _getProjectDetails(projectId);
+    final ticketsFuture = getProjectTickets(projectId, language)
+        .then<List<TourSpace>?>(
+          (value) => value,
+          onError: (Object error, StackTrace stackTrace) {
+            if (error is ServerException) return null;
+            Error.throwWithStackTrace(error, stackTrace);
+          },
+        );
+    ticketsFuture.ignore();
     final spacesFuture = getProjectSpaces(projectId, language).then(
       (value) => value,
       onError: (Object error, StackTrace stackTrace) {
@@ -183,11 +244,34 @@ class MainRepo {
       spacesFuture.ignore();
       rethrow;
     }
+    final bundle = InspectionSpacesBundle.fromSpaces(
+      await spacesFuture,
+      ticketSpaces: await ticketsFuture,
+    );
+    return _inspectionFromDetails(payload, language, bundle);
+  }
+
+  Future<Inspection> getInspectionOverview(
+    String projectId,
+    String language,
+  ) async {
+    if (!supportsDeferredProjectData) return getInspection(projectId, language);
+
+    final payload = await _getProjectDetails(projectId);
+    return _inspectionFromDetails(
+      payload,
+      language,
+      const InspectionSpacesBundle(rooms: [], notes: []),
+    );
+  }
+
+  Inspection _inspectionFromDetails(
+    Map<dynamic, dynamic> payload,
+    String language,
+    InspectionSpacesBundle bundle,
+  ) {
     final rawOverview = payload['project_overview_details'];
-    if (rawOverview is! Map) {
-      spacesFuture.ignore();
-      throw const FetchDataException();
-    }
+    if (rawOverview is! Map) throw const FetchDataException();
 
     final overviewMap = rawOverview is Map<String, dynamic>
         ? rawOverview
@@ -210,11 +294,6 @@ class MainRepo {
                 : Map<String, dynamic>.from(rawDetails),
           )
         : null;
-
-    final spaces = await spacesFuture;
-    final bundle = spaces.isNotEmpty
-        ? InspectionSpacesBundle.fromSpaces(spaces)
-        : const InspectionSpacesBundle(rooms: [], notes: []);
 
     final project = InspectionProject.fromOverviewDetailsJson(
       overviewMap,

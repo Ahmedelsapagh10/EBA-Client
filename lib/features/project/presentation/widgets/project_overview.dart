@@ -97,13 +97,13 @@ class ProjectOverview extends StatelessWidget {
           ),
           if (type == ReportType.inspection) const SizedBox(height: 10),
         ],
-        if (data.hasTour || data.hasFloorPlan) ...[
+        if (cubit.state.canOpenTour || data.hasFloorPlan) ...[
           const SizedBox(height: 16),
           Row(
             spacing: 10,
             children: [
               for (final (tab, icon, label) in [
-                if (data.hasTour)
+                if (cubit.state.canOpenTour)
                   (ProjectTab.tour, Icons.vrpano_outlined, 'start_tour'),
                 if (data.hasFloorPlan)
                   (ProjectTab.plan, Icons.dashboard_outlined, 'plan'),

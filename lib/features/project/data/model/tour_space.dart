@@ -216,10 +216,10 @@ class SpaceTicketData {
     final degreeMap = raw['degree'] is Map ? raw['degree'] as Map : null;
     final reportDegreeMap = raw['report_degree'] is Map
         ? raw['report_degree'] as Map
-        : null;
+        : _historyDegree(raw['report_last_history']);
     final confirmDegreeMap = raw['confirmation_degree'] is Map
         ? raw['confirmation_degree'] as Map
-        : null;
+        : _historyDegree(raw['confirmation_last_history']);
 
     final severitySource =
         reportDegreeMap ??
@@ -274,6 +274,12 @@ class SpaceTicketData {
       createdAt: raw['created_at']?.toString().trim(),
       point360: TicketPoint360.fromJson(raw['point_360']),
     );
+  }
+
+  static Map? _historyDegree(dynamic history) {
+    if (history is! Map) return null;
+    final degree = history['ticket_degree'];
+    return degree is Map ? degree : null;
   }
 }
 
@@ -369,7 +375,14 @@ class InspectionSpacesBundle {
   final List<Room> rooms;
   final List<Observation> notes;
 
-  factory InspectionSpacesBundle.fromSpaces(List<TourSpace> spaces) {
+  factory InspectionSpacesBundle.fromSpaces(
+    List<TourSpace> spaces, {
+    List<TourSpace>? ticketSpaces,
+  }) {
+    final ticketsBySpaceId = ticketSpaces == null
+        ? null
+        : {for (final space in ticketSpaces) space.id: space.tickets};
+    final spaceIds = spaces.map((space) => space.id).toSet();
     final uidToRoomId = <String, String>{};
     for (final space in spaces) {
       if (space.spaceUid != null && space.spaceUid!.isNotEmpty) {
@@ -380,7 +393,12 @@ class InspectionSpacesBundle {
     final rooms = <Room>[];
     final notes = <Observation>[];
 
-    for (final space in spaces) {
+    for (final space in [
+      ...spaces,
+      if (ticketSpaces != null)
+        for (final space in ticketSpaces)
+          if (!spaceIds.contains(space.id)) space,
+    ]) {
       final doorRoomIds = <String>{};
       for (final img in space.images) {
         for (final conn in img.entrances) {
@@ -414,7 +432,10 @@ class InspectionSpacesBundle {
       );
       rooms.add(room);
 
-      for (final ticket in space.tickets) {
+      final tickets = ticketsBySpaceId == null
+          ? space.tickets
+          : ticketsBySpaceId[space.id] ?? const [];
+      for (final ticket in tickets) {
         final p = ticket.point360;
         final viewpoint = p != null
             ? Offset(

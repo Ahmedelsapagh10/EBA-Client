@@ -38,6 +38,7 @@ class _FakeApi implements BaseApiConsumer {
     Map<String, dynamic>? queryParameters,
     Options? options,
   }) async {
+    if (path == EndPoints.projectTicketsUrl) throw const FetchDataException();
     lastPostPath = path;
     lastPostBody = body;
     return response;
@@ -662,6 +663,17 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, -500));
       await tester.pumpAndSettle();
       expect(find.text('نسب المعالجة التأكيدية'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('توزيع الملاحظات'),
+        180,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const PageStorageKey('overview')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
       expect(find.text('توزيع الملاحظات'), findsOneWidget);
       expect(find.text('حسب التخصص'), findsOneWidget);
       expect(find.text('حسب الأدوار'), findsOneWidget);
@@ -883,7 +895,7 @@ void main() {
           await projectCubit.close();
           await notesCubit.close();
         });
-        await projectCubit.load('ar');
+        await projectCubit.load('ar', initialTab: ProjectTab.notes);
         final firstNote = projectCubit.state.inspection!.notes.first;
         notesCubit.select([firstNote]);
 
@@ -1014,6 +1026,27 @@ class _PartialReportWidgetApi implements BaseApiConsumer {
     Map<String, dynamic>? queryParameters,
     Options? options,
   }) async {
+    if (path == EndPoints.projectTicketsUrl) {
+      expect(queryParameters, {'project_uuid': 'project-uuid-83'});
+      return {
+        'data': [
+          {
+            'id': 701,
+            'ticket_code': 'T-701',
+            'description': 'ملاحظة تجريبية',
+            'project_space_id': 501,
+            'project_space': {
+              'id': 501,
+              'project_id': 83,
+              'space_name': 'غرفة المعيشة',
+              'floor_name': 'الدور الأرضي',
+              'building_name': 'المبنى الرئيسي',
+            },
+          },
+        ],
+        'success': true,
+      };
+    }
     if (path == EndPoints.inspection.url) {
       return _pendingProjectDetailsResponse();
     }
@@ -1037,43 +1070,7 @@ class _PartialReportWidgetApi implements BaseApiConsumer {
     String path, {
     Map<String, dynamic>? queryParameters,
     Options? options,
-  }) async => {
-    'data': [
-      {
-        'id': 501,
-        'project_id': 83,
-        'space_name': 'غرفة المعيشة',
-        'floor_name': 'الدور الأرضي',
-        'building_name': 'المبنى الرئيسي',
-        'images_name_360': [],
-        'data_360': null,
-        'tickets': [
-          {
-            'id': 701,
-            'ticket_code': 'T-701',
-            'description': 'ملاحظة تجريبية',
-            'point_360': null,
-            'order': 1,
-            'specialization': {
-              'id': 2,
-              'name': 'ملاحظات الأبواب',
-              'name_ar': 'ملاحظات الأبواب',
-              'name_en': 'Doors',
-            },
-            'degree': {
-              'id': 1,
-              'name': 'High',
-              'name_ar': 'مرتفع',
-              'color': '#BC2D20',
-            },
-          },
-        ],
-      },
-    ],
-    'meta': {'current_page': 1, 'last_page': 1},
-    'success': true,
-    'code': 200,
-  };
+  }) => throw UnimplementedError('Unexpected GET $path');
 
   @override
   Future<dynamic> put(

@@ -50,7 +50,14 @@ class ProjectScreen extends StatelessWidget {
                         initialTab: initialTab,
                       ),
                     )
+                  : state is ProjectTabError
+                  ? RequestContentState.error(
+                      onRetry: () => cubit.tab(state.tab),
+                    )
+                  : state is ProjectTourEmpty
+                  ? RequestContentState.empty(onRetry: cubit.retryTour)
                   : state is ProjectLoading ||
+                        state is ProjectTabLoading ||
                         state is ProjectInitial ||
                         data == null
                   ? const InspectionLoading()

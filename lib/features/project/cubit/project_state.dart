@@ -5,6 +5,7 @@ enum ProjectTab { overview, notes, tour, plan }
 abstract class ProjectState {
   const ProjectState({
     this.inspection,
+    this.deferredProjectData = false,
     this.tab = ProjectTab.overview,
     this.floorId,
     this.room,
@@ -18,6 +19,7 @@ abstract class ProjectState {
   });
 
   final Inspection? inspection;
+  final bool deferredProjectData;
   final ProjectTab tab;
   final String? floorId;
   final Room? room;
@@ -32,8 +34,8 @@ abstract class ProjectState {
   bool get loading => this is ProjectLoading;
   bool get failed => this is ProjectError;
 
-  bool get canOpenNotes => inspection?.hasNotes == true;
-  bool get canOpenTour => inspection?.hasTour == true;
+  bool get canOpenNotes => deferredProjectData || inspection?.hasNotes == true;
+  bool get canOpenTour => deferredProjectData || inspection?.hasTour == true;
   bool get canOpenPlan => inspection?.hasFloorPlan == true;
   bool get available => canOpenNotes || canOpenTour || canOpenPlan;
 
@@ -91,6 +93,7 @@ class ProjectLoading extends ProjectState {
 class ProjectLoaded extends ProjectState {
   const ProjectLoaded({
     required Inspection super.inspection,
+    super.deferredProjectData,
     super.tab = ProjectTab.overview,
     super.floorId,
     super.room,
@@ -102,6 +105,21 @@ class ProjectLoaded extends ProjectState {
     super.cameraPitch = 0,
     super.cameraRevision = 0,
   });
+}
+
+class ProjectTabLoading extends ProjectLoaded {
+  const ProjectTabLoading({required super.inspection, required super.tab})
+    : super(deferredProjectData: true);
+}
+
+class ProjectTabError extends ProjectLoaded {
+  const ProjectTabError({required super.inspection, required super.tab})
+    : super(deferredProjectData: true);
+}
+
+class ProjectTourEmpty extends ProjectLoaded {
+  const ProjectTourEmpty({required super.inspection})
+    : super(tab: ProjectTab.tour, deferredProjectData: true);
 }
 
 class ProjectError extends ProjectState {

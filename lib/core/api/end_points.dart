@@ -13,6 +13,7 @@ enum EndPoints {
   markAllNotificationsRead,
   inspection(method: 'POST', path: 'project/details'),
   projectSpaces(method: 'GET', path: 'project-spaces'),
+  projectTickets(method: 'POST', path: 'project/tickets'),
   createPartialInspectionReport(
     method: 'POST',
     path: 'create-partial-inspection-report-for-project/:project_uuid',
@@ -53,6 +54,7 @@ enum EndPoints {
 
   static String get projectsUrl => projects.url;
   static String get projectSpacesUrl => projectSpaces.url;
+  static String get projectTicketsUrl => projectTickets.url;
   static String createPartialInspectionReportUrl(String projectUuid) =>
       createPartialInspectionReport.url.replaceFirst(
         ':project_uuid',

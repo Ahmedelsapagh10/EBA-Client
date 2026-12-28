@@ -14,17 +14,28 @@ class ProjectCubit extends Cubit<ProjectState> {
   final MainRepo _repo;
   final InspectionProject project;
   int _version = 0;
+  String _language = 'ar';
+  Inspection? _sectionInspection;
+  List<TourSpace>? _ticketSpaces;
+  List<TourSpace>? _tourSpaces;
+  final _loadingTabs = <ProjectTab>{};
 
   Future<void> load(
     String language, {
     ProjectTab initialTab = ProjectTab.overview,
   }) async {
     final id = ++_version;
+    _language = language;
+    _sectionInspection = null;
+    _ticketSpaces = null;
+    _tourSpaces = null;
+    _loadingTabs.clear();
     emit(const ProjectLoading());
     try {
-      final data = await _repo.getInspection(project.apiUuid, language);
+      final data = await _repo.getInspectionOverview(project.apiUuid, language);
       if (isClosed || id != _version) return;
-      final targetTab = _canOpen(data, initialTab)
+      final deferred = _repo.supportsDeferredProjectData;
+      final targetTab = !deferred && _canOpen(data, initialTab)
           ? initialTab
           : ProjectTab.overview;
       final initialRoom = targetTab == ProjectTab.tour
@@ -34,6 +45,7 @@ class ProjectCubit extends Cubit<ProjectState> {
       emit(
         ProjectLoaded(
           inspection: data,
+          deferredProjectData: deferred,
           tab: targetTab,
           room: initialRoom,
           floorId: initialRoom?.floorId ?? data.rooms.firstOrNull?.floorId,
@@ -42,6 +54,7 @@ class ProjectCubit extends Cubit<ProjectState> {
           cameraPitch: scene?.defaultView.pitch ?? 0,
         ),
       );
+      if (deferred && initialTab != ProjectTab.overview) await tab(initialTab);
     } on ServerException {
       if (isClosed || id != _version) return;
       emit(const ProjectError());
@@ -204,9 +217,12 @@ class ProjectCubit extends Cubit<ProjectState> {
     double? yaw,
     double? pitch,
     bool bumpCamera = false,
+    Inspection? inspection,
   }) {
-    final data = state.inspection;
-    if (data == null || !_canOpen(data, tab)) {
+    final data = inspection ?? state.inspection;
+    if (data == null ||
+        (!_canOpen(data, tab) &&
+            !(state.deferredProjectData && tab == ProjectTab.notes))) {
       return;
     }
     if (tab == ProjectTab.tour && room == null) {
@@ -233,6 +249,7 @@ class ProjectCubit extends Cubit<ProjectState> {
     emit(
       ProjectLoaded(
         inspection: data,
+        deferredProjectData: state.deferredProjectData,
         tab: tab,
         room: room,
         floorId: room?.floorId ?? floorId,
@@ -268,18 +285,101 @@ class ProjectCubit extends Cubit<ProjectState> {
     return space.defaultImage;
   }
 
-  void tab(ProjectTab tab) => _move(
-    tab,
-    state.room,
-    state.floorId,
-    state.focus,
-    state.specialty,
-    bumpCamera: tab == ProjectTab.tour && state.tab != ProjectTab.tour,
-  );
+  Future<void> tab(ProjectTab target) async {
+    final data = _sectionInspection ?? state.inspection;
+    if (isClosed || data == null) return;
 
-  void locate(Observation n, ProjectTab tab) {
+    final deferredTab =
+        state.deferredProjectData &&
+        (target == ProjectTab.notes || target == ProjectTab.tour);
+    final needsLoad =
+        deferredTab &&
+        (target == ProjectTab.notes
+            ? _ticketSpaces == null
+            : _tourSpaces == null);
+    if (!needsLoad) {
+      _showTab(target, data);
+      return;
+    }
+
+    final alreadyLoading = !_loadingTabs.add(target);
+    if (state is! ProjectTabLoading || state.tab != target) {
+      emit(ProjectTabLoading(inspection: data, tab: target));
+    }
+    if (alreadyLoading) return;
+
+    final version = _version;
+    try {
+      final spaces = target == ProjectTab.notes
+          ? await _repo.getProjectTickets(project.apiUuid, _language)
+          : await _repo.getProjectSpaces(project.apiUuid, _language);
+      if (isClosed || version != _version) return;
+      if (target == ProjectTab.notes) {
+        _ticketSpaces = spaces;
+      } else {
+        _tourSpaces = spaces;
+      }
+
+      final bundle = InspectionSpacesBundle.fromSpaces(
+        _tourSpaces ?? const [],
+        ticketSpaces: _ticketSpaces,
+      );
+      final updated = Inspection(
+        rooms: bundle.rooms,
+        notes: bundle.notes,
+        project: data.project,
+        summary: data.summary,
+        technicalDetails: data.technicalDetails,
+        inspectionArchive: data.inspectionArchive,
+        confirmationArchive: data.confirmationArchive,
+      );
+      _sectionInspection = updated;
+      if (state.tab == target) _showTab(target, updated);
+    } on ServerException {
+      if (isClosed || version != _version || state.tab != target) return;
+      emit(ProjectTabError(inspection: data, tab: target));
+    } finally {
+      if (version == _version) _loadingTabs.remove(target);
+    }
+  }
+
+  Future<void> retryTour() {
+    _tourSpaces = null;
+    return tab(ProjectTab.tour);
+  }
+
+  void _showTab(ProjectTab target, Inspection data) {
+    if (target == ProjectTab.tour && _tourSpaces?.isEmpty == true) {
+      emit(ProjectTourEmpty(inspection: data));
+      return;
+    }
+    final room = data.byRoom[state.room?.id];
+    final focus = data.notes
+        .where((note) => note.code == state.focus?.code)
+        .firstOrNull;
+    _move(
+      target,
+      room,
+      state.floorId,
+      focus,
+      state.specialty,
+      inspection: data,
+      bumpCamera: target == ProjectTab.tour && state.tab != ProjectTab.tour,
+    );
+  }
+
+  Future<void> locate(Observation n, ProjectTab tab) async {
+    if (state.deferredProjectData &&
+        tab == ProjectTab.tour &&
+        _tourSpaces == null) {
+      await this.tab(tab);
+      if (isClosed || state.tab != tab || _tourSpaces?.isNotEmpty != true) {
+        return;
+      }
+    }
     final data = state.inspection;
     if (data == null || !_canOpen(data, tab)) return;
+    n = data.notes.where((note) => note.code == n.code).firstOrNull ?? n;
     _move(
       tab,
       n.room,
