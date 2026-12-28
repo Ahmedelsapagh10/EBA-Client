@@ -1,5 +1,6 @@
-import 'package:easy_localization/easy_localization.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/utils/app_colors.dart';
@@ -21,7 +22,10 @@ class TourFullscreenScreen extends StatelessWidget {
             BlocProvider.value(value: projectCubit),
             BlocProvider.value(value: notesCubit),
           ],
-          child: const TourFullscreenScreen(),
+          child: const AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle.light,
+            child: TourFullscreenScreen(),
+          ),
         ),
       ),
     );
@@ -39,8 +43,16 @@ class TourFullscreenScreen extends StatelessWidget {
             final data = state.inspection;
             final room = state.room;
             final scene = state.activeScene;
-            if (data == null || room == null || scene == null) {
-              return const SizedBox.shrink();
+            if (data == null || room == null) {
+              return Align(
+                alignment: AlignmentDirectional.topStart,
+                child: IconButton(
+                  tooltip: 'close'.tr(),
+                  color: Colors.white,
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close),
+                ),
+              );
             }
             final images = room.tourSpace?.images ?? const [];
             final sequence = state.tourSequence;
@@ -83,7 +95,7 @@ class TourFullscreenScreen extends StatelessWidget {
                           ],
                         ),
                       ),
-                      if (images.length > 1)
+                      if (scene != null && images.length > 1)
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -95,6 +107,7 @@ class TourFullscreenScreen extends StatelessWidget {
                           ),
                           child: Text(
                             '${images.indexWhere((i) => i.imageId == scene.imageId) + 1} / ${images.length}',
+                            textDirection: TextDirection.ltr,
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 11.5,
@@ -106,22 +119,30 @@ class TourFullscreenScreen extends StatelessWidget {
                   ),
                 ),
                 Expanded(
-                  child: TourPanoramaView(
-                    scene: scene,
-                    room: room,
-                    data: data,
-                    pinnedNotes: state.activeScenePinnedNotes,
-                    focus: focus,
-                    targetYaw: state.cameraYaw,
-                    targetPitch: state.cameraPitch,
-                    cameraRevision: state.cameraRevision,
-                    isFullscreen: true,
-                    onToggleFullscreen: () => Navigator.of(context).pop(),
-                    onConnection: cubit.openConnection,
-                    onPin: (note) => showNote(context, note),
-                  ),
+                  child: scene == null
+                      ? Center(
+                          child: Text(
+                            'tour_space_no_360'.tr(),
+                            style: const TextStyle(color: Colors.white),
+                            textAlign: TextAlign.center,
+                          ),
+                        )
+                      : TourPanoramaView(
+                          scene: scene,
+                          room: room,
+                          data: data,
+                          pinnedNotes: state.activeScenePinnedNotes,
+                          focus: focus,
+                          targetYaw: state.cameraYaw,
+                          targetPitch: state.cameraPitch,
+                          cameraRevision: state.cameraRevision,
+                          isFullscreen: true,
+                          onToggleFullscreen: () => Navigator.of(context).pop(),
+                          onConnection: cubit.openConnection,
+                          onPin: (note) => showNote(context, note),
+                        ),
                 ),
-                if (images.length > 1)
+                if (scene != null && images.length > 1)
                   SizedBox(
                     height: 44,
                     child: ListView.separated(
@@ -140,12 +161,16 @@ class TourFullscreenScreen extends StatelessWidget {
                             'tour_viewpoint'.tr(args: ['${index + 1}']),
                           ),
                           selected: selected,
-                          selectedColor: AppColors.secondPrimary,
+                          color: WidgetStateProperty.resolveWith(
+                            (states) => states.contains(WidgetState.selected)
+                                ? AppColors.secondPrimary
+                                : const Color(0xFF243449),
+                          ),
+                          checkmarkColor: Colors.white,
                           labelStyle: TextStyle(
                             color: selected ? Colors.white : Colors.white70,
                             fontSize: 12,
                           ),
-                          backgroundColor: Colors.white10,
                           onSelected: (_) =>
                               cubit.selectSceneImage(img.imageId),
                         );

@@ -236,8 +236,8 @@ class TourStepHotspot extends StatelessWidget {
           child: const Padding(
             padding: EdgeInsets.all(8),
             child: Icon(
-              Icons.directions_walk,
-              size: 18,
+              Icons.navigation_rounded,
+              size: 20,
               color: AppColors.primary49,
             ),
           ),

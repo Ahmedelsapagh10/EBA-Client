@@ -397,5 +397,6 @@
   "open_in_browser": "Open in browser",
   "pdf_load_failed": "Could not display PDF in app",
   "pdf_page_counter": "Page {} of {}",
-  "start_tour": "Start tour"
+  "start_tour": "Start tour",
+  "tour_loading_scene": "Loading 360° scene..."
 }

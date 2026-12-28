@@ -397,5 +397,6 @@
   "open_in_browser": "فتح في المتصفح",
   "pdf_load_failed": "تعذّر عرض ملف PDF داخل التطبيق",
   "pdf_page_counter": "صفحة {} من {}",
-  "start_tour": "ابدأ الجولة"
+  "start_tour": "ابدأ الجولة",
+  "tour_loading_scene": "جاري تحميل مشهد 360°..."
 }

@@ -43,19 +43,33 @@ class TourPanoramaView extends StatefulWidget {
   final VoidCallback? onToggleFullscreen;
   final ValueChanged<bool>? onInteractionChanged;
 
+  static const int maxDecodeWidth = 2560;
+  static const int maxDecodeHeight = 1280;
+
+  static ImageProvider imageProvider(String url) => ResizeImage(
+    CachedNetworkImageProvider(url),
+    width: maxDecodeWidth,
+    height: maxDecodeHeight,
+    policy: ResizeImagePolicy.fit,
+  );
+
   @override
   State<TourPanoramaView> createState() => _TourPanoramaViewState();
 }
 
 class _TourPanoramaViewState extends State<TourPanoramaView> {
-  final PanoramaController _controller = PanoramaController();
+  PanoramaController _controller = PanoramaController();
+  late ImageProvider _imageProvider;
   late double _currentYaw = widget.targetYaw;
   late double _currentPitch = widget.targetPitch;
   bool _gyroEnabled = false;
   bool _loading = true;
   bool _failed = false;
   bool _showHint = true;
-  int _retryAttempt = 0;
+  double? _downloadProgress;
+  int _imageRequest = 0;
+  Timer? _imageTimeout;
+  Timer? _precacheTimer;
   Timer? _hintTimer;
   ImageStream? _probeStream;
   ImageStreamListener? _probeListener;
@@ -70,26 +84,33 @@ class _TourPanoramaViewState extends State<TourPanoramaView> {
   @override
   void didUpdateWidget(TourPanoramaView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.scene.imageUrl != widget.scene.imageUrl) {
-      _probeImage(widget.scene.imageUrl);
-    }
-    if (oldWidget.cameraRevision != widget.cameraRevision ||
+    final imageChanged = oldWidget.scene.imageUrl != widget.scene.imageUrl;
+    if (imageChanged ||
+        oldWidget.cameraRevision != widget.cameraRevision ||
         oldWidget.scene.imageId != widget.scene.imageId) {
       _currentYaw = widget.targetYaw;
       _currentPitch = widget.targetPitch;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        _controller.setView(
-          widget.targetPitch.clamp(-85.0, 85.0),
-          _normalizeYaw(widget.targetYaw),
-        );
-      });
+      if (!imageChanged) {
+        final controller = _controller;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !identical(controller, _controller) || _loading) {
+            return;
+          }
+          controller.setView(
+            _currentPitch.clamp(-85.0, 85.0),
+            _normalizeYaw(_currentYaw),
+          );
+        });
+      }
     }
+    if (imageChanged) _probeImage(widget.scene.imageUrl);
   }
 
   @override
   void dispose() {
     _hintTimer?.cancel();
+    _precacheTimer?.cancel();
+    _imageTimeout?.cancel();
     _detachProbe();
     _controller.dispose();
     super.dispose();
@@ -110,56 +131,119 @@ class _TourPanoramaViewState extends State<TourPanoramaView> {
     _probeListener = null;
   }
 
-  void _probeImage(String url) {
+  void _probeImage(String url, {bool retry = false}) {
+    _imageTimeout?.cancel();
+    _precacheTimer?.cancel();
     _detachProbe();
-    if (mounted) {
-      setState(() {
-        _loading = true;
-        _failed = false;
-      });
+    if (_imageRequest != 0) {
+      _controller.dispose();
+      _controller = PanoramaController();
     }
-    final provider = CachedNetworkImageProvider(url);
+    final request = ++_imageRequest;
+    final provider = _imageProvider = TourPanoramaView.imageProvider(url);
+    _loading = true;
+    _failed = false;
+    _downloadProgress = null;
+    _imageTimeout = Timer(
+      const Duration(seconds: 30),
+      () => _finishImage(request, failed: true),
+    );
+
+    if (retry) {
+      unawaited(_reloadImage(request, url, provider));
+    } else {
+      _listenForImage(request, provider);
+    }
+  }
+
+  Future<void> _reloadImage(
+    int request,
+    String url,
+    ImageProvider provider,
+  ) async {
+    try {
+      await provider.evict();
+      await CachedNetworkImage.evictFromCache(url);
+    } on Exception {
+      _finishImage(request, failed: true);
+      return;
+    }
+    if (mounted && request == _imageRequest && _loading) {
+      _listenForImage(request, provider);
+    }
+  }
+
+  void _listenForImage(int request, ImageProvider provider) {
     final stream = provider.resolve(const ImageConfiguration());
     final listener = ImageStreamListener(
-      (_, _) {
-        if (!mounted) return;
-        setState(() {
-          _loading = false;
-          _failed = false;
-        });
-        _precacheNeighbors();
+      (image, _) {
+        image.dispose();
+        _finishImage(request, failed: false);
       },
-      onError: (_, _) {
-        if (!mounted) return;
-        setState(() {
-          _loading = false;
-          _failed = true;
-        });
+      onChunk: (event) {
+        if (!mounted || request != _imageRequest || !_loading) return;
+        final total = event.expectedTotalBytes;
+        if (total == null || total <= 0) return;
+        final next = (event.cumulativeBytesLoaded / total).clamp(0.0, 1.0);
+        if (_downloadProgress != null &&
+            (next - _downloadProgress!).abs() < 0.02 &&
+            next < 1.0) {
+          return;
+        }
+        setState(() => _downloadProgress = next);
       },
+      onError: (_, _) => _finishImage(request, failed: true),
     );
     _probeStream = stream;
     _probeListener = listener;
     stream.addListener(listener);
   }
 
-  void _precacheNeighbors() {
-    final urls = <String>{};
-    for (final conn in [
-      ...widget.scene.entrances,
-      ...widget.scene.reachedFrom,
-    ]) {
-      final targetId = conn.sourceImageId == widget.scene.imageId
-          ? conn.targetImageId
-          : conn.sourceImageId;
-      final neighbor = widget.data.sceneImageById(targetId);
-      if (neighbor != null && neighbor.imageUrl != widget.scene.imageUrl) {
-        urls.add(neighbor.imageUrl);
+  void _finishImage(int request, {required bool failed}) {
+    // ImageStream may replay a cached frame or error during widget construction.
+    scheduleMicrotask(() {
+      if (!mounted || request != _imageRequest || !_loading) return;
+      _imageTimeout?.cancel();
+      if (failed) _detachProbe();
+      setState(() {
+        _loading = false;
+        _failed = failed;
+        _downloadProgress = null;
+      });
+      if (!failed) _scheduleNeighborPrecache(request);
+    });
+  }
+
+  void _scheduleNeighborPrecache(int request) {
+    _precacheTimer?.cancel();
+    _precacheTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (!mounted || request != _imageRequest) return;
+      String? nextUrl;
+      for (final conn in [
+        ...widget.scene.entrances,
+        ...widget.scene.reachedFrom,
+      ]) {
+        final targetId = conn.sourceImageId == widget.scene.imageId
+            ? conn.targetImageId
+            : conn.sourceImageId;
+        final neighbor = widget.data.sceneImageById(targetId);
+        if (neighbor != null && neighbor.imageUrl != widget.scene.imageUrl) {
+          nextUrl = neighbor.imageUrl;
+          break;
+        }
       }
-      if (urls.length >= 4) break;
-    }
-    for (final url in urls) {
-      precacheImage(CachedNetworkImageProvider(url), context).ignore();
-    }
+      if (nextUrl == null) return;
+      final provider = TourPanoramaView.imageProvider(nextUrl);
+      unawaited(
+        provider.obtainKey(ImageConfiguration.empty).then((key) {
+          if (!mounted || request != _imageRequest) return;
+          if (PaintingBinding.instance.imageCache.statusForKey(key).keepAlive) {
+            return;
+          }
+          precacheImage(provider, context, onError: (_, _) {}).ignore();
+        }),
+      );
+    });
   }
 
   void _rotateStep(double deltaYaw) {
@@ -240,10 +324,7 @@ class _TourPanoramaViewState extends State<TourPanoramaView> {
 
   @override
   Widget build(BuildContext context) {
-    final imageProvider = CachedNetworkImageProvider(
-      widget.scene.imageUrl,
-      cacheKey: '${widget.scene.imageUrl}#$_retryAttempt',
-    );
+    final imageRequest = _imageRequest;
     return Listener(
       onPointerDown: (_) {
         if (_showHint) setState(() => _showHint = false);
@@ -260,36 +341,62 @@ class _TourPanoramaViewState extends State<TourPanoramaView> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              PanoramaViewer(
-                panoramaController: _controller,
-                latitude: widget.targetPitch.clamp(-85.0, 85.0),
-                longitude: _normalizeYaw(widget.targetYaw),
-                minZoom: 1.0,
-                maxZoom: 3.5,
-                sensorControl: _gyroEnabled
-                    ? SensorControl.orientation
-                    : SensorControl.none,
-                onViewChanged: (longitude, latitude, _) {
-                  if (!mounted) return;
-                  if ((longitude - _currentYaw).abs() >= 1 ||
-                      (latitude - _currentPitch).abs() >= 1) {
-                    setState(() {
-                      _currentYaw = longitude;
-                      _currentPitch = latitude;
+              if (!_loading && !_failed)
+                PanoramaViewer(
+                  key: ValueKey(imageRequest),
+                  panoramaController: _controller,
+                  latitude: _currentPitch.clamp(-85.0, 85.0),
+                  longitude: _normalizeYaw(_currentYaw),
+                  minZoom: 1.0,
+                  maxZoom: 3.5,
+                  sensorControl: _gyroEnabled
+                      ? SensorControl.orientation
+                      : SensorControl.none,
+                  onViewChanged: (longitude, latitude, _) {
+                    if ((longitude - _currentYaw).abs() < 1 &&
+                        (latitude - _currentPitch).abs() < 1) {
+                      return;
+                    }
+                    scheduleMicrotask(() {
+                      if (!mounted || imageRequest != _imageRequest) return;
+                      setState(() {
+                        _currentYaw = longitude;
+                        _currentPitch = latitude;
+                      });
                     });
-                  }
-                },
-                onImageLoad: () {
-                  if (mounted && _loading) setState(() => _loading = false);
-                },
-                hotspots: _buildHotspots(),
-                child: Image(image: imageProvider, fit: BoxFit.cover),
-              ),
+                  },
+                  hotspots: _buildHotspots(),
+                  child: Image(image: _imageProvider, fit: BoxFit.cover),
+                ),
               if (_loading)
-                const ColoredBox(
-                  color: Color(0x6610203A),
+                ColoredBox(
+                  color: const Color(0x6610203A),
                   child: Center(
-                    child: CircularProgressIndicator(color: Colors.white),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 10,
+                      children: [
+                        SizedBox.square(
+                          dimension: 40,
+                          child: CircularProgressIndicator(
+                            value: _downloadProgress,
+                            strokeWidth: 3,
+                            color: Colors.white,
+                            backgroundColor: Colors.white24,
+                          ),
+                        ),
+                        Text(
+                          _downloadProgress != null
+                              ? '${(_downloadProgress! * 100).round()}%'
+                              : 'tour_loading_scene'.tr(),
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               if (_failed)
@@ -313,10 +420,10 @@ class _TourPanoramaViewState extends State<TourPanoramaView> {
                           ),
                         ),
                         FilledButton.icon(
-                          onPressed: () {
-                            setState(() => _retryAttempt++);
-                            _probeImage(widget.scene.imageUrl);
-                          },
+                          onPressed: () => setState(
+                            () =>
+                                _probeImage(widget.scene.imageUrl, retry: true),
+                          ),
                           icon: const Icon(Icons.refresh, size: 16),
                           label: Text('retry'.tr()),
                         ),

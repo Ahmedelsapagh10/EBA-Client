@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:eba_client/config/themes/app_theme.dart';
@@ -18,12 +19,17 @@ import 'package:eba_client/features/project/presentation/widgets/project_overvie
 import 'package:eba_client/features/project/presentation/widgets/note_card.dart';
 import 'package:eba_client/features/project/presentation/widgets/note_matrix.dart';
 import 'package:eba_client/features/project/presentation/widgets/note_options.dart';
+import 'package:eba_client/features/project/presentation/widgets/tour_fullscreen_screen.dart';
 import 'package:eba_client/features/project/presentation/widgets/tour_panorama_overlays.dart';
+import 'package:eba_client/features/project/presentation/widgets/tour_panorama_view.dart';
 import 'package:eba_client/features/project/presentation/widgets/tour_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+// ignore: depend_on_referenced_packages
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:panorama_viewer/panorama_viewer.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 1x1 transparent PNG so network images decode cleanly in widget tests.
@@ -105,6 +111,60 @@ class _FakeHttpClientResponse extends Stream<List<int>>
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
+class _PanoramaImageStream extends ImageStreamCompleter {
+  void fail() => reportError(exception: StateError('Image unavailable'));
+
+  void succeed() {
+    final recorder = ui.PictureRecorder();
+    ui.Canvas(recorder).drawColor(Colors.white, BlendMode.src);
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(4, 2);
+    picture.dispose();
+    setImage(ImageInfo(image: image));
+  }
+}
+
+Future<_PanoramaImageStream> _primePanorama(String url) async {
+  final provider = TourPanoramaView.imageProvider(url);
+  final key = await provider.obtainKey(ImageConfiguration.empty);
+  final cache = PaintingBinding.instance.imageCache;
+  final stream = _PanoramaImageStream();
+  final listener = ImageStreamListener(
+    (image, _) => image.dispose(),
+    onError: (_, _) {},
+  );
+  stream.addListener(listener);
+  cache.evict(key);
+  cache.putIfAbsent(key, () => stream);
+  addTearDown(() {
+    cache.evict(key);
+    stream.removeListener(listener);
+  });
+  return stream;
+}
+
+class _FailingPanoramaCache implements BaseCacheManager {
+  final evictions = <String>[];
+  final downloads = <String>[];
+
+  @override
+  Future<void> removeFile(String key) async => evictions.add(key);
+
+  @override
+  Stream<FileResponse> getFileStream(
+    String url, {
+    String? key,
+    Map<String, String>? headers,
+    bool withProgress = false,
+  }) {
+    downloads.add(url);
+    return Stream.error(StateError('Image unavailable'));
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _FakeProjectApi implements BaseApiConsumer {
   final requests = <String>[];
   Completer<void>? ticketsGate;
@@ -158,6 +218,12 @@ class _FakeProjectApi implements BaseApiConsumer {
                   },
                 ],
                 'reached_from': [],
+              },
+              {
+                'image_id': 2002,
+                'image_url': 'https://cdn.example.com/living-second.webp',
+                'image_order': 2,
+                'default_view': {'yaw': 20, 'pitch': 0},
               },
             ],
           },
@@ -464,6 +530,127 @@ void main() {
   });
 
   group('iPhone 17 Pro (393x852 Arabic RTL) — Notes & Tour hard tests', () {
+    Future<ProjectCubit> openFullscreen(WidgetTester tester) async {
+      final cubit = ProjectCubit(
+        MainRepo(api: _FakeProjectApi()),
+        _project83(),
+      );
+      final notesCubit = NotesCubit();
+      addTearDown(cubit.close);
+      addTearDown(notesCubit.close);
+      await cubit.load('ar', initialTab: ProjectTab.tour);
+      await _pumpArabicIphone17Pro(
+        tester,
+        settle: false,
+        child: MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: cubit),
+            BlocProvider.value(value: notesCubit),
+          ],
+          child: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => TourFullscreenScreen.open(context),
+                child: const Text('Open tour'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open tour'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      return cubit;
+    }
+
+    testWidgets(
+      'fullscreen handles a cached error and retries the same image',
+      (tester) async {
+        const firstUrl = 'https://cdn.example.com/living.webp';
+        final previousCache = CachedNetworkImageProvider.defaultCacheManager;
+        final cache = _FailingPanoramaCache();
+        CachedNetworkImageProvider.defaultCacheManager = cache;
+        addTearDown(
+          () => CachedNetworkImageProvider.defaultCacheManager = previousCache,
+        );
+        (await _primePanorama(firstUrl)).fail();
+
+        await openFullscreen(tester);
+        await tester.pump();
+        expect(find.text('تعذّر تحميل صورة الجولة 360°'), findsOneWidget);
+        expect(find.byType(PanoramaViewer), findsNothing);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.text('إعادة المحاولة'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(cache.evictions, [firstUrl]);
+        expect(cache.downloads, [firstUrl]);
+        expect(find.text('تعذّر تحميل صورة الجولة 360°'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('fullscreen scene switching ignores a stale image failure', (
+      tester,
+    ) async {
+      final first = await _primePanorama('https://cdn.example.com/living.webp');
+      final second = await _primePanorama(
+        'https://cdn.example.com/living-second.webp',
+      );
+      final cubit = await openFullscreen(tester);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      final inactiveChip = tester.widget<ChoiceChip>(
+        find.widgetWithText(ChoiceChip, 'مشهد 2'),
+      );
+      expect(inactiveChip.color?.resolve({}), const Color(0xFF243449));
+      expect(inactiveChip.labelStyle?.color, Colors.white70);
+      expect(
+        tester.widget<Text>(find.text('1 / 2')).textDirection,
+        ui.TextDirection.ltr,
+      );
+
+      await tester.tap(find.text('مشهد 2'));
+      await tester.pump();
+      first.fail();
+      second.succeed();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(cubit.state.activeImageId, 2002);
+      expect(find.byType(PanoramaViewer), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('تعذّر تحميل صورة الجولة 360°'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      cubit.chooseRoom(cubit.state.inspection!.rooms[1]);
+      await tester.pump();
+      expect(
+        find.text('لا توجد صور 360° مضافة لهذه المساحة بعد'),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.close), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      expect(find.byType(TourFullscreenScreen), findsNothing);
+    });
+
+    testWidgets('a stalled panorama stops loading and offers retry', (
+      tester,
+    ) async {
+      await _primePanorama('https://cdn.example.com/living.webp');
+      await openFullscreen(tester);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('إعادة المحاولة'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('loads details first and starts each tab once on demand', (
       tester,
     ) async {
