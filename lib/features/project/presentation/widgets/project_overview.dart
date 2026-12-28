@@ -65,9 +65,10 @@ class ProjectOverview extends StatelessWidget {
             confirmed: project.confirmationReport != null,
           ),
         ],
-        ProjectTechnicalBreakdown(
+        ProjectRectificationSummary(
           summary: data.summary,
-          details: data.technicalDetails,
+          confirmationBreakdown:
+              data.technicalDetails?.summaryOfConfirmationVisit ?? const [],
         ),
         const ProjectSectionTitle(
           'requested_latest_reports',
@@ -119,6 +120,7 @@ class ProjectOverview extends StatelessWidget {
         ],
         const ProjectSectionTitle('project_details', Icons.apartment_outlined),
         ProjectDetails(project: project, data: data),
+        ProjectNotesDistribution(details: data.technicalDetails),
         const ProjectSectionTitle('location', Icons.map_outlined),
         ProjectLocation(
           coordinates: project.coordinates,

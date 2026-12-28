@@ -143,7 +143,7 @@ abstract class RequestState {
         package: isCustom ? null : bundle,
         services: isCustom ? included : selectedAddons,
         area: effectiveArea,
-        taxPercent: catalog?.taxPercent ?? 15,
+        taxPercent: 0,
       );
     }
     return Quote.calculate(

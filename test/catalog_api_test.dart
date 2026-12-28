@@ -778,6 +778,7 @@ void main() {
         // Select one additional service (defectsCost id 9).
         cubit.toggle('defectsCost');
         expect(cubit.state.addons, {'defectsCost'});
+        expect(cubit.state.quote.total, cubit.state.quote.subtotal);
 
         await cubit.next(
           'ar',
@@ -787,6 +788,7 @@ void main() {
         expect(cubit.state.step, RequestStep.payment);
         expect(postCount, 1);
         expect(cubit.state.quotation?.quotationNo, 131);
+        expect(cubit.state.payableTotalHalalas, 503700);
         expect(api.recordedPosts.single.$1, EndPoints.submitOrder.url);
         expect(api.recordedPosts.single.$2, {
           'package_id': '1',

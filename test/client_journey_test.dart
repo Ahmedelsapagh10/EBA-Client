@@ -361,6 +361,9 @@ void main() {
       await tap(t, find.byIcon(Icons.format_list_bulleted).last);
       await tap(t, find.text('تحديد الكل'));
       expect(find.text('تم تحديد 38'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.byType(ProjectOverview), findsOneWidget);
       await tap(
         t,
         find.descendant(

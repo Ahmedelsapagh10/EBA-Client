@@ -487,6 +487,8 @@ void main() {
       id: '#83',
       name: 'Project for test. Yehiaa 23/12',
       location: 'مصر',
+      address: 'مصر',
+      districtName: 'غزايل',
       propertyType: '',
       package: 'المتقدمة',
       status: InspectionStatus.inspectionApproved,
@@ -528,7 +530,8 @@ void main() {
     final photo = find.descendant(of: cover, matching: find.byType(Image));
     final name = find.text(project.name);
     final package = find.text('باقة المتقدمة');
-    final location = find.text('مصر');
+    final location = find.text('غزايل');
+    expect(find.text('مصر'), findsNothing);
     expect(tester.widget<Image>(photo).fit, BoxFit.cover);
     expect(tester.getSize(photo).width, tester.getSize(cover).width);
     expect(tester.widget<Text>(name).textDirection, TextDirection.ltr);

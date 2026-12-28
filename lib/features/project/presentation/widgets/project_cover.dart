@@ -21,11 +21,12 @@ class ProjectOverviewCover extends StatelessWidget {
     final colors = ThemeHelper.colorsOf(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final title = dark ? colors.textPrimary : AppColors.primary49;
-    final address =
-        project.address ??
-        (project.status == InspectionStatus.requested
-            ? 'requested_project_address'.tr(args: [project.location])
-            : project.location);
+    final address = _isReport
+        ? project.address ??
+              (project.status == InspectionStatus.requested
+                  ? 'requested_project_address'.tr(args: [project.location])
+                  : project.location)
+        : project.districtName;
     final direction = Directionality.of(context);
     final name = Text(
       project.name,
@@ -62,18 +63,24 @@ class ProjectOverviewCover extends StatelessWidget {
               ),
             ),
           );
-    final location = Row(
-      spacing: 4,
-      children: [
-        Icon(Icons.location_on_outlined, size: 16, color: colors.textSecondary),
-        Expanded(
-          child: Text(
-            address,
-            style: TextStyle(fontSize: 12.5, color: colors.textSecondary),
-          ),
-        ),
-      ],
-    );
+    final location = address == null || address.isEmpty
+        ? null
+        : Row(
+            spacing: 4,
+            children: [
+              Icon(
+                Icons.location_on_outlined,
+                size: 16,
+                color: colors.textSecondary,
+              ),
+              Expanded(
+                child: Text(
+                  address,
+                  style: TextStyle(fontSize: 12.5, color: colors.textSecondary),
+                ),
+              ),
+            ],
+          );
 
     return Container(
       decoration: BoxDecoration(
@@ -110,12 +117,10 @@ class ProjectOverviewCover extends StatelessWidget {
                       if (package != null) Flexible(child: package),
                     ],
                   ),
-                  location,
+                  ?location,
                 ] else ...[
                   name,
-                  if (package == null)
-                    location
-                  else
+                  if (location != null && package != null)
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       spacing: 12,
@@ -123,6 +128,13 @@ class ProjectOverviewCover extends StatelessWidget {
                         Expanded(flex: 3, child: location),
                         Flexible(flex: 2, child: package),
                       ],
+                    )
+                  else if (location != null)
+                    location
+                  else if (package != null)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: package,
                     ),
                 ],
               ],

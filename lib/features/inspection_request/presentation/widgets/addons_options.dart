@@ -75,13 +75,18 @@ class AddonsOptions extends StatelessWidget {
           rows: [
             ('package'.tr(), orderPackageName(state, lang)),
             ('area'.tr(), '\u2066${state.effectiveArea} m²\u2069'),
-            ('subtotal'.tr(), formatOrderAmount(quote.subtotal)),
-            (
-              '${'tax'.tr()} (${state.catalog!.taxPercent}%)',
-              formatOrderAmount(quote.tax),
-            ),
+            if (!state.usesLocationLookups) ...[
+              ('subtotal'.tr(), formatOrderAmount(quote.subtotal)),
+              (
+                '${'tax'.tr()} (${state.catalog!.taxPercent}%)',
+                formatOrderAmount(quote.tax),
+              ),
+            ],
           ],
-          total: ('total'.tr(), formatOrderAmount(quote.total)),
+          total: (
+            (state.usesLocationLookups ? 'subtotal' : 'total').tr(),
+            formatOrderAmount(quote.total),
+          ),
         ),
       ],
     );

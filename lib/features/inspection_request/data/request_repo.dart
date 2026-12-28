@@ -8,7 +8,6 @@ import 'model/inspection_order.dart';
 class RequestRepo {
   RequestRepo({BaseApiConsumer? api}) : _api = api;
 
-  static const _defaultTaxPercent = 15;
   final BaseApiConsumer? _api;
 
   Future<Catalog> catalog() async {
@@ -100,7 +99,7 @@ class RequestRepo {
       packages,
       services,
       const [],
-      _defaultTaxPercent,
+      0,
       categories: categories,
       purposes: purposesPage?.items ?? const [],
       purposesHasMore: purposesPage?.hasMore ?? false,

@@ -190,7 +190,8 @@ class RequestFooter extends StatelessWidget {
                         ? state.quote.total
                         : state.quote.subtotal,
                     payment: payment,
-                    taxIncluded: payment || addons,
+                    taxIncluded:
+                        payment || (addons && !state.usesLocationLookups),
                   ),
                 ),
               if (state.busy)

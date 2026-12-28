@@ -9,52 +9,63 @@ import '../../../../core/utils/app_colors.dart';
 import '../../data/model/inspection.dart';
 import 'project_overview_sections.dart';
 
-class ProjectTechnicalBreakdown extends StatelessWidget {
-  const ProjectTechnicalBreakdown({
+class ProjectRectificationSummary extends StatelessWidget {
+  const ProjectRectificationSummary({
     required this.summary,
-    required this.details,
+    required this.confirmationBreakdown,
     super.key,
   });
 
   final TechnicalNotesSummary? summary;
-  final TechnicalNotesDetails? details;
+  final List<LabeledTicketCount> confirmationBreakdown;
 
   @override
   Widget build(BuildContext context) {
-    final showRectification =
-        summary?.hasRectificationStats == true ||
-        (details?.summaryOfConfirmationVisit.isNotEmpty == true);
-    final specializations = details?.summaryOfSpecialization ?? const [];
-    final floors = details?.summaryOfFloor ?? const [];
-
-    if (!showRectification && specializations.isEmpty && floors.isEmpty) {
+    if (summary?.hasRectificationStats != true &&
+        confirmationBreakdown.isEmpty) {
       return const SizedBox.shrink();
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (showRectification) ...[
-          const ProjectSectionTitle(
-            'rectification_summary',
-            Icons.verified_outlined,
-          ),
-          _RectificationCard(
-            summary: summary,
-            confirmationBreakdown:
-                details?.summaryOfConfirmationVisit ?? const [],
-          ),
-        ],
-        if (specializations.isNotEmpty || floors.isNotEmpty) ...[
-          const ProjectSectionTitle(
-            'notes_distribution',
-            Icons.donut_large_outlined,
-          ),
-          _TechnicalDistributionCard(
-            specializations: specializations,
-            floors: floors,
-          ),
-        ],
+        const ProjectSectionTitle(
+          'rectification_summary',
+          Icons.verified_outlined,
+        ),
+        _RectificationCard(
+          summary: summary,
+          confirmationBreakdown: confirmationBreakdown,
+        ),
+      ],
+    );
+  }
+}
+
+class ProjectNotesDistribution extends StatelessWidget {
+  const ProjectNotesDistribution({required this.details, super.key});
+
+  final TechnicalNotesDetails? details;
+
+  @override
+  Widget build(BuildContext context) {
+    final specializations = details?.summaryOfSpecialization ?? const [];
+    final floors = details?.summaryOfFloor ?? const [];
+    if (specializations.isEmpty && floors.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const ProjectSectionTitle(
+          'notes_distribution',
+          Icons.donut_large_outlined,
+        ),
+        _TechnicalDistributionCard(
+          specializations: specializations,
+          floors: floors,
+        ),
       ],
     );
   }
