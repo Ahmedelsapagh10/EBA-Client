@@ -82,9 +82,6 @@ class _MainScreenState extends State<MainScreen> {
       Routes.notifications,
       arguments: portfolio,
     );
-    if (mounted && _language != null) {
-      await _cubit.refreshUnreadCount(_language!);
-    }
   }
 
   void _open(InspectionProject project) =>

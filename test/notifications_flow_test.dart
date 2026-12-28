@@ -7,6 +7,7 @@ import 'support/local_notifications.dart';
 import 'support/local_portfolio.dart';
 import 'support/login.dart';
 import 'package:eba_client/features/login/presentation/screens/login_screen.dart';
+import 'package:eba_client/features/main_screen/cubit/main_cubit.dart';
 import 'package:eba_client/features/notifications/cubit/notifications_cubit.dart';
 import 'package:eba_client/features/notifications/cubit/notifications_state.dart';
 import 'package:eba_client/features/notifications/data/model/client_notification.dart';
@@ -46,6 +47,23 @@ class _FailingNotificationsRepo extends NotificationsRepo {
   @override
   Future<void> markAllAsRead() async {
     throw const ServerException();
+  }
+}
+
+class _CountingNotificationsRepo extends NotificationsRepo {
+  int unreadCalls = 0;
+  int listCalls = 0;
+
+  @override
+  Future<int> getUnreadCount(String language) async {
+    unreadCalls++;
+    return 5;
+  }
+
+  @override
+  Future<List<ClientNotification>> getNotifications(String language) async {
+    listCalls++;
+    return const [];
   }
 }
 
@@ -209,11 +227,33 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    test(
+      'MainCubit.load does not fetch unread count or notifications',
+      () async {
+        final countingRepo = _CountingNotificationsRepo();
+        final cubit = MainCubit(
+          LocalPortfolio(),
+          InternalLogin(),
+          countingRepo,
+        );
+        addTearDown(cubit.close);
+
+        await cubit.load('ar');
+        expect(cubit.state, isA<MainLoaded>());
+        expect(cubit.state.unreadCount, 0);
+        expect(countingRepo.unreadCalls, 0);
+        expect(countingRepo.listCalls, 0);
+      },
+    );
+
     testWidgets(
       'bell opens NotificationsScreen, toggles read/unread, and updates badge',
       (t) async {
         await openApp(t, lang: 'ar');
-        expect(find.text('4'), findsWidgets);
+        expect(
+          find.descendant(of: find.byType(Badge), matching: find.text('4')),
+          findsNothing,
+        );
 
         await t.tap(find.byTooltip('الإشعارات'));
         await t.pumpAndSettle();

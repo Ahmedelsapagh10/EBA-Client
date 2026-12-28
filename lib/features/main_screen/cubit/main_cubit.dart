@@ -59,8 +59,6 @@ class MainCubit extends Cubit<MainState> {
         search: trimmedSearch.isEmpty ? null : trimmedSearch,
       );
       if (isClosed || id != _generation) return;
-      final unread = await _fetchUnreadCount(language);
-      if (isClosed || id != _generation) return;
       _loadedSearch = trimmedSearch.isEmpty ? null : trimmedSearch;
       emit(
         MainLoaded(
@@ -69,7 +67,7 @@ class MainCubit extends Cubit<MainState> {
           status: state.status,
           stageKey: state.stageKey,
           stepStatus: state.stepStatus,
-          unreadCount: unread,
+          unreadCount: state.unreadCount,
           serverFiltered: _repository.supportsServerSearch,
         ),
       );
