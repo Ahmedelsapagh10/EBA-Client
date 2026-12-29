@@ -14,6 +14,7 @@ enum EndPoints {
   inspection(method: 'POST', path: 'project/details'),
   projectSpaces(method: 'GET', path: 'project-spaces'),
   projectTickets(method: 'POST', path: 'project/tickets'),
+  floorPlan,
   createPartialInspectionReport(
     method: 'POST',
     path: 'create-partial-inspection-report-for-project/:project_uuid',
